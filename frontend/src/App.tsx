@@ -33,6 +33,7 @@ import {
   Hash,
   Network,
   Type,
+  Activity,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -51,6 +52,7 @@ import { PasswordTool } from './tools/PasswordTool'
 import { WordCountTool, DedupTool, TextProcessTool } from './tools/TextTools'
 import { HashTool } from './tools/HashTool'
 import { IpTool } from './tools/IpTool'
+import { NetTestTool } from './tools/NetTestTool'
 import { PinyinTool } from './tools/PinyinTool'
 import { ExcelCsvTool } from './tools/ExcelCsvTool'
 import { FileShareTool } from './tools/FileShareTool'
@@ -81,6 +83,7 @@ const TOOLS: ToolItem[] = [
   { id: 'radix', name: '进制转换', category: 'dev', icon: Calculator, component: RadixTool },
   { id: 'hash', name: 'Hash 哈希计算', category: 'dev', icon: Hash, component: HashTool },
   { id: 'ip-calc', name: 'IP 计算器/网段', category: 'dev', icon: Network, component: IpTool },
+  { id: 'net-test', name: 'Ping / 端口测试', category: 'dev', icon: Activity, component: NetTestTool },
 
   { id: 'img-b64', name: '图片 Base64 互转', category: 'media', icon: Image, component: ImageBase64Tool },
   { id: 'excel-csv', name: 'Excel 转 CSV', category: 'media', icon: FileSpreadsheet, component: ExcelCsvTool },
