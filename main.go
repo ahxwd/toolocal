@@ -66,7 +66,7 @@ func main() {
 	mux.HandleFunc("GET /api/share/config", fileHandler.ShareConfig)
 	mux.HandleFunc("GET /d/{code}", fileHandler.Download)
 	mux.HandleFunc("GET /api/downloads", downloadsHandler.List)
-	mux.HandleFunc("GET /downloads/{name}", downloadsHandler.Download)
+	mux.HandleFunc("GET /downloads/{path...}", downloadsHandler.Download)
 	mux.HandleFunc("POST /api/proxy", handler.ProxyRequest)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")

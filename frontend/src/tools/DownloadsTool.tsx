@@ -1,12 +1,21 @@
-import { useEffect, useState } from 'react'
-import { Download, RefreshCw, FolderDown } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Download, RefreshCw, FolderDown, FolderOpen } from 'lucide-react'
 import { ToolCard, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 
 interface DownloadItem {
   name: string
+  relPath: string
+  category: string
+  description: string
   size: number
   modTime: string
   url: string
+}
+
+interface DownloadCategory {
+  name: string
+  description: string
+  count: number
 }
 
 function formatSize(bytes: number): string {
@@ -18,8 +27,10 @@ function formatSize(bytes: number): string {
 
 export function DownloadsTool() {
   const [items, setItems] = useState<DownloadItem[]>([])
+  const [categories, setCategories] = useState<DownloadCategory[]>([])
   const [dir, setDir] = useState('')
   const [query, setQuery] = useState('')
+  const [selectedCat, setSelectedCat] = useState<string>('全部')
   const [loading, setLoading] = useState(false)
 
   const load = async () => {
@@ -28,6 +39,7 @@ export function DownloadsTool() {
       const res = await fetch('/api/downloads')
       const data = await res.json()
       setItems(data.items || [])
+      setCategories(data.categories || [])
       setDir(data.dir || '')
     } finally {
       setLoading(false)
@@ -38,12 +50,41 @@ export function DownloadsTool() {
     load()
   }, [])
 
-  const filtered = items.filter((i) => i.name.toLowerCase().includes(query.trim().toLowerCase()))
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    return items.filter((i) => {
+      if (selectedCat !== '全部' && i.category !== selectedCat) return false
+      if (!q) return true
+      return (
+        i.name.toLowerCase().includes(q) ||
+        i.description.toLowerCase().includes(q) ||
+        i.category.toLowerCase().includes(q)
+      )
+    })
+  }, [items, query, selectedCat])
+
+  const grouped = useMemo(() => {
+    const map = new Map<string, DownloadItem[]>()
+    for (const item of filtered) {
+      const list = map.get(item.category) || []
+      list.push(item)
+      map.set(item.category, list)
+    }
+    return Array.from(map.entries())
+  }, [filtered])
+
+  const catDescMap = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const c of categories) {
+      if (c.description) m.set(c.name, c.description)
+    }
+    return m
+  }, [categories])
 
   return (
     <ToolCard
       title="常用工具下载"
-      description="内网常用安装包、客户端与脚本工具集中下载（由服务端配置目录自动同步）"
+      description="内网常用安装包、客户端与脚本工具集中下载（支持子文件夹分类与说明配置）"
       actions={
         <button onClick={load} disabled={loading} className={btnSecondary}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -51,38 +92,103 @@ export function DownloadsTool() {
         </button>
       }
       guide={
-        <div className="space-y-1">
-          <p>• <strong>维护方式</strong>：管理员只需将工具包放入配置文件 <code>downloads_dir</code> 指定的目录（当前：<code>{dir || './data/downloads'}</code>），页面刷新即可自动展示。</p>
+        <div className="space-y-1.5">
+          <p>
+            • <strong>子文件夹分类</strong>：在 <code>{dir || './data/downloads'}</code> 下创建子文件夹（如{' '}
+            <code>开发工具/</code>、<code>运维工具/</code>），放入的文件会自动归类到对应分类。
+          </p>
+          <p>
+            • <strong>配置说明</strong>：编辑该目录下的 <code>meta.json</code>（或在文件旁放置同名的{' '}
+            <code>文件名.desc.txt</code>）即可为分类和单个文件添加中文说明，刷新页面立即生效。
+          </p>
         </div>
       }
     >
       <div className="flex flex-col gap-4">
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="搜索工具文件名..."
-          className={`${inputCls} max-w-sm`}
-        />
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="搜索文件名、分类或说明..."
+            className={`${inputCls} max-w-sm`}
+          />
+          {categories.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setSelectedCat('全部')}
+                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                  selectedCat === '全部'
+                    ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                    : 'theme-input border border-neutral-200/60 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300'
+                }`}
+              >
+                全部 ({items.length})
+              </button>
+              {categories.map((cat) => (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => setSelectedCat(cat.name)}
+                  className={`rounded-lg px-2.5 py-1 text-xs font-medium transition ${
+                    selectedCat === cat.name
+                      ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                      : 'theme-input border border-neutral-200/60 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300'
+                  }`}
+                >
+                  {cat.name} ({cat.count})
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
-        {filtered.length > 0 ? (
-          <div className="divide-y divide-neutral-200/50 rounded-xl border border-neutral-200/50 dark:divide-neutral-800/40 dark:border-neutral-800/40">
-            {filtered.map((item) => (
-              <div key={item.name} className="flex flex-wrap items-center justify-between gap-3 p-3.5">
-                <div className="flex items-center gap-3 min-w-0">
-                  <FolderDown className="h-5 w-5 shrink-0 text-neutral-400" />
-                  <div className="min-w-0">
-                    <div className="truncate font-mono text-sm font-medium">{item.name}</div>
-                    <div className="text-xs text-neutral-500">
-                      {formatSize(item.size)} · 更新于 {item.modTime}
+        {grouped.length > 0 ? (
+          <div className="flex flex-col gap-4">
+            {grouped.map(([catName, catItems]) => {
+              const catDesc = catDescMap.get(catName)
+              return (
+                <div
+                  key={catName}
+                  className="theme-surface overflow-hidden rounded-xl border border-neutral-200/60 dark:border-neutral-800/50"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/50 bg-neutral-50/70 px-4 py-2.5 dark:border-neutral-800/40 dark:bg-neutral-900/40">
+                    <div className="flex items-center gap-2">
+                      <FolderOpen className="h-4 w-4 text-neutral-500" />
+                      <span className="text-sm font-semibold">{catName}</span>
+                      <span className="rounded bg-neutral-200/70 px-1.5 py-0.5 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
+                        {catItems.length}
+                      </span>
                     </div>
+                    {catDesc && <span className="text-xs text-neutral-500 dark:text-neutral-400">{catDesc}</span>}
+                  </div>
+                  <div className="divide-y divide-neutral-200/50 dark:divide-neutral-800/40">
+                    {catItems.map((item) => (
+                      <div key={item.relPath} className="flex flex-wrap items-center justify-between gap-3 p-3.5">
+                        <div className="flex min-w-0 flex-1 items-start gap-3">
+                          <FolderDown className="mt-0.5 h-5 w-5 shrink-0 text-neutral-400" />
+                          <div className="min-w-0">
+                            <div className="truncate font-mono text-sm font-medium">{item.name}</div>
+                            {item.description && (
+                              <div className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-300">
+                                {item.description}
+                              </div>
+                            )}
+                            <div className="mt-0.5 text-xs text-neutral-400">
+                              {formatSize(item.size)} · 更新于 {item.modTime}
+                            </div>
+                          </div>
+                        </div>
+                        <a href={item.url} download={item.name} className={btnPrimary}>
+                          <Download className="h-3.5 w-3.5" />
+                          下载
+                        </a>
+                      </div>
+                    ))}
                   </div>
                 </div>
-                <a href={item.url} download={item.name} className={btnPrimary}>
-                  <Download className="h-3.5 w-3.5" />
-                  下载
-                </a>
-              </div>
-            ))}
+              )
+            })}
           </div>
         ) : (
           <div className="flex h-32 items-center justify-center rounded-xl border border-dashed border-neutral-200/60 text-sm text-neutral-400 dark:border-neutral-800/50">
