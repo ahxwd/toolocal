@@ -76,3 +76,20 @@ html[data-theme="tokyo-night"] .theme-input {
   border-color: rgba(255, 255, 255, 0.08) !important;
   color: #c0caf5 !important;
 }
+
+/* Theme accent colors for primary actions */
+html[data-theme="one-dark"] .bg-neutral-900.text-white,
+html[data-theme="one-dark"] .dark\:bg-neutral-100.dark\:text-neutral-900 {
+  background-color: #61afef !important;
+  color: #1e2227 !important;
+}
+html[data-theme="nord"] .bg-neutral-900.text-white,
+html[data-theme="nord"] .dark\:bg-neutral-100.dark\:text-neutral-900 {
+  background-color: #88c0d0 !important;
+  color: #1f242d !important;
+}
+html[data-theme="tokyo-night"] .bg-neutral-900.text-white,
+html[data-theme="tokyo-night"] .dark\:bg-neutral-100.dark\:text-neutral-900 {
+  background-color: #7aa2f7 !important;
+  color: #13141c !important;
+}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"embed"
 	"flag"
 	"fmt"
@@ -8,8 +9,11 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"toolocal/internal/cleaner"
@@ -64,6 +68,10 @@ func main() {
 	mux.HandleFunc("GET /api/downloads", downloadsHandler.List)
 	mux.HandleFunc("GET /downloads/{name}", downloadsHandler.Download)
 	mux.HandleFunc("POST /api/proxy", handler.ProxyRequest)
+	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"status":"ok"}`))
+	})
 
 	distFS, err := fs.Sub(frontendFS, "frontend/dist")
 	if err != nil {
@@ -88,8 +96,24 @@ func main() {
 		log.Fatalf("端口监听失败: %v", err)
 	}
 
-	log.Printf("Toolocal 已启动，访问地址: http://0.0.0.0:%d", actualPort)
-	if err := http.Serve(ln, middleware.AccessLogger(cfg.AccessLog, mux)); err != nil {
-		log.Fatalf("服务异常退出: %v", err)
+	srv := &http.Server{
+		Handler: middleware.AccessLogger(cfg.AccessLog, mux),
+	}
+
+	go func() {
+		log.Printf("Toolocal 已启动，访问地址: http://0.0.0.0:%d", actualPort)
+		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("服务异常退出: %v", err)
+		}
+	}()
+
+	quit := make(chan os.Signal, 1)
+	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+	<-quit
+	log.Println("正在优雅关闭服务...")
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if err := srv.Shutdown(ctx); err != nil {
+		log.Printf("服务关闭超时: %v", err)
 	}
 }

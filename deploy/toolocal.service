@@ -1,0 +1,14 @@
+[Unit]
+Description=Toolocal Intranet Toolbox Service
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/toolocal
+ExecStart=/opt/toolocal/toolocal -config /opt/toolocal/config.yaml -data /opt/toolocal/data
+Restart=on-failure
+RestartSec=5
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

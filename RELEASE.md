@@ -1,5 +1,13 @@
 # Release Notes
 
+## v0.1.1 (2026-12-03)
+
+### ✨ Features
+- **单文件一键部署**：新增 [deploy/toolocal.service](file:///data/code/toolocal/deploy/toolocal.service) 与 [deploy/install.sh](file:///data/code/toolocal/deploy/install.sh)，支持一键部署到 `/opt/toolocal` 并注册 systemd 服务。
+- **运维可观测性**：新增 `GET /healthz` 健康检查接口与 `SIGINT`/`SIGTERM` 优雅停机（Graceful Shutdown）。
+- **移动端适配与主题强调色**：新增移动端汉堡导航菜单，并为 One Dark Pro Flat、Nord Flat、Tokyo Night Flat 统一主按钮强调色。
+- **自动化单元测试**：新增 `config_test.go`、`files_test.go`、`rotating_test.go` 核心单元测试。
+
 ## v0.1.0 (2026-12-03)
 
 ### ✨ Features

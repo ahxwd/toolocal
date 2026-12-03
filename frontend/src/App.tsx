@@ -27,6 +27,8 @@ import {
   CalendarDays,
   BookOpenText,
   FolderDown,
+  Menu,
+  X,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -109,6 +111,7 @@ export default function App() {
   const [cmdCat, setCmdCat] = useState<'linux' | 'sql' | 'kafka' | 'es' | 'k8s'>('linux')
   const [search, setSearch] = useState('')
   const [openCat, setOpenCat] = useState<string | null>(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
   const [theme, setTheme] = useState<ThemeId>(() => (localStorage.getItem('theme') as ThemeId) || 'light')
 
   useEffect(() => {
@@ -314,8 +317,42 @@ export default function App() {
                 ))}
               </select>
             </div>
+
+            <button
+              type="button"
+              onClick={() => setMobileOpen(!mobileOpen)}
+              className="theme-input inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200/60 bg-white text-neutral-700 md:hidden dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
+              aria-label="菜单"
+            >
+              {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </button>
           </div>
         </div>
+
+        {mobileOpen && (
+          <div className="theme-surface border-t border-neutral-200/50 bg-white px-4 py-3 md:hidden dark:border-neutral-800/40 dark:bg-neutral-900">
+            <div className="flex flex-col gap-1">
+              <button
+                onClick={() => { setActiveId('home'); setMobileOpen(false) }}
+                className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                全部工具首页
+              </button>
+              <button
+                onClick={() => { setCmdCat('linux'); setActiveId('cmd-lookup'); setMobileOpen(false) }}
+                className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                文档 · 常用命令
+              </button>
+              <button
+                onClick={() => { setActiveId('downloads'); setMobileOpen(false) }}
+                className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
+              >
+                软件 · 常用工具
+              </button>
+            </div>
+          </div>
+        )}
       </header>
 
       {/* Main Content */}
