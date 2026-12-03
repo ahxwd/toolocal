@@ -68,7 +68,7 @@ export function CopyButton({ text, label = '复制' }: { text: string; label?: s
       type="button"
       onClick={handleCopy}
       disabled={!text}
-      className="theme-input inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200/60 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80"
+      className="theme-input inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200/60 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
       {copied ? '已复制' : label}
@@ -77,10 +77,10 @@ export function CopyButton({ text, label = '复制' }: { text: string; label?: s
 }
 
 export const btnPrimary =
-  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 text-sm font-medium text-white transition hover:bg-neutral-800 active:bg-neutral-950 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200'
+  'inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg bg-neutral-900 px-3.5 text-sm font-medium text-white transition hover:bg-neutral-800 active:bg-neutral-950 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200'
 
 export const btnSecondary =
-  'theme-input inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-neutral-200/60 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80'
+  'theme-input inline-flex h-9 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200/60 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80'
 
 export const textareaCls =
   'theme-input w-full min-h-[140px] resize-y rounded-lg border border-neutral-200/60 bg-neutral-50/70 p-3 font-mono text-sm leading-relaxed text-neutral-900 outline-none transition focus:border-neutral-400 focus:bg-white focus:ring-2 focus:ring-neutral-900/10 dark:border-neutral-800/50 dark:bg-neutral-950/50 dark:text-neutral-100 dark:focus:border-neutral-600 dark:focus:bg-neutral-950'

@@ -93,3 +93,9 @@ html[data-theme="tokyo-night"] .dark\:bg-neutral-100.dark\:text-neutral-900 {
   background-color: #7aa2f7 !important;
   color: #13141c !important;
 }
+
+/* Ensure button text stays horizontal and never wraps vertically or overflows */
+button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}

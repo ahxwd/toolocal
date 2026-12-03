@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ToolCard, textareaCls } from '../components/ToolLayout'
+import { ToolCard, btnPrimary, textareaCls } from '../components/ToolLayout'
 
 interface DiffLine {
   type: 'same' | 'add' | 'del'
@@ -117,6 +117,9 @@ export function TextDiffTool() {
               排序后集合比对（输出差异）
             </button>
           </div>
+          <button onClick={() => { setLeft((v) => v); setRight((v) => v) }} className={btnPrimary}>
+            开始比对
+          </button>
 
           {mode === 'line' ? (
             <div className="flex items-center gap-4 text-xs font-medium">

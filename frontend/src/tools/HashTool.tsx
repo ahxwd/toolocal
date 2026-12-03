@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Copy, Check, Upload, Trash2 } from 'lucide-react'
-import { ToolCard } from '../components/ToolLayout'
+import { ToolCard, btnPrimary } from '../components/ToolLayout'
 
 // Pure JS MD5 implementation for Uint8Array (browser-native, no dependencies)
 function md5Bytes(bytes: Uint8Array): string {
@@ -153,7 +153,13 @@ export function HashTool() {
       title="Hash 哈希计算"
       description="纯浏览器本地计算 MD5、SHA-1、SHA-256、SHA-384、SHA-512（支持文本与文件）"
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setInput((v) => v)}
+            className={btnPrimary}
+          >
+            开始计算
+          </button>
           <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
             <input type="checkbox" checked={upper} onChange={(e) => setUpper(e.target.checked)} className="rounded" />
             大写输出

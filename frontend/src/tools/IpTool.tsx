@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { Copy, Check, Download } from 'lucide-react'
-import { ToolCard } from '../components/ToolLayout'
+import { ToolCard, btnPrimary } from '../components/ToolLayout'
 
 function ipToInt(ip: string): number | null {
   const parts = ip.trim().split('.')
@@ -180,6 +180,9 @@ export function IpTool() {
               placeholder="例如 192.168.1.10/24"
               className="flex-1 min-w-[220px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
+            <button onClick={() => setCidrInput((v) => v.trim())} className={btnPrimary}>
+              开始计算
+            </button>
             {['192.168.1.0/24', '10.0.0.1/16', '172.16.0.1/12', '8.8.8.8/32'].map((ex) => (
               <button
                 key={ex}
