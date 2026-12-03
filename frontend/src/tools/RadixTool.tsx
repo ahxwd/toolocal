@@ -1,0 +1,69 @@
+import { useState } from 'react'
+import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
+
+export function RadixTool() {
+  const [dec, setDec] = useState('255')
+  const [error, setError] = useState('')
+
+  const updateFrom = (val: string, base: number) => {
+    const clean = val.trim()
+    if (!clean) {
+      setDec('')
+      setError('')
+      return
+    }
+    try {
+      const prefix = base === 16 ? '0x' : base === 8 ? '0o' : base === 2 ? '0b' : ''
+      const big = BigInt(prefix + clean)
+      setDec(big.toString(10))
+      setError('')
+    } catch {
+      setError(`输入不是有效的 ${base} 进制整数`)
+    }
+  }
+
+  const getVal = (base: number) => {
+    if (!dec) return ''
+    try {
+      return BigInt(dec).toString(base).toUpperCase()
+    } catch {
+      return ''
+    }
+  }
+
+  const fields = [
+    { label: '十进制 (DEC)', base: 10 },
+    { label: '十六进制 (HEX)', base: 16 },
+    { label: '八进制 (OCT)', base: 8 },
+    { label: '二进制 (BIN)', base: 2 },
+  ]
+
+  return (
+    <ToolCard title="进制转换" description="支持 2 / 8 / 10 / 16 进制大整数实时同步转换">
+      {error && (
+        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
+          {error}
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {fields.map((f) => {
+          const val = getVal(f.base)
+          return (
+            <div key={f.base} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+              <div className="mb-2 flex items-center justify-between">
+                <span className="text-xs font-medium text-slate-500">{f.label}</span>
+                <CopyButton text={val} />
+              </div>
+              <input
+                value={val}
+                onChange={(e) => updateFrom(e.target.value, f.base)}
+                placeholder={`输入 ${f.base} 进制数...`}
+                className={`${inputCls} font-mono`}
+              />
+            </div>
+          )
+        })}
+      </div>
+    </ToolCard>
+  )
+}

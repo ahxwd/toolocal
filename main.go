@@ -1,0 +1,95 @@
+package main
+
+import (
+	"embed"
+	"flag"
+	"fmt"
+	"io/fs"
+	"log"
+	"net"
+	"net/http"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"toolocal/internal/cleaner"
+	"toolocal/internal/config"
+	"toolocal/internal/db"
+	"toolocal/internal/handler"
+	"toolocal/internal/logger"
+	"toolocal/internal/middleware"
+)
+
+//go:embed all:frontend/dist
+var frontendFS embed.FS
+
+func listenAvailablePort(startPort int) (net.Listener, int, error) {
+	for p := startPort; p < startPort+100; p++ {
+		ln, err := net.Listen("tcp", fmt.Sprintf(":%d", p))
+		if err == nil {
+			return ln, p, nil
+		}
+	}
+	return nil, 0, fmt.Errorf("no available port found in range %d-%d", startPort, startPort+99)
+}
+
+func main() {
+	port := flag.Int("port", 8080, "起始监听端口（若被占用将自动顺延）")
+	dataDir := flag.String("data", "./data", "数据存储目录（SQLite 与上传文件）")
+	configPath := flag.String("config", "./config.yaml", "配置文件路径")
+	flag.Parse()
+
+	cfg := config.Load(*configPath)
+
+	store, err := db.NewStore(*dataDir)
+	if err != nil {
+		log.Fatalf("初始化数据库失败: %v", err)
+	}
+	defer store.Close()
+
+	var shareLogger *logger.RotatingLogger
+	if cfg.ShareLog.Enabled {
+		shareLogger = logger.NewRotatingLogger(cfg.ShareLog.File, cfg.ShareLog.MaxSizeMB, cfg.ShareLog.RetentionDays)
+	}
+
+	uploadDir := filepath.Join(*dataDir, "uploads")
+	fileHandler := handler.NewFileHandler(store, uploadDir, cfg.UploadAllowIPs, shareLogger, cfg.ShareCodeLength, cfg.ShareKDFIterations)
+	downloadsHandler := handler.NewDownloadsHandler(cfg.DownloadsDir)
+	cleaner.Start(store, uploadDir, 10*time.Minute)
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/files", fileHandler.Upload)
+	mux.HandleFunc("GET /api/share/config", fileHandler.ShareConfig)
+	mux.HandleFunc("GET /d/{code}", fileHandler.Download)
+	mux.HandleFunc("GET /api/downloads", downloadsHandler.List)
+	mux.HandleFunc("GET /downloads/{name}", downloadsHandler.Download)
+	mux.HandleFunc("POST /api/proxy", handler.ProxyRequest)
+
+	distFS, err := fs.Sub(frontendFS, "frontend/dist")
+	if err != nil {
+		log.Fatalf("加载嵌入前端资源失败: %v", err)
+	}
+	fileServer := http.FileServer(http.FS(distFS))
+
+	mux.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
+		path := strings.TrimPrefix(r.URL.Path, "/")
+		if path == "" {
+			path = "index.html"
+		}
+		if _, err := fs.Stat(distFS, path); err != nil {
+			// SPA fallback
+			r.URL.Path = "/"
+		}
+		fileServer.ServeHTTP(w, r)
+	})
+
+	ln, actualPort, err := listenAvailablePort(*port)
+	if err != nil {
+		log.Fatalf("端口监听失败: %v", err)
+	}
+
+	log.Printf("Toolocal 已启动，访问地址: http://0.0.0.0:%d", actualPort)
+	if err := http.Serve(ln, middleware.AccessLogger(cfg.AccessLog, mux)); err != nil {
+		log.Fatalf("服务异常退出: %v", err)
+	}
+}

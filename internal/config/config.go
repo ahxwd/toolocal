@@ -1,0 +1,132 @@
+package config
+
+import (
+	"bufio"
+	"os"
+	"strconv"
+	"strings"
+)
+
+type LogConfig struct {
+	Enabled       bool   `json:"enabled"`
+	File          string `json:"file"`
+	RetentionDays int    `json:"retention_days"`
+	MaxSizeMB     int    `json:"max_size_mb"`
+}
+
+type Config struct {
+	DownloadsDir       string    `json:"downloads_dir"`
+	ShareCodeLength    int       `json:"share_code_length"`
+	ShareKDFIterations int       `json:"share_kdf_iterations"`
+	UploadAllowIPs     []string  `json:"upload_allow_ips"`
+	AccessLog          LogConfig `json:"access_log"`
+	ShareLog           LogConfig `json:"share_log"`
+}
+
+func Default() *Config {
+	return &Config{
+		DownloadsDir:       "./data/downloads",
+		ShareCodeLength:    4,
+		ShareKDFIterations: 10000,
+		UploadAllowIPs:     []string{},
+		AccessLog: LogConfig{
+			Enabled:       true,
+			File:          "./logs/access.log",
+			RetentionDays: 30,
+			MaxSizeMB:     100,
+		},
+		ShareLog: LogConfig{
+			Enabled:       true,
+			File:          "./logs/share.log",
+			RetentionDays: 90,
+			MaxSizeMB:     100,
+		},
+	}
+}
+
+func Load(path string) *Config {
+	cfg := Default()
+	f, err := os.Open(path)
+	if err != nil {
+		return cfg
+	}
+	defer f.Close()
+
+	var section string
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := scanner.Text()
+		if idx := strings.Index(line, "#"); idx >= 0 {
+			line = line[:idx]
+		}
+		trimmed := strings.TrimSpace(line)
+		if trimmed == "" {
+			continue
+		}
+
+		isIndented := strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")
+		if strings.HasPrefix(trimmed, "- ") && section == "upload_allow_ips" {
+			val := strings.TrimSpace(strings.TrimPrefix(trimmed, "- "))
+			val = strings.Trim(val, `"'`)
+			if val != "" {
+				cfg.UploadAllowIPs = append(cfg.UploadAllowIPs, val)
+			}
+			continue
+		}
+
+		parts := strings.SplitN(trimmed, ":", 2)
+		if len(parts) != 2 {
+			continue
+		}
+		key := strings.TrimSpace(parts[0])
+		val := strings.TrimSpace(parts[1])
+		val = strings.Trim(val, `"'`)
+
+		if !isIndented && val == "" {
+			section = key
+			continue
+		}
+		if !isIndented {
+			section = ""
+		}
+
+		switch section {
+		case "":
+			if key == "downloads_dir" && val != "" {
+				cfg.DownloadsDir = val
+			} else if key == "share_code_length" {
+				if n, err := strconv.Atoi(val); err == nil && n >= 2 && n <= 32 {
+					cfg.ShareCodeLength = n
+				}
+			} else if key == "share_kdf_iterations" {
+				if n, err := strconv.Atoi(val); err == nil && n >= 1000 {
+					cfg.ShareKDFIterations = n
+				}
+			}
+		case "access_log":
+			applyLogField(&cfg.AccessLog, key, val)
+		case "share_log":
+			applyLogField(&cfg.ShareLog, key, val)
+		}
+	}
+	return cfg
+}
+
+func applyLogField(lc *LogConfig, key, val string) {
+	switch key {
+	case "enabled":
+		lc.Enabled = val == "true"
+	case "file":
+		if val != "" {
+			lc.File = val
+		}
+	case "retention_days":
+		if n, err := strconv.Atoi(val); err == nil && n > 0 {
+			lc.RetentionDays = n
+		}
+	case "max_size_mb":
+		if n, err := strconv.Atoi(val); err == nil && n > 0 {
+			lc.MaxSizeMB = n
+		}
+	}
+}

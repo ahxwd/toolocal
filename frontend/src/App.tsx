@@ -1,0 +1,371 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  Braces,
+  Binary,
+  Regex,
+  Clock,
+  Fingerprint,
+  Link,
+  CalendarClock,
+  Globe,
+  Database,
+  Calculator,
+  Image,
+  QrCode,
+  KeyRound,
+  FileText,
+  ListFilter,
+  Languages,
+  UploadCloud,
+  FileSpreadsheet,
+  Search,
+  Palette,
+  Terminal,
+  ChevronDown,
+  Send,
+  GitCompare,
+  CalendarDays,
+  BookOpenText,
+  FolderDown,
+} from 'lucide-react'
+import { JsonYamlTool } from './tools/JsonYamlTool'
+import { Base64Tool } from './tools/Base64Tool'
+import { RegexTool } from './tools/RegexTool'
+import { TimestampTool } from './tools/TimestampTool'
+import { UuidTool } from './tools/UuidTool'
+import { UrlTool } from './tools/UrlTool'
+import { CronTool } from './tools/CronTool'
+import { HttpStatusTool } from './tools/HttpStatusTool'
+import { SqlTool } from './tools/SqlTool'
+import { RadixTool } from './tools/RadixTool'
+import { ApiTesterTool } from './tools/ApiTesterTool'
+import { ImageBase64Tool } from './tools/ImageBase64Tool'
+import { QrCodeTool } from './tools/QrCodeTool'
+import { PasswordTool } from './tools/PasswordTool'
+import { WordCountTool, DedupTool } from './tools/TextTools'
+import { PinyinTool } from './tools/PinyinTool'
+import { ExcelCsvTool } from './tools/ExcelCsvTool'
+import { FileShareTool } from './tools/FileShareTool'
+import { TextDiffTool } from './tools/TextDiffTool'
+import { DateCalcTool } from './tools/DateCalcTool'
+import { CommandLookupTool } from './tools/CommandLookupTool'
+import { DownloadsTool } from './tools/DownloadsTool'
+
+interface ToolItem {
+  id: string
+  name: string
+  category: 'dev' | 'media' | 'efficiency' | 'doc' | 'soft'
+  icon: any
+  component: () => JSX.Element
+}
+
+const TOOLS: ToolItem[] = [
+  { id: 'json-yaml', name: 'JSON / YAML', category: 'dev', icon: Braces, component: JsonYamlTool },
+  { id: 'api-tester', name: 'Web 接口测试', category: 'dev', icon: Send, component: ApiTesterTool },
+  { id: 'base64', name: 'Base64 编解码', category: 'dev', icon: Binary, component: Base64Tool },
+  { id: 'regex', name: '正则测试', category: 'dev', icon: Regex, component: RegexTool },
+  { id: 'timestamp', name: '时间戳转换', category: 'dev', icon: Clock, component: TimestampTool },
+  { id: 'uuid', name: 'UUID 生成', category: 'dev', icon: Fingerprint, component: UuidTool },
+  { id: 'url', name: 'URL 编解码', category: 'dev', icon: Link, component: UrlTool },
+  { id: 'cron', name: 'Cron 解析', category: 'dev', icon: CalendarClock, component: CronTool },
+  { id: 'http', name: 'HTTP 状态码', category: 'dev', icon: Globe, component: HttpStatusTool },
+  { id: 'sql', name: 'SQL 格式化', category: 'dev', icon: Database, component: SqlTool },
+  { id: 'radix', name: '进制转换', category: 'dev', icon: Calculator, component: RadixTool },
+
+  { id: 'img-b64', name: '图片 Base64 互转', category: 'media', icon: Image, component: ImageBase64Tool },
+  { id: 'excel-csv', name: 'Excel 转 CSV', category: 'media', icon: FileSpreadsheet, component: ExcelCsvTool },
+
+  { id: 'qrcode', name: '二维码生成', category: 'efficiency', icon: QrCode, component: QrCodeTool },
+  { id: 'password', name: '密码生成', category: 'efficiency', icon: KeyRound, component: PasswordTool },
+  { id: 'wordcount', name: '字数统计', category: 'efficiency', icon: FileText, component: WordCountTool },
+  { id: 'dedup', name: '文本去重', category: 'efficiency', icon: ListFilter, component: DedupTool },
+  { id: 'diff', name: '文本比对', category: 'efficiency', icon: GitCompare, component: TextDiffTool },
+  { id: 'date-calc', name: '时间计算', category: 'efficiency', icon: CalendarDays, component: DateCalcTool },
+  { id: 'pinyin', name: '拼音转换', category: 'efficiency', icon: Languages, component: PinyinTool },
+  { id: 'fileshare', name: '直链分享', category: 'efficiency', icon: UploadCloud, component: FileShareTool },
+
+  { id: 'cmd-lookup', name: '常用命令', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
+  { id: 'downloads', name: '常用工具', category: 'soft', icon: FolderDown, component: DownloadsTool },
+]
+
+const TOOL_GROUPS = [
+  { id: 'dev', label: '技术工具' },
+  { id: 'media', label: '文档图片' },
+  { id: 'efficiency', label: '效率工具' },
+] as const
+
+type ThemeId = 'light' | 'dark' | 'one-dark' | 'nord' | 'tokyo-night'
+
+const THEMES: { id: ThemeId; label: string; isDark: boolean }[] = [
+  { id: 'light', label: '浅色默认', isDark: false },
+  { id: 'dark', label: '极简暗黑', isDark: true },
+  { id: 'one-dark', label: 'One Dark Pro Flat', isDark: true },
+  { id: 'nord', label: 'Nord Flat', isDark: true },
+  { id: 'tokyo-night', label: 'Tokyo Night Flat', isDark: true },
+]
+
+export default function App() {
+  const [activeId, setActiveId] = useState<string>('home')
+  const [cmdCat, setCmdCat] = useState<'linux' | 'sql' | 'kafka' | 'es' | 'k8s'>('linux')
+  const [search, setSearch] = useState('')
+  const [openCat, setOpenCat] = useState<string | null>(null)
+  const [theme, setTheme] = useState<ThemeId>(() => (localStorage.getItem('theme') as ThemeId) || 'light')
+
+  useEffect(() => {
+    const info = THEMES.find((t) => t.id === theme) || THEMES[0]
+    document.documentElement.classList.toggle('dark', info.isDark)
+    document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('theme', theme)
+  }, [theme])
+
+  const searchResults = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return []
+    return TOOLS.filter((t) => t.name.toLowerCase().includes(q) || t.id.includes(q))
+  }, [search])
+
+  const activeTool = TOOLS.find((t) => t.id === activeId)
+  const ActiveComponent = activeTool?.component
+
+  return (
+    <div className="theme-page min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      {/* Top Navbar */}
+      <header className="theme-header sticky top-0 z-40 border-b border-neutral-200/50 bg-white/80 backdrop-blur-md dark:border-neutral-800/40 dark:bg-neutral-950/80">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          {/* Brand + Nav */}
+          <div className="flex items-center gap-6">
+            <button
+              onClick={() => setActiveId('home')}
+              className="flex items-center gap-2 font-semibold tracking-tight text-neutral-950 dark:text-white"
+            >
+              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
+                <Terminal className="h-4 w-4" />
+              </div>
+              <span>Toolocal</span>
+            </button>
+
+            <nav className="hidden md:flex items-center gap-1">
+              {/* 工具菜单（含 技术工具、文档图片、效率工具） */}
+              <div
+                className="relative"
+                onMouseEnter={() => setOpenCat('tools')}
+                onMouseLeave={() => setOpenCat(null)}
+              >
+                <button
+                  type="button"
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                    activeTool && ['dev', 'media', 'efficiency'].includes(activeTool.category)
+                      ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-800 dark:text-white'
+                      : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
+                  }`}
+                >
+                  <span>工具</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                </button>
+
+                {openCat === 'tools' && (
+                  <div className="absolute left-0 top-full pt-1.5 w-[520px]">
+                    <div className="theme-surface grid grid-cols-3 gap-3 rounded-xl border border-neutral-200/60 bg-white p-3 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
+                      {TOOL_GROUPS.map((grp) => {
+                        const items = TOOLS.filter((t) => t.category === grp.id)
+                        return (
+                          <div key={grp.id} className="flex flex-col gap-1">
+                            <div className="px-2 py-1 text-xs font-semibold text-neutral-400">{grp.label}</div>
+                            {items.map((tool) => {
+                              const Icon = tool.icon
+                              const active = tool.id === activeId
+                              return (
+                                <button
+                                  key={tool.id}
+                                  onClick={() => {
+                                    setActiveId(tool.id)
+                                    setOpenCat(null)
+                                  }}
+                                  className={`flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-xs transition ${
+                                    active
+                                      ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                                      : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                                  }`}
+                                >
+                                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                                  <span className="truncate">{tool.name}</span>
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 文档菜单（含常用命令分类） */}
+              <div
+                className="relative"
+                onMouseEnter={() => setOpenCat('doc')}
+                onMouseLeave={() => setOpenCat(null)}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCmdCat('linux')
+                    setActiveId('cmd-lookup')
+                    setOpenCat(null)
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                    activeTool?.category === 'doc'
+                      ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-800 dark:text-white'
+                      : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
+                  }`}
+                >
+                  <span>文档</span>
+                  <ChevronDown className="h-3.5 w-3.5 opacity-60" />
+                </button>
+
+                {openCat === 'doc' && (
+                  <div className="absolute left-0 top-full pt-1.5 w-48">
+                    <div className="theme-surface flex flex-col gap-1 rounded-xl border border-neutral-200/60 bg-white p-1.5 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
+                      {[
+                        { id: 'linux' as const, label: 'Linux 常用命令' },
+                        { id: 'sql' as const, label: '关系型数据库 SQL' },
+                        { id: 'kafka' as const, label: 'Kafka 常用命令' },
+                        { id: 'es' as const, label: 'Elasticsearch API' },
+                        { id: 'k8s' as const, label: 'Kubernetes 命令' },
+                      ].map((c) => (
+                        <button
+                          key={c.id}
+                          onClick={() => {
+                            setCmdCat(c.id)
+                            setActiveId('cmd-lookup')
+                            setOpenCat(null)
+                          }}
+                          className={`flex w-full items-center rounded-lg px-2.5 py-2 text-left text-xs transition ${
+                            activeId === 'cmd-lookup' && cmdCat === c.id
+                              ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
+                              : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                          }`}
+                        >
+                          {c.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* 软件菜单 */}
+              <button
+                type="button"
+                onClick={() => setActiveId('downloads')}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  activeTool?.category === 'soft'
+                    ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-800 dark:text-white'
+                    : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
+                }`}
+              >
+                <span>软件</span>
+              </button>
+            </nav>
+          </div>
+
+          {/* Search & Theme */}
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-2 h-4 w-4 text-neutral-400" />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="快速搜索工具..."
+                className="w-44 sm:w-56 rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 pl-8 pr-3 text-sm outline-none transition focus:border-neutral-400 focus:bg-white dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
+              />
+              {searchResults.length > 0 && (
+                <div className="absolute right-0 top-full mt-1.5 w-60 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
+                  {searchResults.map((tool) => {
+                    const Icon = tool.icon
+                    return (
+                      <button
+                        key={tool.id}
+                        onClick={() => {
+                          setActiveId(tool.id)
+                          setSearch('')
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                      >
+                        <Icon className="h-4 w-4 shrink-0" />
+                        <span>{tool.name}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+
+            <div className="relative flex items-center">
+              <Palette className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-neutral-500" />
+              <select
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as ThemeId)}
+                title="切换主题"
+                className="theme-input h-9 cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-2.5 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              >
+                {THEMES.map((t) => (
+                  <option key={t.id} value={t.id}>{t.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+        {activeId === 'cmd-lookup' ? (
+          <CommandLookupTool initialCat={cmdCat} />
+        ) : ActiveComponent ? (
+          <ActiveComponent />
+        ) : (
+          <div className="flex flex-col gap-6">
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
+                全部工具导航
+              </h1>
+              <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
+                点击任意卡片直接进入对应工具、文档或软件下载页面
+              </p>
+            </div>
+            {[
+              ...TOOL_GROUPS,
+              { id: 'doc' as const, label: '文档' },
+              { id: 'soft' as const, label: '软件' },
+            ].map((grp) => {
+              const items = TOOLS.filter((t) => t.category === grp.id)
+              return (
+                <section key={grp.id} className="flex flex-col gap-3">
+                  <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                    {grp.label}
+                  </h2>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                    {items.map((tool) => {
+                      const Icon = tool.icon
+                      return (
+                        <button
+                          key={tool.id}
+                          onClick={() => setActiveId(tool.id)}
+                          className="theme-surface flex items-center gap-2.5 rounded-xl border border-neutral-200/50 bg-white/90 px-3.5 py-3 text-left text-sm font-medium text-neutral-800 transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/40 dark:bg-neutral-900/50 dark:text-neutral-200 dark:hover:bg-neutral-800/60"
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                          <span className="truncate">{tool.name}</span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              )
+            })}
+          </div>
+        )}
+      </main>
+    </div>
+  )
+}

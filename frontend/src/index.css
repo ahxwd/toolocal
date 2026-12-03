@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.35);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.65);
+  }
+}
+
+/* Dark theme presets (Flat) */
+html[data-theme="one-dark"] body,
+html[data-theme="one-dark"] .theme-page {
+  background-color: #21252b !important;
+  color: #abb2bf !important;
+}
+html[data-theme="one-dark"] .theme-header {
+  background-color: rgba(33, 37, 43, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="one-dark"] .theme-surface {
+  background-color: #282c34 !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="one-dark"] .theme-input {
+  background-color: #1e2227 !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #abb2bf !important;
+}
+
+html[data-theme="nord"] body,
+html[data-theme="nord"] .theme-page {
+  background-color: #242933 !important;
+  color: #d8dee9 !important;
+}
+html[data-theme="nord"] .theme-header {
+  background-color: rgba(36, 41, 51, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="nord"] .theme-surface {
+  background-color: #2e3440 !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="nord"] .theme-input {
+  background-color: #1f242d !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #d8dee9 !important;
+}
+
+html[data-theme="tokyo-night"] body,
+html[data-theme="tokyo-night"] .theme-page {
+  background-color: #16161e !important;
+  color: #c0caf5 !important;
+}
+html[data-theme="tokyo-night"] .theme-header {
+  background-color: rgba(22, 22, 30, 0.88) !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="tokyo-night"] .theme-surface {
+  background-color: #1a1b26 !important;
+  border-color: rgba(255, 255, 255, 0.06) !important;
+}
+html[data-theme="tokyo-night"] .theme-input {
+  background-color: #13141c !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+  color: #c0caf5 !important;
+}

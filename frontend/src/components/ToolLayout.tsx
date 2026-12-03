@@ -1,0 +1,89 @@
+import React, { useState } from 'react'
+import { Check, Copy, BookOpen } from 'lucide-react'
+
+interface ToolCardProps {
+  title: string
+  description: string
+  children: React.ReactNode
+  actions?: React.ReactNode
+  guide?: React.ReactNode
+}
+
+export function ToolCard({ title, description, children, actions, guide }: ToolCardProps) {
+  return (
+    <div className="flex flex-col gap-4">
+      {/* Header */}
+      <div className="flex flex-wrap items-end justify-between gap-3 pb-2">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
+            {title}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">{description}</p>
+        </div>
+        {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+      </div>
+
+      {/* Main Workspace */}
+      <div className="theme-surface rounded-xl border border-neutral-200/50 bg-white/90 p-4 sm:p-5 dark:border-neutral-800/40 dark:bg-neutral-900/50">
+        {children}
+      </div>
+
+      {/* Guide & Examples */}
+      {guide && (
+        <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
+          <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+            <BookOpen className="h-3.5 w-3.5" />
+            <span>使用说明与样例</span>
+          </div>
+          {guide}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function CopyButton({ text, label = '复制' }: { text: string; label?: string }) {
+  const [copied, setCopied] = useState(false)
+
+  const handleCopy = async () => {
+    if (!text) return
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    } catch {
+      const el = document.createElement('textarea')
+      el.value = text
+      document.body.appendChild(el)
+      el.select()
+      document.execCommand('copy')
+      document.body.removeChild(el)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1800)
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      disabled={!text}
+      className="theme-input inline-flex h-9 items-center gap-1.5 rounded-lg border border-neutral-200/60 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80"
+    >
+      {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? '已复制' : label}
+    </button>
+  )
+}
+
+export const btnPrimary =
+  'inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-neutral-900 px-3.5 text-sm font-medium text-white transition hover:bg-neutral-800 active:bg-neutral-950 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200'
+
+export const btnSecondary =
+  'theme-input inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-neutral-200/60 bg-white px-3.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80'
+
+export const textareaCls =
+  'theme-input w-full rounded-lg border border-neutral-200/60 bg-neutral-50/70 p-3 font-mono text-sm text-neutral-900 outline-none transition focus:border-neutral-400 focus:bg-white focus:ring-2 focus:ring-neutral-900/10 dark:border-neutral-800/50 dark:bg-neutral-950/50 dark:text-neutral-100 dark:focus:border-neutral-600 dark:focus:bg-neutral-950'
+
+export const inputCls =
+  'theme-input h-9 w-full rounded-lg border border-neutral-200/60 bg-neutral-50/70 px-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-400 focus:bg-white focus:ring-2 focus:ring-neutral-900/10 dark:border-neutral-800/50 dark:bg-neutral-950/50 dark:text-neutral-100 dark:focus:border-neutral-600 dark:focus:bg-neutral-950'
