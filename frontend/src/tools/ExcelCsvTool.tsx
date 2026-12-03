@@ -46,7 +46,7 @@ export function ExcelCsvTool() {
           onChange={(e) => handleFile(e.target.files?.[0])}
           className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300"
         />
-        <textarea rows={14} value={csv} readOnly placeholder="选择 Excel 文件后将在此预览 CSV 内容..." className={textareaCls} />
+        <textarea rows={8} value={csv} readOnly placeholder="选择 Excel 文件后将在此预览 CSV 内容..." className={textareaCls} />
       </div>
     </ToolCard>
   )

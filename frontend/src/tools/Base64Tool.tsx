@@ -65,9 +65,12 @@ export function Base64Tool() {
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">输入</span>
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入</span>
+            <span className="text-xs text-neutral-400">{input.length} 字符</span>
+          </div>
           <textarea
-            rows={12}
+            rows={8}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="输入要编码的文本或要解码的 Base64..."
@@ -75,11 +78,11 @@ export function Base64Tool() {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">输出</span>
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输出</span>
             <CopyButton text={output} />
           </div>
-          <textarea rows={12} value={output} readOnly className={textareaCls} />
+          <textarea rows={8} value={output} readOnly placeholder="处理结果将显示在这里..." className={textareaCls} />
         </div>
       </div>
     </ToolCard>

@@ -43,10 +43,18 @@ export function SqlTool() {
         </div>
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <textarea rows={14} value={input} onChange={(e) => setInput(e.target.value)} className={textareaCls} />
         <div className="flex flex-col gap-2">
-          <div className="flex justify-end"><CopyButton text={output} /></div>
-          <textarea rows={14} value={output} readOnly className={textareaCls} />
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入 SQL</span>
+          </div>
+          <textarea rows={9} value={input} onChange={(e) => setInput(e.target.value)} placeholder="在此粘贴 SQL 语句..." className={textareaCls} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">格式化结果</span>
+            <CopyButton text={output} />
+          </div>
+          <textarea rows={9} value={output} readOnly placeholder="格式化后的 SQL 将显示在这里..." className={textareaCls} />
         </div>
       </div>
     </ToolCard>

@@ -28,10 +28,18 @@ export function PinyinTool() {
       }
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <textarea rows={8} value={input} onChange={(e) => setInput(e.target.value)} placeholder="输入中文..." className={textareaCls} />
         <div className="flex flex-col gap-2">
-          <div className="flex justify-end"><CopyButton text={output} /></div>
-          <textarea rows={8} value={output} readOnly className={textareaCls} />
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入中文</span>
+          </div>
+          <textarea rows={7} value={input} onChange={(e) => setInput(e.target.value)} placeholder="输入中文..." className={textareaCls} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">拼音结果</span>
+            <CopyButton text={output} />
+          </div>
+          <textarea rows={7} value={output} readOnly placeholder="转换后的拼音将显示在这里..." className={textareaCls} />
         </div>
       </div>
     </ToolCard>

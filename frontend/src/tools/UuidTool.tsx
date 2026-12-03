@@ -57,7 +57,7 @@ export function UuidTool() {
           <span>URN 前缀 (urn:uuid:)</span>
         </label>
       </div>
-      <textarea rows={10} value={result} readOnly placeholder="点击“生成 UUID”按钮..." className={textareaCls} />
+      <textarea rows={7} value={result} readOnly placeholder="点击“生成 UUID”按钮..." className={textareaCls} />
     </ToolCard>
   )
 }

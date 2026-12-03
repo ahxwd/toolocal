@@ -99,9 +99,12 @@ export function JsonYamlTool() {
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">输入内容</span>
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入内容</span>
+            <span className="text-xs text-neutral-400">{input.length} 字符</span>
+          </div>
           <textarea
-            rows={16}
+            rows={10}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="在此粘贴 JSON 或 YAML 内容..."
@@ -109,12 +112,12 @@ export function JsonYamlTool() {
           />
         </div>
         <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500 dark:text-slate-400">输出结果</span>
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输出结果</span>
             <CopyButton text={output} />
           </div>
           <textarea
-            rows={16}
+            rows={10}
             value={output}
             readOnly
             placeholder="处理结果将显示在这里..."

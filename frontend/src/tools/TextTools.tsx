@@ -29,7 +29,7 @@ export function WordCountTool() {
           </div>
         ))}
       </div>
-      <textarea rows={12} value={text} onChange={(e) => setText(e.target.value)} placeholder="在此输入或粘贴文本..." className={textareaCls} />
+      <textarea rows={8} value={text} onChange={(e) => setText(e.target.value)} placeholder="在此输入或粘贴文本..." className={textareaCls} />
     </ToolCard>
   )
 }
@@ -65,10 +65,18 @@ export function DedupTool() {
       }
     >
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <textarea rows={12} value={input} onChange={(e) => setInput(e.target.value)} placeholder="每行一条数据..." className={textareaCls} />
         <div className="flex flex-col gap-2">
-          <div className="flex justify-end"><CopyButton text={output} /></div>
-          <textarea rows={12} value={output} readOnly className={textareaCls} />
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入文本</span>
+          </div>
+          <textarea rows={8} value={input} onChange={(e) => setInput(e.target.value)} placeholder="每行一条数据..." className={textareaCls} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex h-9 items-center justify-between">
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">去重结果</span>
+            <CopyButton text={output} />
+          </div>
+          <textarea rows={8} value={output} readOnly placeholder="去重后的结果将显示在这里..." className={textareaCls} />
         </div>
       </div>
     </ToolCard>
