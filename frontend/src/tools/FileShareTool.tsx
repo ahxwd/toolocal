@@ -235,6 +235,9 @@ export function FileShareTool() {
   const [file, setFile] = useState<File | null>(null)
   const [textContent, setTextContent] = useState('')
   const [ttlMinutes, setTtlMinutes] = useState(60)
+  const [ttlPreset, setTtlPreset] = useState<string>('60')
+  const [customTtlVal, setCustomTtlVal] = useState(2)
+  const [customTtlUnit, setCustomTtlUnit] = useState<'min' | 'hour' | 'day'>('hour')
   const [maxDownloads, setMaxDownloads] = useState(5)
   const [needExtractCode, setNeedExtractCode] = useState(true)
   const [extractCode, setExtractCode] = useState(() => genRandomCode(4))
@@ -404,19 +407,60 @@ export function FileShareTool() {
             )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <label className="flex flex-col gap-1.5 text-sm">
+              <div className="flex flex-col gap-1.5 text-sm">
                 <span className="text-xs text-neutral-500">有效期</span>
                 <select
-                  value={ttlMinutes}
-                  onChange={(e) => setTtlMinutes(Number(e.target.value))}
+                  value={ttlPreset}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setTtlPreset(v)
+                    if (v === 'custom') {
+                      const mult = customTtlUnit === 'min' ? 1 : customTtlUnit === 'hour' ? 60 : 1440
+                      setTtlMinutes(Math.max(1, customTtlVal) * mult)
+                    } else {
+                      setTtlMinutes(Number(v))
+                    }
+                  }}
                   className={inputCls}
                 >
-                  <option value={10}>10 分钟</option>
-                  <option value={60}>1 小时</option>
-                  <option value={1440}>24 小时</option>
-                  <option value={10080}>7 天</option>
+                  <option value="10">10 分钟</option>
+                  <option value="60">1 小时</option>
+                  <option value="1440">24 小时</option>
+                  <option value="10080">7 天</option>
+                  <option value="0">永久</option>
+                  <option value="custom">自定义周期...</option>
                 </select>
-              </label>
+                {ttlPreset === 'custom' && (
+                  <div className="mt-1 flex items-center gap-2">
+                    <input
+                      type="number"
+                      min={1}
+                      value={customTtlVal}
+                      onChange={(e) => {
+                        const val = Math.max(1, Number(e.target.value) || 1)
+                        setCustomTtlVal(val)
+                        const mult = customTtlUnit === 'min' ? 1 : customTtlUnit === 'hour' ? 60 : 1440
+                        setTtlMinutes(val * mult)
+                      }}
+                      className={inputCls}
+                    />
+                    <select
+                      value={customTtlUnit}
+                      onChange={(e) => {
+                        const unit = e.target.value as 'min' | 'hour' | 'day'
+                        setCustomTtlUnit(unit)
+                        const mult = unit === 'min' ? 1 : unit === 'hour' ? 60 : 1440
+                        setTtlMinutes(Math.max(1, customTtlVal) * mult)
+                      }}
+                      className={`${inputCls} w-24 shrink-0`}
+                    >
+                      <option value="min">分钟</option>
+                      <option value="hour">小时</option>
+                      <option value="day">天</option>
+                    </select>
+                  </div>
+                )}
+              </div>
 
               <label className="flex flex-col gap-1.5 text-sm">
                 <span className="text-xs text-neutral-500">最大下载次数（0 为不限）</span>
