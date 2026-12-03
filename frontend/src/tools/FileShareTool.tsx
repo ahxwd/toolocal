@@ -442,7 +442,7 @@ export function FileShareTool() {
                         const mult = customTtlUnit === 'min' ? 1 : customTtlUnit === 'hour' ? 60 : 1440
                         setTtlMinutes(val * mult)
                       }}
-                      className={inputCls}
+                      className={`${inputCls} min-w-[88px] flex-1 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
                     />
                     <select
                       value={customTtlUnit}
@@ -452,7 +452,7 @@ export function FileShareTool() {
                         const mult = unit === 'min' ? 1 : unit === 'hour' ? 60 : 1440
                         setTtlMinutes(Math.max(1, customTtlVal) * mult)
                       }}
-                      className={`${inputCls} w-24 shrink-0`}
+                      className={`${inputCls} w-20 shrink-0`}
                     >
                       <option value="min">分钟</option>
                       <option value="hour">小时</option>
