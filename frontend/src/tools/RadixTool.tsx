@@ -5,6 +5,21 @@ export function RadixTool() {
   const [dec, setDec] = useState('255')
   const [error, setError] = useState('')
 
+  const parseBigIntBase = (str: string, base: number): bigint => {
+    const digits = '0123456789abcdefghijklmnopqrstuvwxyz'
+    const neg = str.startsWith('-')
+    const s = (neg ? str.slice(1) : str).toLowerCase()
+    if (!s) throw new Error('empty')
+    let res = 0n
+    const b = BigInt(base)
+    for (const ch of s) {
+      const idx = digits.indexOf(ch)
+      if (idx < 0 || idx >= base) throw new Error('invalid')
+      res = res * b + BigInt(idx)
+    }
+    return neg ? -res : res
+  }
+
   const updateFrom = (val: string, base: number) => {
     const clean = val.trim()
     if (!clean) {
@@ -13,8 +28,7 @@ export function RadixTool() {
       return
     }
     try {
-      const prefix = base === 16 ? '0x' : base === 8 ? '0o' : base === 2 ? '0b' : ''
-      const big = BigInt(prefix + clean)
+      const big = parseBigIntBase(clean, base)
       setDec(big.toString(10))
       setError('')
     } catch {
@@ -36,6 +50,8 @@ export function RadixTool() {
     { label: '十六进制 (HEX)', base: 16 },
     { label: '八进制 (OCT)', base: 8 },
     { label: '二进制 (BIN)', base: 2 },
+    { label: '三十二进制 (Base32)', base: 32 },
+    { label: '三十六进制 (Base36)', base: 36 },
   ]
 
   return (

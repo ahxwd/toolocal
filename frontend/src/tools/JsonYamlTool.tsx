@@ -8,6 +8,33 @@ export function JsonYamlTool() {
   const [error, setError] = useState('')
   const [status, setStatus] = useState('')
 
+  const sortObjectKeys = (val: unknown, desc = false): unknown => {
+    if (Array.isArray(val)) return val.map((item) => sortObjectKeys(item, desc))
+    if (val !== null && typeof val === 'object') {
+      const keys = Object.keys(val as Record<string, unknown>).sort((a, b) =>
+        desc ? b.localeCompare(a) : a.localeCompare(b)
+      )
+      const sorted: Record<string, unknown> = {}
+      for (const k of keys) {
+        sorted[k] = sortObjectKeys((val as Record<string, unknown>)[k], desc)
+      }
+      return sorted
+    }
+    return val
+  }
+
+  const sortJsonKeys = (desc = false) => {
+    setError('')
+    setStatus('')
+    try {
+      const obj = JSON.parse(input)
+      setOutput(JSON.stringify(sortObjectKeys(obj, desc), null, 2))
+      setStatus(desc ? '已按 Key 降序排列 JSON 键值' : '已按 Key 升序排列 JSON 键值')
+    } catch (e: any) {
+      setError(`JSON 语法错误: ${e.message}`)
+    }
+  }
+
   const formatJson = (indent: number) => {
     setError('')
     setStatus('')
@@ -70,6 +97,8 @@ export function JsonYamlTool() {
         <>
           <button onClick={() => formatJson(2)} className={btnPrimary}>格式化 JSON</button>
           <button onClick={() => formatJson(0)} className={btnSecondary}>压缩 JSON</button>
+          <button onClick={() => sortJsonKeys(false)} className={btnSecondary}>键值升序</button>
+          <button onClick={() => sortJsonKeys(true)} className={btnSecondary}>键值降序</button>
           <button onClick={validateYaml} className={btnSecondary}>校验/格式化 YAML</button>
           <button onClick={jsonToYaml} className={btnSecondary}>JSON → YAML</button>
           <button onClick={yamlToJson} className={btnSecondary}>YAML → JSON</button>

@@ -35,6 +35,13 @@ export function UrlTool() {
     }
   }
 
+  const extractUrls = () => {
+    setError('')
+    const matches = input.match(/https?:\/\/[^\s"'<>)\]]+/gi) || []
+    const unique = Array.from(new Set(matches))
+    setOutput(unique.length > 0 ? unique.join('\n') : '未提取到任何 URL')
+  }
+
   return (
     <ToolCard
       title="URL 编解码"
@@ -52,6 +59,7 @@ export function UrlTool() {
           <button onClick={encode} className={btnPrimary}>编码 (Encode)</button>
           <button onClick={decode} className={btnSecondary}>解码 (Decode)</button>
           <button onClick={parseQuery} className={btnSecondary}>解析参数</button>
+          <button onClick={extractUrls} className={btnSecondary}>提取 URL</button>
           <button onClick={() => { setInput(''); setOutput(''); setError('') }} className={btnSecondary}>清空</button>
         </>
       }

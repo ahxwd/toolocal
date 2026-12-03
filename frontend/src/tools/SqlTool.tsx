@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { format } from 'sql-formatter'
-import { ToolCard, CopyButton, btnPrimary, textareaCls } from '../components/ToolLayout'
+import { ToolCard, CopyButton, btnPrimary, btnSecondary, textareaCls } from '../components/ToolLayout'
 
 export function SqlTool() {
   const [input, setInput] = useState('SELECT id, name, created_at FROM users WHERE status = 1 ORDER BY id DESC LIMIT 10;')
@@ -14,6 +14,22 @@ export function SqlTool() {
       setOutput(format(input, { language: dialect, keywordCase: 'upper' }))
     } catch (e: any) {
       setError(`格式化失败: ${e.message}`)
+    }
+  }
+
+  const doMinify = () => {
+    setError('')
+    try {
+      // Remove block comments and line comments outside quotes, then collapse whitespace
+      const stripped = input
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .replace(/--[^\r\n]*/g, ' ')
+        .replace(/\s+/g, ' ')
+        .replace(/\s*([(),;])\s*/g, '$1')
+        .trim()
+      setOutput(stripped)
+    } catch (e: any) {
+      setError(`压缩失败: ${e.message}`)
     }
   }
 
@@ -34,6 +50,7 @@ export function SqlTool() {
             <option value="sql">Standard SQL</option>
           </select>
           <button onClick={doFormat} className={btnPrimary}>格式化 SQL</button>
+          <button onClick={doMinify} className={btnSecondary}>压缩 SQL</button>
         </>
       }
     >

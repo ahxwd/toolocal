@@ -82,3 +82,238 @@ export function DedupTool() {
     </ToolCard>
   )
 }
+
+export function TextProcessTool() {
+  const [tab, setTab] = useState<'case' | 'replace' | 'whitespace' | 'sort'>('case')
+  const [input, setInput] = useState('hello_world\nfoo-bar\nBazQux\n  hello   world\t!')
+  const [output, setOutput] = useState('')
+
+  // Replace state
+  const [useRegex, setUseRegex] = useState(false)
+  const [caseInsensitive, setCaseInsensitive] = useState(false)
+  const [batchMode, setBatchMode] = useState(false)
+  const [findStr, setFindStr] = useState('hello')
+  const [replaceStr, setReplaceStr] = useState('hi')
+  const [batchRules, setBatchRules] = useState('hello => hi\nworld => toolocal')
+  const [replaceErr, setReplaceErr] = useState('')
+
+  const splitWords = (s: string) =>
+    s
+      .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
+      .replace(/[_\-]+/g, ' ')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+
+  const convertCase = (type: 'upper' | 'lower' | 'title' | 'camel' | 'pascal' | 'snake' | 'kebab' | 'const') => {
+    const lines = input.split(/\r?\n/)
+    const res = lines.map((line) => {
+      if (type === 'upper') return line.toUpperCase()
+      if (type === 'lower') return line.toLowerCase()
+      const words = splitWords(line)
+      if (words.length === 0) return ''
+      switch (type) {
+        case 'title':
+          return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ')
+        case 'camel':
+          return words
+            .map((w, i) => (i === 0 ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()))
+            .join('')
+        case 'pascal':
+          return words.map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join('')
+        case 'snake':
+          return words.map((w) => w.toLowerCase()).join('_')
+        case 'kebab':
+          return words.map((w) => w.toLowerCase()).join('-')
+        case 'const':
+          return words.map((w) => w.toUpperCase()).join('_')
+      }
+    })
+    setOutput(res.join('\n'))
+  }
+
+  const runReplace = () => {
+    setReplaceErr('')
+    try {
+      let res = input
+      const flags = caseInsensitive ? 'gi' : 'g'
+      if (!batchMode) {
+        if (!findStr) {
+          setOutput(res)
+          return
+        }
+        if (useRegex) {
+          res = res.replace(new RegExp(findStr, flags), replaceStr)
+        } else {
+          res = caseInsensitive
+            ? res.replace(new RegExp(findStr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), replaceStr)
+            : res.split(findStr).join(replaceStr)
+        }
+      } else {
+        const rules = batchRules
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean)
+        for (const rule of rules) {
+          const idx = rule.indexOf('=>')
+          if (idx === -1) continue
+          const f = rule.slice(0, idx).trim()
+          const r = rule.slice(idx + 2).trim()
+          if (!f) continue
+          if (useRegex) {
+            res = res.replace(new RegExp(f, flags), r)
+          } else {
+            res = caseInsensitive
+              ? res.replace(new RegExp(f.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), r)
+              : res.split(f).join(r)
+          }
+        }
+      }
+      setOutput(res)
+    } catch (e: any) {
+      setReplaceErr(`正则错误: ${e.message}`)
+    }
+  }
+
+  const visualizeWhitespace = (text: string) =>
+    text
+      .replace(/ /g, '·')
+      .replace(/\t/g, '→\t')
+      .replace(/\u00A0/g, '␣')
+      .replace(/\r/g, '␍')
+      .replace(/\n/g, '↵\n')
+
+  const runSortDedup = (opts: { sort?: 'asc' | 'desc'; dedup?: boolean; trimEmpty?: boolean }) => {
+    let lines = input.split(/\r?\n/)
+    if (opts.trimEmpty) lines = lines.filter((l) => l.trim() !== '')
+    if (opts.dedup) lines = Array.from(new Set(lines))
+    if (opts.sort === 'asc') lines.sort((a, b) => a.localeCompare(b))
+    if (opts.sort === 'desc') lines.sort((a, b) => b.localeCompare(a))
+    setOutput(lines.join('\n'))
+  }
+
+  return (
+    <ToolCard
+      title="文本处理工具箱"
+      description="大小写/驼峰转换、普通/正则批量替换、空白字符可视化、排序与去重"
+      actions={
+        <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+          {[
+            { id: 'case', label: '大小写转换' },
+            { id: 'replace', label: '文本替换' },
+            { id: 'whitespace', label: '空白可视化' },
+            { id: 'sort', label: '排序/去重' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              onClick={() => setTab(t.id as any)}
+              className={`px-2.5 py-1 text-xs rounded-md font-medium transition-colors ${
+                tab === t.id ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        {tab === 'case' && (
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => convertCase('upper')} className={btnSecondary}>全大写 (UPPER)</button>
+            <button onClick={() => convertCase('lower')} className={btnSecondary}>全小写 (lower)</button>
+            <button onClick={() => convertCase('title')} className={btnSecondary}>首字母大写 (Title)</button>
+            <button onClick={() => convertCase('camel')} className={btnSecondary}>小驼峰 (camelCase)</button>
+            <button onClick={() => convertCase('pascal')} className={btnSecondary}>大驼峰 (PascalCase)</button>
+            <button onClick={() => convertCase('snake')} className={btnSecondary}>蛇形 (snake_case)</button>
+            <button onClick={() => convertCase('kebab')} className={btnSecondary}>短横线 (kebab-case)</button>
+            <button onClick={() => convertCase('const')} className={btnSecondary}>常量 (CONSTANT_CASE)</button>
+          </div>
+        )}
+
+        {tab === 'replace' && (
+          <div className="space-y-3 rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/50 dark:bg-slate-900/40">
+            <div className="flex flex-wrap items-center gap-4 text-xs">
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked={useRegex} onChange={(e) => setUseRegex(e.target.checked)} />
+                正则表达式
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked={caseInsensitive} onChange={(e) => setCaseInsensitive(e.target.checked)} />
+                忽略大小写
+              </label>
+              <label className="flex items-center gap-1.5 cursor-pointer">
+                <input type="checkbox" checked={batchMode} onChange={(e) => setBatchMode(e.target.checked)} />
+                批量规则 (每行: 查找 =&gt; 替换)
+              </label>
+              <button onClick={runReplace} className={btnPrimary}>执行替换</button>
+            </div>
+            {!batchMode ? (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  value={findStr}
+                  onChange={(e) => setFindStr(e.target.value)}
+                  placeholder="查找内容..."
+                  className="px-3 py-1.5 text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
+                />
+                <input
+                  value={replaceStr}
+                  onChange={(e) => setReplaceStr(e.target.value)}
+                  placeholder="替换为..."
+                  className="px-3 py-1.5 text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
+                />
+              </div>
+            ) : (
+              <textarea
+                rows={3}
+                value={batchRules}
+                onChange={(e) => setBatchRules(e.target.value)}
+                placeholder="每行一条规则，格式：查找 => 替换"
+                className={textareaCls}
+              />
+            )}
+            {replaceErr && <div className="text-xs text-rose-600">{replaceErr}</div>}
+          </div>
+        )}
+
+        {tab === 'whitespace' && (
+          <div className="text-xs text-slate-500">
+            图例：<code className="px-1 bg-slate-100 dark:bg-slate-800 rounded">·</code> 空格，
+            <code className="px-1 bg-slate-100 dark:bg-slate-800 rounded">→</code> 制表符 (Tab)，
+            <code className="px-1 bg-slate-100 dark:bg-slate-800 rounded">↵</code> 换行 (LF)，
+            <code className="px-1 bg-slate-100 dark:bg-slate-800 rounded">␍</code> 回车 (CR)，
+            <code className="px-1 bg-slate-100 dark:bg-slate-800 rounded">␣</code> 不间断空格 (NBSP)
+          </div>
+        )}
+
+        {tab === 'sort' && (
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => runSortDedup({ sort: 'asc' })} className={btnSecondary}>升序排序</button>
+            <button onClick={() => runSortDedup({ sort: 'desc' })} className={btnSecondary}>降序排序</button>
+            <button onClick={() => runSortDedup({ dedup: true })} className={btnSecondary}>仅去重</button>
+            <button onClick={() => runSortDedup({ sort: 'asc', dedup: true, trimEmpty: true })} className={btnPrimary}>去重 + 升序 + 去空行</button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-slate-500">输入文本</span>
+            <textarea rows={9} value={input} onChange={(e) => setInput(e.target.value)} className={textareaCls} />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-medium text-slate-500">输出结果</span>
+              <CopyButton text={tab === 'whitespace' ? visualizeWhitespace(input) : output} />
+            </div>
+            <textarea
+              rows={9}
+              readOnly
+              value={tab === 'whitespace' ? visualizeWhitespace(input) : output}
+              className={textareaCls}
+            />
+          </div>
+        </div>
+      </div>
+    </ToolCard>
+  )
+}

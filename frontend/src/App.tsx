@@ -30,6 +30,9 @@ import {
   Menu,
   X,
   ArrowLeft,
+  Hash,
+  Network,
+  Type,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -45,7 +48,9 @@ import { ApiTesterTool } from './tools/ApiTesterTool'
 import { ImageBase64Tool } from './tools/ImageBase64Tool'
 import { QrCodeTool } from './tools/QrCodeTool'
 import { PasswordTool } from './tools/PasswordTool'
-import { WordCountTool, DedupTool } from './tools/TextTools'
+import { WordCountTool, DedupTool, TextProcessTool } from './tools/TextTools'
+import { HashTool } from './tools/HashTool'
+import { IpTool } from './tools/IpTool'
 import { PinyinTool } from './tools/PinyinTool'
 import { ExcelCsvTool } from './tools/ExcelCsvTool'
 import { FileShareTool } from './tools/FileShareTool'
@@ -74,6 +79,8 @@ const TOOLS: ToolItem[] = [
   { id: 'http', name: 'HTTP 状态码', category: 'dev', icon: Globe, component: HttpStatusTool },
   { id: 'sql', name: 'SQL 格式化', category: 'dev', icon: Database, component: SqlTool },
   { id: 'radix', name: '进制转换', category: 'dev', icon: Calculator, component: RadixTool },
+  { id: 'hash', name: 'Hash 哈希计算', category: 'dev', icon: Hash, component: HashTool },
+  { id: 'ip-calc', name: 'IP 计算器/网段', category: 'dev', icon: Network, component: IpTool },
 
   { id: 'img-b64', name: '图片 Base64 互转', category: 'media', icon: Image, component: ImageBase64Tool },
   { id: 'excel-csv', name: 'Excel 转 CSV', category: 'media', icon: FileSpreadsheet, component: ExcelCsvTool },
@@ -82,6 +89,7 @@ const TOOLS: ToolItem[] = [
   { id: 'password', name: '密码生成', category: 'efficiency', icon: KeyRound, component: PasswordTool },
   { id: 'wordcount', name: '字数统计', category: 'efficiency', icon: FileText, component: WordCountTool },
   { id: 'dedup', name: '文本去重', category: 'efficiency', icon: ListFilter, component: DedupTool },
+  { id: 'text-process', name: '文本处理', category: 'efficiency', icon: Type, component: TextProcessTool },
   { id: 'diff', name: '文本比对', category: 'efficiency', icon: GitCompare, component: TextDiffTool },
   { id: 'date-calc', name: '时间计算', category: 'efficiency', icon: CalendarDays, component: DateCalcTool },
   { id: 'pinyin', name: '拼音转换', category: 'efficiency', icon: Languages, component: PinyinTool },

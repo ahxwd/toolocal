@@ -3,17 +3,34 @@ import { ToolCard, CopyButton, btnPrimary, inputCls, textareaCls } from '../comp
 
 export function UuidTool() {
   const [count, setCount] = useState(5)
+  const [length, setLength] = useState<number>(32)
   const [noDash, setNoDash] = useState(false)
   const [upper, setUpper] = useState(false)
   const [urn, setUrn] = useState(false)
   const [result, setResult] = useState('')
 
+  const randomHex = (len: number) => {
+    const bytes = new Uint8Array(Math.ceil(len / 2))
+    crypto.getRandomValues(bytes)
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('').slice(0, len)
+  }
+
   const generate = () => {
     const n = Math.min(Math.max(count, 1), 100)
     const list: string[] = []
     for (let i = 0; i < n; i++) {
-      let id: string = crypto.randomUUID()
-      if (noDash) id = id.replace(/-/g, '')
+      let id: string
+      if (length === 32) {
+        id = crypto.randomUUID()
+        if (noDash) id = id.replace(/-/g, '')
+      } else {
+        const raw = randomHex(length)
+        if (noDash) {
+          id = raw
+        } else {
+          id = raw.match(/.{1,8}/g)?.join('-') ?? raw
+        }
+      }
       if (upper) id = id.toUpperCase()
       if (urn) id = `urn:uuid:${id}`
       list.push(id)
@@ -33,6 +50,20 @@ export function UuidTool() {
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-4">
+        <label className="flex items-center gap-2 text-sm">
+          <span>长度:</span>
+          <select
+            value={length}
+            onChange={(e) => setLength(Number(e.target.value))}
+            className={`${inputCls} w-28`}
+          >
+            <option value={8}>8 位</option>
+            <option value={16}>16 位</option>
+            <option value={32}>32 位 (默认)</option>
+            <option value={48}>48 位</option>
+            <option value={64}>64 位</option>
+          </select>
+        </label>
         <label className="flex items-center gap-2 text-sm">
           <span>数量:</span>
           <input
