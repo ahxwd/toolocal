@@ -160,15 +160,45 @@ export function TextDiffTool() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-rose-600 dark:text-rose-400">仅左侧有 ({sortedResult.leftOnly.length})</span>
-              <textarea readOnly rows={8} value={sortedResult.leftOnly.join('\n')} className={textareaCls} />
+              <div className="h-52 overflow-y-auto rounded-lg border border-rose-200 dark:border-rose-900/50 bg-rose-50/40 dark:bg-rose-950/20 p-2 font-mono text-xs space-y-1">
+                {sortedResult.leftOnly.length === 0 ? (
+                  <span className="text-neutral-400">无差异</span>
+                ) : (
+                  sortedResult.leftOnly.map((item, i) => (
+                    <div key={i} className="px-2 py-0.5 rounded bg-rose-100/80 dark:bg-rose-900/40 text-rose-800 dark:text-rose-200 break-all">
+                      - {item}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">仅右侧有 ({sortedResult.rightOnly.length})</span>
-              <textarea readOnly rows={8} value={sortedResult.rightOnly.join('\n')} className={textareaCls} />
+              <div className="h-52 overflow-y-auto rounded-lg border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/40 dark:bg-emerald-950/20 p-2 font-mono text-xs space-y-1">
+                {sortedResult.rightOnly.length === 0 ? (
+                  <span className="text-neutral-400">无差异</span>
+                ) : (
+                  sortedResult.rightOnly.map((item, i) => (
+                    <div key={i} className="px-2 py-0.5 rounded bg-emerald-100/80 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-200 break-all">
+                      + {item}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
             <div className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-neutral-500">两边共有 ({sortedResult.common.length})</span>
-              <textarea readOnly rows={8} value={sortedResult.common.join('\n')} className={textareaCls} />
+              <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">两边共有 ({sortedResult.common.length})</span>
+              <div className="h-52 overflow-y-auto rounded-lg border border-indigo-200/60 dark:border-indigo-900/40 bg-indigo-50/30 dark:bg-indigo-950/20 p-2 font-mono text-xs space-y-1">
+                {sortedResult.common.length === 0 ? (
+                  <span className="text-neutral-400">无共有项</span>
+                ) : (
+                  sortedResult.common.map((item, i) => (
+                    <div key={i} className="px-2 py-0.5 rounded bg-indigo-100/60 dark:bg-indigo-900/30 text-indigo-800 dark:text-indigo-200 break-all">
+                      = {item}
+                    </div>
+                  ))
+                )}
+              </div>
             </div>
           </div>
         )}

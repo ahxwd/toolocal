@@ -305,12 +305,25 @@ export function TextProcessTool() {
               <span className="text-xs font-medium text-slate-500">输出结果</span>
               <CopyButton text={tab === 'whitespace' ? visualizeWhitespace(input) : output} />
             </div>
-            <textarea
-              rows={9}
-              readOnly
-              value={tab === 'whitespace' ? visualizeWhitespace(input) : output}
-              className={textareaCls}
-            />
+            {tab === 'whitespace' ? (
+              <div className="min-h-[210px] max-h-80 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-950/50 p-3 font-mono text-sm leading-relaxed whitespace-pre-wrap break-all">
+                {Array.from(input).map((ch, idx) => {
+                  if (ch === ' ') return <span key={idx} className="text-sky-500 font-bold">·</span>
+                  if (ch === '\t') return <span key={idx} className="text-amber-500 font-bold">→{'\t'}</span>
+                  if (ch === '\u00A0') return <span key={idx} className="text-purple-500 font-bold">␣</span>
+                  if (ch === '\r') return <span key={idx} className="text-rose-500 font-bold">␍</span>
+                  if (ch === '\n') return <span key={idx}><span className="text-emerald-500 font-bold">↵</span>{'\n'}</span>
+                  return <span key={idx}>{ch}</span>
+                })}
+              </div>
+            ) : (
+              <textarea
+                rows={9}
+                readOnly
+                value={output}
+                className={textareaCls}
+              />
+            )}
           </div>
         </div>
       </div>
