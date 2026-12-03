@@ -79,7 +79,7 @@ export function TimestampTool() {
         <select
           value={tz}
           onChange={(e) => setTz(e.target.value)}
-          className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-800"
+          className="theme-input rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-sm dark:border-neutral-700 dark:bg-neutral-800"
         >
           {TIMEZONES.map((t) => (
             <option key={t.value} value={t.value}>{t.label}</option>
@@ -94,7 +94,7 @@ export function TimestampTool() {
       }
     >
       <div className="flex flex-col gap-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-950/60">
+        <div className="theme-input flex flex-wrap items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4 dark:border-neutral-800 dark:bg-neutral-950/60">
           <div className="flex flex-wrap gap-6">
             <div>
               <div className="text-xs text-neutral-500">当前时间戳（秒）</div>
@@ -111,7 +111,7 @@ export function TimestampTool() {
         </div>
 
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
+          <div className="theme-surface rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
             <h3 className="mb-3 text-sm font-semibold">时间戳 → 日期时间</h3>
             <div className="flex gap-2">
               <input

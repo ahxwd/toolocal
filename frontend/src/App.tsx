@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Braces,
   Binary,
@@ -29,6 +29,7 @@ import {
   FolderDown,
   Menu,
   X,
+  ArrowLeft,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -107,12 +108,66 @@ const THEMES: { id: ThemeId; label: string; isDark: boolean }[] = [
 ]
 
 export default function App() {
-  const [activeId, setActiveId] = useState<string>('home')
+  const [activeId, setActiveId] = useState<string>(() => {
+    const hash = window.location.hash.replace(/^#/, '')
+    if (hash && (hash === 'home' || TOOLS.some((t) => t.id === hash))) {
+      return hash
+    }
+    return 'home'
+  })
   const [cmdCat, setCmdCat] = useState<'linux' | 'sql' | 'kafka' | 'es' | 'k8s'>('linux')
   const [search, setSearch] = useState('')
+  const [searchOpen, setSearchOpen] = useState(false)
   const [openCat, setOpenCat] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [theme, setTheme] = useState<ThemeId>(() => (localStorage.getItem('theme') as ThemeId) || 'light')
+  const searchInputRef = useRef<HTMLInputElement>(null)
+  const searchBoxRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const handleHashChange = () => {
+      const hash = window.location.hash.replace(/^#/, '')
+      if (hash && (hash === 'home' || TOOLS.some((t) => t.id === hash))) {
+        setActiveId(hash)
+      } else if (!hash) {
+        setActiveId('home')
+      }
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
+
+  useEffect(() => {
+    const targetHash = activeId === 'home' ? '' : `#${activeId}`
+    if (window.location.hash !== targetHash) {
+      window.history.replaceState(null, '', targetHash || window.location.pathname + window.location.search)
+    }
+  }, [activeId])
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault()
+        searchInputRef.current?.focus()
+        setSearchOpen(true)
+      } else if (e.key === 'Escape') {
+        setSearchOpen(false)
+        setOpenCat(null)
+        searchInputRef.current?.blur()
+      }
+    }
+    const onClickOutside = (e: MouseEvent) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
+        setSearchOpen(false)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown)
+    document.addEventListener('mousedown', onClickOutside)
+    return () => {
+      window.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('mousedown', onClickOutside)
+    }
+  }, [])
 
   useEffect(() => {
     const info = THEMES.find((t) => t.id === theme) || THEMES[0]
@@ -144,7 +199,7 @@ export default function App() {
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
                 <Terminal className="h-4 w-4" />
               </div>
-              <span>Toolocal</span>
+              <span>TooLocal</span>
             </button>
 
             <nav className="hidden md:flex items-center gap-1">
@@ -156,6 +211,7 @@ export default function App() {
               >
                 <button
                   type="button"
+                  onClick={() => setOpenCat(openCat === 'tools' ? null : 'tools')}
                   className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
                     activeTool && ['dev', 'media', 'efficiency'].includes(activeTool.category)
                       ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-800 dark:text-white'
@@ -273,44 +329,71 @@ export default function App() {
           </div>
 
           {/* Search & Theme */}
-          <div className="flex items-center gap-2">
-            <div className="relative">
-              <Search className="absolute left-2.5 top-2 h-4 w-4 text-neutral-400" />
+          <div className="flex min-w-0 items-center gap-2">
+            <div ref={searchBoxRef} className="relative min-w-0 flex-1 sm:flex-initial">
+              <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-neutral-400" />
               <input
+                ref={searchInputRef}
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="快速搜索工具..."
-                className="w-44 sm:w-56 rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 pl-8 pr-3 text-sm outline-none transition focus:border-neutral-400 focus:bg-white dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
+                onFocus={() => setSearchOpen(true)}
+                onChange={(e) => {
+                  setSearch(e.target.value)
+                  setSearchOpen(true)
+                }}
+                placeholder="搜索工具 (⌘K)"
+                className="theme-input h-9 w-full sm:w-56 rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 pl-8 pr-7 text-sm outline-none transition focus:border-neutral-400 focus:bg-white dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
               />
-              {searchResults.length > 0 && (
-                <div className="absolute right-0 top-full mt-1.5 w-60 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
-                  {searchResults.map((tool) => {
-                    const Icon = tool.icon
-                    return (
-                      <button
-                        key={tool.id}
-                        onClick={() => {
-                          setActiveId(tool.id)
-                          setSearch('')
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
-                      >
-                        <Icon className="h-4 w-4 shrink-0" />
-                        <span>{tool.name}</span>
-                      </button>
-                    )
-                  })}
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearch('')
+                    searchInputRef.current?.focus()
+                  }}
+                  aria-label="清空搜索"
+                  className="absolute right-2 top-2.5 text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
+              {searchOpen && search.trim() && (
+                <div className="theme-surface absolute right-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
+                  {searchResults.length > 0 ? (
+                    <div className="max-h-72 overflow-y-auto">
+                      {searchResults.map((tool) => {
+                        const Icon = tool.icon
+                        return (
+                          <button
+                            key={tool.id}
+                            onClick={() => {
+                              setActiveId(tool.id)
+                              setSearch('')
+                              setSearchOpen(false)
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                          >
+                            <Icon className="h-4 w-4 shrink-0" />
+                            <span className="truncate">{tool.name}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  ) : (
+                    <div className="px-3 py-4 text-center text-xs text-neutral-400">
+                      未找到匹配的工具
+                    </div>
+                  )}
                 </div>
               )}
             </div>
 
-            <div className="relative flex items-center">
+            <div className="relative flex shrink-0 items-center">
               <Palette className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-neutral-500" />
               <select
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as ThemeId)}
                 title="切换主题"
-                className="theme-input h-9 cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-2.5 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                className="theme-input h-9 max-w-[100px] sm:max-w-none cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-2 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
                 {THEMES.map((t) => (
                   <option key={t.id} value={t.id}>{t.label}</option>
@@ -357,6 +440,18 @@ export default function App() {
 
       {/* Main Content */}
       <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+        {activeId !== 'home' && (
+          <div className="mb-3">
+            <button
+              type="button"
+              onClick={() => setActiveId('home')}
+              className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-neutral-500 transition hover:bg-neutral-200/60 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>返回全部工具</span>
+            </button>
+          </div>
+        )}
         {activeId === 'cmd-lookup' ? (
           <CommandLookupTool initialCat={cmdCat} />
         ) : ActiveComponent ? (

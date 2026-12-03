@@ -32,8 +32,39 @@ export function RegexTool() {
     setFlags((prev) => (prev.includes(f) ? prev.replace(f, '') : prev + f))
   }
 
+  const PRESETS = [
+    { label: '邮箱', pattern: '([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})' },
+    { label: '手机号', pattern: '1[3-9]\\d{9}' },
+    { label: 'IPv4', pattern: '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b' },
+    { label: 'URL', pattern: 'https?:\\/\\/[\\w\\-]+(\\.[\\w\\-]+)+([\\w\\-.,@?^=%&:/~+#]*[\\w\\-@?^=%&/~+#])?' },
+  ]
+
   return (
-    <ToolCard title="正则表达式测试" description="实时匹配测试、捕获组提取与标志位切换">
+    <ToolCard
+      title="正则表达式测试"
+      description="实时匹配测试、捕获组提取与标志位切换"
+      actions={
+        <div className="flex flex-wrap items-center gap-1.5">
+          {PRESETS.map((p) => (
+            <button
+              key={p.label}
+              type="button"
+              onClick={() => setPattern(p.pattern)}
+              className="theme-input rounded-lg border border-neutral-200/60 bg-white px-2.5 py-1 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300 dark:hover:bg-neutral-700"
+            >
+              {p.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => { setPattern(''); setText('') }}
+            className="theme-input rounded-lg border border-neutral-200/60 bg-white px-2.5 py-1 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:bg-neutral-700"
+          >
+            清空
+          </button>
+        </div>
+      }
+    >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex-1 min-w-[240px]">
@@ -76,7 +107,7 @@ export function RegexTool() {
           className={textareaCls}
         />
 
-        <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="theme-surface rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-3 text-sm font-medium text-slate-700 dark:text-slate-200">
             匹配结果（共 {result.matches.length} 处）
           </div>
@@ -87,7 +118,7 @@ export function RegexTool() {
               {result.matches.map((m, idx) => (
                 <div
                   key={idx}
-                  className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs dark:bg-slate-800/60"
+                  className="theme-input flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs dark:bg-slate-800/60"
                 >
                   <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
                     #{idx + 1} @{m.index}
