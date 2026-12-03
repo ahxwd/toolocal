@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract release notes from RELEASE.md
+        id: extract_notes
+        run: |
+          VERSION="${GITHUB_REF_NAME}"
+          awk -v ver="## $VERSION" '
+            $0 ~ "^" ver "([[:space:]]|\\()" { found=1; next }
+            found && /^## / { exit }
+            found { print }
+          ' RELEASE.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "No release notes found for $VERSION in RELEASE.md" > release_notes.md
+          fi
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          name: ${{ github.ref_name }}
+          body_path: release_notes.md
+          draft: false
+          prerelease: false
