@@ -85,11 +85,7 @@ async function probeHost(target: string, port: number | undefined, timeoutMs: nu
     if (err?.name === 'AbortError') {
       return { target, port, status: 'unreachable', rttMs, detail: `超时 (>${timeoutMs}ms)` }
     }
-    // Fast failure (< timeoutMs * 0.8) usually means host is reachable (TCP RST / CORS / TLS error)
-    if (rttMs < timeoutMs * 0.8) {
-      return { target, port, status: 'reachable', rttMs, detail: '主机可达 (连接快速响应/拒绝)' }
-    }
-    return { target, port, status: 'unreachable', rttMs, detail: '不可达 / 超时' }
+    return { target, port, status: 'unreachable', rttMs, detail: '连接失败 / 不可达' }
   } finally {
     clearTimeout(timer)
     signal.removeEventListener('abort', onAbort)
@@ -103,7 +99,13 @@ export function NetTestTool() {
   const [timeoutMs, setTimeoutMs] = useState(1200)
   const [running, setRunning] = useState(false)
   const [results, setResults] = useState<ProbeResult[]>([])
+  const [logs, setLogs] = useState<string[]>([])
   const [abortCtrl, setAbortCtrl] = useState<AbortController | null>(null)
+
+  const appendLog = (msg: string) => {
+    const now = new Date().toLocaleTimeString('zh-CN', { hour12: false })
+    setLogs((prev) => [...prev.slice(-199), `[${now}] ${msg}`])
+  }
 
   const startTest = async () => {
     const targets = expandTargets(targetInput)
@@ -129,6 +131,8 @@ export function NetTestTool() {
     const ctrl = new AbortController()
     setAbortCtrl(ctrl)
     setRunning(true)
+    setLogs([])
+    appendLog(`开始${mode === 'ping' ? 'Ping 连通性' : '端口'}测试，共 ${jobs.length} 个目标，超时 ${timeoutMs}ms`)
     setResults(jobs.map((j) => ({ target: j.target, port: j.port, status: 'pending', rttMs: 0, detail: '探测中...' })))
 
     const concurrency = 12
@@ -138,7 +142,14 @@ export function NetTestTool() {
       while (nextIdx < jobs.length && !ctrl.signal.aborted) {
         const idx = nextIdx++
         const job = jobs[idx]
+        const label = job.port ? `${job.target}:${job.port}` : job.target
+        appendLog(`正在探测 ${label} ...`)
         const res = await probeHost(job.target, job.port, timeoutMs, ctrl.signal)
+        appendLog(
+          res.status === 'reachable'
+            ? `✓ ${label} 可达 (${res.rttMs} ms) - ${res.detail}`
+            : `✗ ${label} 不可达 (${res.rttMs} ms) - ${res.detail}`
+        )
         setResults((prev) => {
           const copy = [...prev]
           copy[idx] = res
@@ -148,6 +159,7 @@ export function NetTestTool() {
     }
 
     await Promise.all(Array.from({ length: Math.min(concurrency, jobs.length) }, () => worker()))
+    appendLog(ctrl.signal.aborted ? '测试已手动停止' : '全部探测完成')
     setRunning(false)
     setAbortCtrl(null)
   }
@@ -259,6 +271,28 @@ export function NetTestTool() {
                     </span>
                     <span className="w-16 text-right text-neutral-500">{r.rttMs > 0 ? `${r.rttMs} ms` : '-'}</span>
                   </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {logs.length > 0 && (
+          <div className="space-y-1.5">
+            <span className="text-xs font-medium text-neutral-500">测试过程日志</span>
+            <div className="max-h-48 overflow-y-auto rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-950 text-neutral-200 p-3 font-mono text-xs space-y-1">
+              {logs.map((line, i) => (
+                <div
+                  key={i}
+                  className={
+                    line.includes('✓')
+                      ? 'text-emerald-400'
+                      : line.includes('✗')
+                        ? 'text-rose-400'
+                        : 'text-neutral-400'
+                  }
+                >
+                  {line}
                 </div>
               ))}
             </div>
