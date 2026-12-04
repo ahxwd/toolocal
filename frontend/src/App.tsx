@@ -413,12 +413,13 @@ export default function App() {
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as ThemeId)}
                 title="切换主题"
-                className="theme-input h-9 cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-2 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                className="theme-input h-9 appearance-none cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-7 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
                 {THEMES.map((t) => (
                   <option key={t.id} value={t.id}>{t.label}</option>
                 ))}
               </select>
+              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-neutral-400" />
             </div>
 
             <button
