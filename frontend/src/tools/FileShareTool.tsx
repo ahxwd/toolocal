@@ -248,7 +248,7 @@ export function FileShareTool() {
   const [kdfIterations, setKdfIterations] = useState(10000)
 
   useEffect(() => {
-    fetch('/api/share/config')
+    fetch('api/share/config')
       .then((r) => r.json())
       .then((d) => {
         if (d.kdf_iterations) setKdfIterations(d.kdf_iterations)
@@ -304,7 +304,7 @@ export function FileShareTool() {
         form.append('extract_code', pwd)
       }
 
-      const res = await fetch('/api/files', { method: 'POST', body: form })
+      const res = await fetch('api/files', { method: 'POST', body: form })
       const data = await res.json()
       if (!res.ok) {
         setError(data.error || '上传失败')

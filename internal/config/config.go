@@ -15,6 +15,7 @@ type LogConfig struct {
 }
 
 type Config struct {
+	BasePath           string    `json:"base_path"`
 	DownloadsDir       string    `json:"downloads_dir"`
 	ShareCodeLength    int       `json:"share_code_length"`
 	ShareKDFIterations int       `json:"share_kdf_iterations"`
@@ -98,7 +99,9 @@ func Load(path string) *Config {
 
 		switch section {
 		case "":
-			if key == "downloads_dir" && val != "" {
+			if key == "base_path" {
+				cfg.BasePath = NormalizeBasePath(val)
+			} else if key == "downloads_dir" && val != "" {
 				cfg.DownloadsDir = val
 			} else if key == "share_code_length" {
 				if n, err := strconv.Atoi(val); err == nil && n >= 2 && n <= 32 {
@@ -116,6 +119,19 @@ func Load(path string) *Config {
 		}
 	}
 	return cfg
+}
+
+// NormalizeBasePath normalizes a URL mount subpath (e.g. "tools/" -> "/tools", "/" -> "").
+func NormalizeBasePath(p string) string {
+	p = strings.TrimSpace(p)
+	p = strings.TrimRight(p, "/")
+	if p == "" {
+		return ""
+	}
+	if !strings.HasPrefix(p, "/") {
+		p = "/" + p
+	}
+	return p
 }
 
 func applyLogField(lc *LogConfig, key, val string) {

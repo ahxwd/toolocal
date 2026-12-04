@@ -41,9 +41,14 @@ func main() {
 	port := flag.Int("port", 8080, "起始监听端口（若被占用将自动顺延）")
 	dataDir := flag.String("data", "./data", "数据存储目录（SQLite 与上传文件）")
 	configPath := flag.String("config", "./config.yaml", "配置文件路径")
+	basePathFlag := flag.String("base-path", "", "挂载子路径（如 /tools），用于 Nginx 子路径反代")
 	flag.Parse()
 
 	cfg := config.Load(*configPath)
+	mountPath := cfg.BasePath
+	if *basePathFlag != "" {
+		mountPath = config.NormalizeBasePath(*basePathFlag)
+	}
 
 	store, err := db.NewStore(*dataDir)
 	if err != nil {
@@ -91,17 +96,31 @@ func main() {
 		fileServer.ServeHTTP(w, r)
 	})
 
+	var rootHandler http.Handler = mux
+	if mountPath != "" {
+		rootMux := http.NewServeMux()
+		rootMux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			_, _ = w.Write([]byte(`{"status":"ok"}`))
+		})
+		rootMux.HandleFunc(mountPath, func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, mountPath+"/", http.StatusMovedPermanently)
+		})
+		rootMux.Handle(mountPath+"/", http.StripPrefix(mountPath, mux))
+		rootHandler = rootMux
+	}
+
 	ln, actualPort, err := listenAvailablePort(*port)
 	if err != nil {
 		log.Fatalf("端口监听失败: %v", err)
 	}
 
 	srv := &http.Server{
-		Handler: middleware.AccessLogger(cfg.AccessLog, middleware.IPAllowlist(cfg.AllowIPs, mux)),
+		Handler: middleware.AccessLogger(cfg.AccessLog, middleware.IPAllowlist(cfg.AllowIPs, rootHandler)),
 	}
 
 	go func() {
-		log.Printf("Toolocal 已启动，访问地址: http://0.0.0.0:%d", actualPort)
+		log.Printf("Toolocal 已启动，访问地址: http://0.0.0.0:%d%s/", actualPort, mountPath)
 		if err := srv.Serve(ln); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("服务异常退出: %v", err)
 		}

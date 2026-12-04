@@ -36,7 +36,7 @@ export function DownloadsTool() {
   const load = async () => {
     setLoading(true)
     try {
-      const res = await fetch('/api/downloads')
+      const res = await fetch('api/downloads')
       const data = await res.json()
       setItems(data.items || [])
       setCategories(data.categories || [])
