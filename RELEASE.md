@@ -1,9 +1,15 @@
 # Release Notes
 
-## Unreleased
+## v0.1.3 (2026-12-04)
 
 ### ✨ Features
 - **全局可访问 IP 白名单**：在 `config.yaml` 中新增 `allow_ips` 配置项，支持精确 IP 与 CIDR 网段；留空默认允许所有 IP 访问，配置后未命中白名单的 IP 将返回 `403 Forbidden`。
+
+### ⚡ Optimizations & Refactors
+- **iPhone / 安卓移动端布局优化**：新增 `viewport-fit=cover` 与安全区域内边距适配；移动端输入框/选择器字号设为 `16px` 防止 iOS Safari 自动放大；优化移动端顶栏搜索空间、折叠菜单主题切换与 `44px` 触控高度。
+
+### 🐞 Bug Fixes
+- **主题选择器图标重叠修复**：为桌面端主题 `<select>` 添加 `appearance-none` 与右侧 `ChevronDown` 图标，解决原生下拉箭头与自定义图标重叠问题。
 
 ## v0.1.2 (2026-12-03)
 
