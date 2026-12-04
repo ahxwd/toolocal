@@ -208,8 +208,8 @@ export default function App() {
   return (
     <div className="theme-page min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
       {/* Top Navbar */}
-      <header className="theme-header sticky top-0 z-40 border-b border-neutral-200/50 bg-white/80 backdrop-blur-md dark:border-neutral-800/40 dark:bg-neutral-950/80">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <header className="theme-header sticky top-0 z-40 border-b border-neutral-200/50 bg-white/80 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-neutral-800/40 dark:bg-neutral-950/80">
+        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-6">
           {/* Brand + Nav */}
           <div className="flex items-center gap-6">
             <button
@@ -377,7 +377,7 @@ export default function App() {
                 </button>
               )}
               {searchOpen && search.trim() && (
-                <div className="theme-surface absolute right-0 top-full z-50 mt-1.5 w-64 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
+                <div className="theme-surface absolute right-0 top-full z-50 mt-1.5 w-[calc(100vw-2rem)] sm:w-64 rounded-xl border border-neutral-200 bg-white p-1.5 shadow-lg dark:border-neutral-800 dark:bg-neutral-900">
                   {searchResults.length > 0 ? (
                     <div className="max-h-72 overflow-y-auto">
                       {searchResults.map((tool) => {
@@ -407,13 +407,13 @@ export default function App() {
               )}
             </div>
 
-            <div className="relative flex shrink-0 items-center">
+            <div className="relative hidden sm:flex shrink-0 items-center">
               <Palette className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-neutral-500" />
               <select
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as ThemeId)}
                 title="切换主题"
-                className="theme-input h-9 max-w-[100px] sm:max-w-none cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-2 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                className="theme-input h-9 cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-2 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
                 {THEMES.map((t) => (
                   <option key={t.id} value={t.id}>{t.label}</option>
@@ -424,7 +424,7 @@ export default function App() {
             <button
               type="button"
               onClick={() => setMobileOpen(!mobileOpen)}
-              className="theme-input inline-flex h-9 w-9 items-center justify-center rounded-lg border border-neutral-200/60 bg-white text-neutral-700 md:hidden dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
+              className="theme-input inline-flex h-10 w-10 sm:h-9 sm:w-9 items-center justify-center rounded-lg border border-neutral-200/60 bg-white text-neutral-700 md:hidden dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
               aria-label="菜单"
             >
               {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
@@ -433,33 +433,49 @@ export default function App() {
         </div>
 
         {mobileOpen && (
-          <div className="theme-surface border-t border-neutral-200/50 bg-white px-4 py-3 md:hidden dark:border-neutral-800/40 dark:bg-neutral-900">
+          <div className="theme-surface border-t border-neutral-200/50 bg-white px-3 py-3 md:hidden dark:border-neutral-800/40 dark:bg-neutral-900">
             <div className="flex flex-col gap-1">
               <button
                 onClick={() => { setActiveId('home'); setMobileOpen(false) }}
-                className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
                 全部工具首页
               </button>
               <button
                 onClick={() => { setCmdCat('linux'); setActiveId('cmd-lookup'); setMobileOpen(false) }}
-                className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
                 文档 · 常用命令
               </button>
               <button
                 onClick={() => { setActiveId('downloads'); setMobileOpen(false) }}
-                className="rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
                 软件 · 常用工具
               </button>
+              <div className="mt-2 flex items-center justify-between border-t border-neutral-200/50 pt-3 px-3 dark:border-neutral-800/40">
+                <span className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                  <Palette className="h-3.5 w-3.5" />
+                  <span>界面主题</span>
+                </span>
+                <select
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value as ThemeId)}
+                  title="切换主题"
+                  className="theme-input h-9 cursor-pointer rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs font-medium text-neutral-700 outline-none dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
+                >
+                  {THEMES.map((t) => (
+                    <option key={t.id} value={t.id}>{t.label}</option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
         )}
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+      <main className="mx-auto max-w-6xl px-3 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
         {activeId !== 'home' && (
           <div className="mb-3">
             <button
@@ -504,7 +520,7 @@ export default function App() {
                         <button
                           key={tool.id}
                           onClick={() => setActiveId(tool.id)}
-                          className="theme-surface flex items-center gap-2.5 rounded-xl border border-neutral-200/50 bg-white/90 px-3.5 py-3 text-left text-sm font-medium text-neutral-800 transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/40 dark:bg-neutral-900/50 dark:text-neutral-200 dark:hover:bg-neutral-800/60"
+                          className="theme-surface flex min-h-[44px] items-center gap-2.5 rounded-xl border border-neutral-200/50 bg-white/90 px-3 sm:px-3.5 py-2.5 sm:py-3 text-left text-sm font-medium text-neutral-800 transition active:scale-[0.98] hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/40 dark:bg-neutral-900/50 dark:text-neutral-200 dark:hover:bg-neutral-800/60"
                         >
                           <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
                           <span className="truncate">{tool.name}</span>
