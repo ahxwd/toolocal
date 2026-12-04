@@ -34,6 +34,9 @@ import {
   Network,
   Type,
   Activity,
+  ArrowLeftRight,
+  HardDrive,
+  MapPin,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -60,6 +63,9 @@ import { TextDiffTool } from './tools/TextDiffTool'
 import { DateCalcTool } from './tools/DateCalcTool'
 import { CommandLookupTool } from './tools/CommandLookupTool'
 import { DownloadsTool } from './tools/DownloadsTool'
+import { FullHalfWidthTool } from './tools/FullHalfWidthTool'
+import { ByteUnitTool } from './tools/ByteUnitTool'
+import { RegionCodeTool } from './tools/RegionCodeTool'
 
 interface ToolItem {
   id: string
@@ -81,6 +87,7 @@ const TOOLS: ToolItem[] = [
   { id: 'http', name: 'HTTP 状态码', category: 'dev', icon: Globe, component: HttpStatusTool },
   { id: 'sql', name: 'SQL 格式化', category: 'dev', icon: Database, component: SqlTool },
   { id: 'radix', name: '进制转换', category: 'dev', icon: Calculator, component: RadixTool },
+  { id: 'byte-unit', name: '字节单位转换', category: 'dev', icon: HardDrive, component: ByteUnitTool },
   { id: 'hash', name: 'Hash 哈希计算', category: 'dev', icon: Hash, component: HashTool },
   { id: 'ip-calc', name: 'IP 计算器/网段', category: 'dev', icon: Network, component: IpTool },
   { id: 'net-test', name: 'Ping / 端口测试', category: 'dev', icon: Activity, component: NetTestTool },
@@ -96,6 +103,8 @@ const TOOLS: ToolItem[] = [
   { id: 'diff', name: '文本比对', category: 'efficiency', icon: GitCompare, component: TextDiffTool },
   { id: 'date-calc', name: '时间计算', category: 'efficiency', icon: CalendarDays, component: DateCalcTool },
   { id: 'pinyin', name: '拼音转换', category: 'efficiency', icon: Languages, component: PinyinTool },
+  { id: 'full-half', name: '全半角转换', category: 'efficiency', icon: ArrowLeftRight, component: FullHalfWidthTool },
+  { id: 'region-code', name: '行政编码/区号', category: 'efficiency', icon: MapPin, component: RegionCodeTool },
   { id: 'fileshare', name: '直链分享', category: 'efficiency', icon: UploadCloud, component: FileShareTool },
 
   { id: 'cmd-lookup', name: '常用命令', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
