@@ -1,5 +1,10 @@
 # Release Notes
 
+## Unreleased
+
+### ✨ Features
+- **全局可访问 IP 白名单**：在 `config.yaml` 中新增 `allow_ips` 配置项，支持精确 IP 与 CIDR 网段；留空默认允许所有 IP 访问，配置后未命中白名单的 IP 将返回 `403 Forbidden`。
+
 ## v0.1.2 (2026-12-03)
 
 ### ✨ Features

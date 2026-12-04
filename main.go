@@ -97,7 +97,7 @@ func main() {
 	}
 
 	srv := &http.Server{
-		Handler: middleware.AccessLogger(cfg.AccessLog, mux),
+		Handler: middleware.AccessLogger(cfg.AccessLog, middleware.IPAllowlist(cfg.AllowIPs, mux)),
 	}
 
 	go func() {
