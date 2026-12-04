@@ -1,5 +1,16 @@
 # Release Notes
 
+## v0.1.4 (2026-12-04)
+
+### ✨ Features
+- **子路径挂载与端口配置**：在 [config.yaml](file:///data/code/toolocal/config.yaml) 中新增 `base_path` 与 `port` 配置项（支持 `--base-path` 与 `--port` 命令行覆盖），前端采用相对路径构建与请求，方便 Nginx 子路径反向代理。
+
+### ⚡ Optimizations & Refactors
+- **HTTP 服务超时与并发压测**：为 `http.Server` 增加 `ReadHeaderTimeout`（10s）与 `IdleTimeout`（60s）防止慢速请求攻击；新增 `BenchmarkHealthz` 与 `BenchmarkStaticIndex` 并发性能压测。
+
+### 🐞 Bug Fixes
+- **子路径下载链接修复**：将常用软件下载列表返回的 `URL` 改为相对路径 `downloads/...`，修复挂载在子路径下时下载链接丢失前缀的问题。
+
 ## v0.1.3 (2026-12-04)
 
 ### ✨ Features
