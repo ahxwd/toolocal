@@ -15,6 +15,7 @@ type LogConfig struct {
 }
 
 type Config struct {
+	Port               int       `json:"port"`
 	BasePath           string    `json:"base_path"`
 	DownloadsDir       string    `json:"downloads_dir"`
 	ShareCodeLength    int       `json:"share_code_length"`
@@ -27,6 +28,7 @@ type Config struct {
 
 func Default() *Config {
 	return &Config{
+		Port:               8080,
 		DownloadsDir:       "./data/downloads",
 		ShareCodeLength:    4,
 		ShareKDFIterations: 10000,
@@ -99,7 +101,11 @@ func Load(path string) *Config {
 
 		switch section {
 		case "":
-			if key == "base_path" {
+			if key == "port" {
+				if n, err := strconv.Atoi(val); err == nil && n > 0 && n <= 65535 {
+					cfg.Port = n
+				}
+			} else if key == "base_path" {
 				cfg.BasePath = NormalizeBasePath(val)
 			} else if key == "downloads_dir" && val != "" {
 				cfg.DownloadsDir = val

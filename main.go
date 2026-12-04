@@ -38,13 +38,17 @@ func listenAvailablePort(startPort int) (net.Listener, int, error) {
 }
 
 func main() {
-	port := flag.Int("port", 8080, "起始监听端口（若被占用将自动顺延）")
+	port := flag.Int("port", 0, "起始监听端口（若被占用将自动顺延，默认读取配置文件或 8080）")
 	dataDir := flag.String("data", "./data", "数据存储目录（SQLite 与上传文件）")
 	configPath := flag.String("config", "./config.yaml", "配置文件路径")
 	basePathFlag := flag.String("base-path", "", "挂载子路径（如 /tools），用于 Nginx 子路径反代")
 	flag.Parse()
 
 	cfg := config.Load(*configPath)
+	listenPort := cfg.Port
+	if *port > 0 {
+		listenPort = *port
+	}
 	mountPath := cfg.BasePath
 	if *basePathFlag != "" {
 		mountPath = config.NormalizeBasePath(*basePathFlag)
@@ -110,7 +114,7 @@ func main() {
 		rootHandler = rootMux
 	}
 
-	ln, actualPort, err := listenAvailablePort(*port)
+	ln, actualPort, err := listenAvailablePort(listenPort)
 	if err != nil {
 		log.Fatalf("端口监听失败: %v", err)
 	}
