@@ -137,7 +137,7 @@ func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
 			Description: desc,
 			Size:        info.Size(),
 			ModTime:     info.ModTime().Format(time.DateTime),
-			URL:         "/downloads/" + strings.Join(parts, "/"),
+			URL:         "downloads/" + strings.Join(parts, "/"),
 		})
 		catCount[category]++
 		return nil

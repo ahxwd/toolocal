@@ -120,7 +120,9 @@ func main() {
 	}
 
 	srv := &http.Server{
-		Handler: middleware.AccessLogger(cfg.AccessLog, middleware.IPAllowlist(cfg.AllowIPs, rootHandler)),
+		Handler:           middleware.AccessLogger(cfg.AccessLog, middleware.IPAllowlist(cfg.AllowIPs, rootHandler)),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       60 * time.Second,
 	}
 
 	go func() {

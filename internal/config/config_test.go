@@ -10,6 +10,8 @@ func TestLoadConfig(t *testing.T) {
 	tmp := filepath.Join(t.TempDir(), "config.yaml")
 	yaml := `
 # comment
+port: 9090
+base_path: /tools/
 downloads_dir: /tmp/dl
 share_code_length: 3
 share_kdf_iterations: 15000
@@ -29,6 +31,12 @@ access_log:
 		t.Fatal(err)
 	}
 	cfg := Load(tmp)
+	if cfg.Port != 9090 {
+		t.Fatalf("expected Port 9090, got %d", cfg.Port)
+	}
+	if cfg.BasePath != "/tools" {
+		t.Fatalf("expected BasePath /tools, got %q", cfg.BasePath)
+	}
 	if cfg.DownloadsDir != "/tmp/dl" {
 		t.Fatalf("expected /tmp/dl, got %s", cfg.DownloadsDir)
 	}
@@ -46,5 +54,23 @@ access_log:
 	}
 	if cfg.AccessLog.Enabled || cfg.AccessLog.RetentionDays != 7 || cfg.AccessLog.MaxSizeMB != 50 {
 		t.Fatalf("unexpected AccessLog: %+v", cfg.AccessLog)
+	}
+}
+
+func TestNormalizeBasePath(t *testing.T) {
+	cases := map[string]string{
+		"":         "",
+		"/":        "",
+		"  /  ":    "",
+		"tools":    "/tools",
+		"/tools":   "/tools",
+		"/tools/":  "/tools",
+		"/a/b/c/":  "/a/b/c",
+		" a/b ":    "/a/b",
+	}
+	for in, want := range cases {
+		if got := NormalizeBasePath(in); got != want {
+			t.Errorf("NormalizeBasePath(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
