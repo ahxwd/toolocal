@@ -83,6 +83,7 @@ import MorseCodeTool from './tools/MorseCodeTool'
 import { RaidCalcTool } from './tools/RaidCalcTool'
 import { ImageRectCropTool } from './tools/ImageRectCropTool'
 import { SmartctlTool } from './tools/SmartctlTool'
+import { JsonKeyExtractTool } from './tools/JsonKeyExtractTool'
 import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
 import { useI18n, type Language } from './i18n'
 
@@ -100,6 +101,7 @@ interface ToolItem {
 const TOOLS: ToolItem[] = [
   // 编码与格式
   { id: 'json-yaml', name: 'JSON / YAML', nameEn: 'JSON / YAML', nameDe: 'JSON / YAML', category: 'encode', icon: Braces, component: JsonYamlTool },
+  { id: 'json-extract', name: 'JSON 键值提取', nameEn: 'JSON Key Extractor', nameDe: 'JSON-Schlüssel-Extraktor', category: 'encode', icon: Braces, component: JsonKeyExtractTool },
   { id: 'base64', name: 'Base64 编解码', nameEn: 'Base64 Encode/Decode', nameDe: 'Base64 Kodieren/Dekodieren', category: 'encode', icon: Binary, component: Base64Tool },
   { id: 'url', name: 'URL 编解码', nameEn: 'URL Encode/Decode', nameDe: 'URL Kodieren/Dekodieren', category: 'encode', icon: Link, component: UrlTool },
   { id: 'sql', name: 'SQL 格式化', nameEn: 'SQL Formatter', nameDe: 'SQL-Formatierer', category: 'encode', icon: Database, component: SqlTool },
@@ -298,6 +300,7 @@ export default function App() {
 
 const TOOL_KEYWORDS: Record<string, string> = {
   'json-yaml': 'json yaml 格式化 校验 转换',
+  'json-extract': 'json key value 提取 列表 按行 抽取',
   'api-tester': 'http api curl postman 接口 调试',
   'base64': 'base64 编码 解码 jwt',
   'regex': 'regex 正则 匹配 替换',
