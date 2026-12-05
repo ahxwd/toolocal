@@ -134,7 +134,18 @@ export function QrCodeTool() {
               <X className="h-5 w-5" />
             </button>
             <div className="rounded-xl p-4" style={{ backgroundColor: bgColor }}>
-              <QRCodeCanvas value={text || ' '} size={Math.min(420, typeof window !== 'undefined' ? window.innerWidth - 96 : 420)} level={level} fgColor={fgColor} bgColor={bgColor} />
+              <QRCodeCanvas
+                value={text || ' '}
+                size={
+                  typeof window !== 'undefined'
+                    ? Math.max(280, Math.min(760, window.innerWidth - 64, window.innerHeight - 140))
+                    : 720
+                }
+                level={level}
+                fgColor={fgColor}
+                bgColor={bgColor}
+                marginSize={4}
+              />
             </div>
             <p className="text-xs text-neutral-500">
               {t('请使用手机扫描二维码（点击空白处关闭）', 'Scan with your phone (click outside to close)', 'Mit dem Handy scannen')}
