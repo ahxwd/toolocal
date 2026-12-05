@@ -32,9 +32,42 @@ cp -f ./toolocal "${INSTALL_DIR}/toolocal.new"
 chmod +x "${INSTALL_DIR}/toolocal.new"
 mv -f "${INSTALL_DIR}/toolocal.new" "${INSTALL_DIR}/toolocal"
 
-if [ ! -f "${INSTALL_DIR}/config.yaml" ] && [ -f "./config.yaml" ]; then
-  cp ./config.yaml "${INSTALL_DIR}/config.yaml"
-  echo "==> 已初始化配置文件 ${INSTALL_DIR}/config.yaml"
+if [ -f "./config.yaml" ]; then
+  if [ ! -f "${INSTALL_DIR}/config.yaml" ]; then
+    cp ./config.yaml "${INSTALL_DIR}/config.yaml"
+    echo "==> 已初始化配置文件 ${INSTALL_DIR}/config.yaml"
+  elif command -v python3 >/dev/null 2>&1 && python3 -c "import yaml" >/dev/null 2>&1; then
+    python3 - "${INSTALL_DIR}/config.yaml" "./config.yaml" <<'PYEOF'
+import sys, shutil, yaml
+
+dst_path, src_path = sys.argv[1], sys.argv[2]
+with open(dst_path, "r", encoding="utf-8") as f:
+    dst = yaml.safe_load(f) or {}
+with open(src_path, "r", encoding="utf-8") as f:
+    src = yaml.safe_load(f) or {}
+
+added = []
+def merge_missing(target, template, prefix=""):
+    for k, v in template.items():
+        key_path = f"{prefix}.{k}" if prefix else str(k)
+        if k not in target:
+            target[k] = v
+            added.append(key_path)
+        elif isinstance(target[k], dict) and isinstance(v, dict):
+            merge_missing(target[k], v, key_path)
+
+merge_missing(dst, src)
+if added:
+    shutil.copy2(dst_path, dst_path + ".bak")
+    with open(dst_path, "w", encoding="utf-8") as f:
+        yaml.safe_dump(dst, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
+    print(f"==> 已增量合并配置项到 {dst_path}: {', '.join(added)}（原配置已备份至 {dst_path}.bak）")
+else:
+    print(f"==> 配置文件 {dst_path} 无新增配置项，保持不变")
+PYEOF
+  else
+    echo "==> 警告：未检测到 python3 PyYAML，跳过 ${INSTALL_DIR}/config.yaml 增量合并"
+  fi
 fi
 
 if [ ! -f "${SERVICE_FILE}" ] || ! cmp -s ./deploy/toolocal.service "${SERVICE_FILE}"; then
