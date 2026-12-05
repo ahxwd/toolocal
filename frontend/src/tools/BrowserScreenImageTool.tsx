@@ -392,19 +392,28 @@ export function BrowserScreenImageTool() {
                 processFiles(e.dataTransfer.files)
               }
             }}
-            className={`flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
+            className={`flex cursor-pointer flex-col items-start justify-between gap-2 rounded-xl border-2 border-dashed px-4 py-3 transition-colors sm:flex-row sm:items-center ${
               isDragging
                 ? 'border-indigo-500 bg-indigo-50/50 dark:bg-indigo-950/20'
                 : 'border-slate-300 hover:border-indigo-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:border-indigo-500 dark:hover:bg-slate-800/40'
             }`}
           >
-            <Upload className="h-6 w-6 text-slate-400" />
-            <div className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              {t('点击选择图片，或将图片拖拽到此处', 'Click to select images, or drag & drop here', 'Klicken zum Auswählen oder Bilder hierher ziehen')}
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50 dark:text-indigo-400">
+                <Upload className="h-4 w-4" />
+              </div>
+              <div className="text-left">
+                <div className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  {t('点击选择图片，或将图片拖拽到此处', 'Click to select images, or drag & drop here', 'Klicken zum Auswählen oder Bilder hierher ziehen')}
+                </div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">
+                  {t('支持 PNG、JPG、WebP、GIF、SVG 等，支持多选，纯本地解析', 'Supports PNG, JPG, WebP, GIF, SVG, etc. Multi-select, local only.', 'Unterstützt PNG, JPG, WebP, GIF, SVG usw. Lokal.')}
+                </div>
+              </div>
             </div>
-            <div className="text-xs text-slate-500 dark:text-slate-400">
-              {t('支持 PNG、JPG、WebP、GIF、SVG 等常见格式，支持多选，纯本地解析不上传服务器', 'Supports PNG, JPG, WebP, GIF, SVG, etc. Multi-select supported, parsed locally without uploading.', 'Unterstützt PNG, JPG, WebP, GIF, SVG usw. Mehrfachauswahl möglich, lokale Analyse ohne Upload.')}
-            </div>
+            <span className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white">
+              {t('选择图片', 'Select Images', 'Bilder wählen')}
+            </span>
             <input
               type="file"
               accept="image/*"
@@ -420,31 +429,37 @@ export function BrowserScreenImageTool() {
           </label>
 
           {images.length > 0 && (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
               {images.map((img) => (
                 <div
                   key={img.id}
-                  className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-800/50"
+                  className="flex items-center gap-4 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5 dark:border-slate-800 dark:bg-slate-800/50"
                 >
                   <img
                     src={img.previewUrl}
                     alt={img.name}
-                    className="h-16 w-16 shrink-0 rounded-lg border border-slate-200 bg-white object-contain dark:border-slate-700 dark:bg-slate-900"
+                    className="h-20 w-20 shrink-0 rounded-lg border border-slate-200 bg-white object-contain dark:border-slate-700 dark:bg-slate-900"
                   />
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="truncate text-sm font-medium text-slate-900 dark:text-slate-100" title={img.name}>
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="truncate text-xs font-medium text-slate-500 dark:text-slate-400" title={img.name}>
                       {img.name}
                     </div>
-                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-                      <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
-                        {img.width} × {img.height} px
+                    <div className="font-mono text-lg font-bold tracking-tight text-indigo-600 dark:text-indigo-400 sm:text-xl">
+                      {img.width} × {img.height} <span className="text-xs font-semibold">px</span>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
+                        {t('比例', 'Ratio', 'Verhältnis')} {img.aspectRatio}
                       </span>
-                      <span className="text-slate-500 dark:text-slate-400">{t('比例', 'Ratio', 'Verhältnis')} {img.aspectRatio}</span>
-                      <span className="text-slate-500 dark:text-slate-400">{img.megapixels} MP</span>
-                      <span className="text-slate-500 dark:text-slate-400">{formatBytes(img.size)}</span>
+                      <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
+                        {img.megapixels} MP
+                      </span>
+                      <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
+                        {formatBytes(img.size)}
+                      </span>
                     </div>
                   </div>
-                  <div className="flex shrink-0 items-center gap-1.5">
+                  <div className="flex shrink-0 flex-col items-end gap-1.5">
                     <CopyButton text={`${img.width}x${img.height}`} label={t('复制', 'Copy', 'Kopieren')} />
                     <button
                       type="button"
