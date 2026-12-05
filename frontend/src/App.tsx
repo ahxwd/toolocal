@@ -76,6 +76,9 @@ import { MarkdownHtmlTool } from './tools/MarkdownHtmlTool'
 import { BatchRenameTool } from './tools/BatchRenameTool'
 import { ZipCreatorTool } from './tools/ZipCreatorTool'
 import { BrowserScreenImageTool } from './tools/BrowserScreenImageTool'
+import BatchTimestampTool from './tools/BatchTimestampTool'
+import ImageCompressTool from './tools/ImageCompressTool'
+import MorseCodeTool from './tools/MorseCodeTool'
 import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
 
 interface ToolItem {
@@ -97,6 +100,7 @@ const TOOLS: ToolItem[] = [
   { id: 'hash', name: 'Hash 哈希计算', category: 'encode', icon: Hash, component: HashTool },
   { id: 'regex', name: '正则测试', category: 'encode', icon: Regex, component: RegexTool },
   { id: 'uuid', name: 'UUID 生成', category: 'encode', icon: Fingerprint, component: UuidTool },
+  { id: 'morse', name: '摩斯电码', category: 'encode', icon: Binary, component: MorseCodeTool },
 
   // 网络与系统
   { id: 'api-tester', name: 'Web 接口测试', category: 'network', icon: Send, component: ApiTesterTool },
@@ -105,6 +109,7 @@ const TOOLS: ToolItem[] = [
   { id: 'net-test', name: 'Ping / 端口测试', category: 'network', icon: Activity, component: NetTestTool },
   { id: 'browser-screen-image', name: '浏览器/屏幕/图片分辨率', category: 'network', icon: Monitor, component: BrowserScreenImageTool },
   { id: 'timestamp', name: '时间戳转换', category: 'network', icon: Clock, component: TimestampTool },
+  { id: 'batch-timestamp', name: '时间戳批量转换', category: 'network', icon: Clock, component: BatchTimestampTool },
   { id: 'cron', name: 'Cron 解析', category: 'network', icon: CalendarClock, component: CronTool },
   { id: 'radix', name: '进制转换', category: 'network', icon: Calculator, component: RadixTool },
   { id: 'byte-unit', name: '字节单位转换', category: 'network', icon: HardDrive, component: ByteUnitTool },
@@ -120,6 +125,7 @@ const TOOLS: ToolItem[] = [
 
   // 文件与图片
   { id: 'img-b64', name: '图片 Base64 互转', category: 'file', icon: Image, component: ImageBase64Tool },
+  { id: 'img-compress', name: '图片压缩', category: 'file', icon: Image, component: ImageCompressTool },
   { id: 'fileshare', name: '直链分享', category: 'file', icon: UploadCloud, component: FileShareTool },
   { id: 'batch-rename', name: '文件批量重命名', category: 'file', icon: FileEdit, component: BatchRenameTool },
   { id: 'zip-creator', name: 'ZIP 打包工具', category: 'file', icon: Archive, component: ZipCreatorTool },

@@ -3,6 +3,10 @@
 ## v0.1.9 (2026-12-05)
 
 ### ✨ Features
+- **新增三款实用工具**：
+  - **时间戳批量转换**（[BatchTimestampTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchTimestampTool.tsx)）：支持多行时间戳与日期时间批量互转，自动识别秒/毫秒、切换本地/UTC 时区、一键复制与导出 CSV。
+  - **图片压缩**（[ImageCompressTool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageCompressTool.tsx)）：纯前端 Canvas 批量压缩，支持 WebP/JPEG/PNG 输出、质量与最大宽度调节、体积对比及一键打包 ZIP 下载。
+  - **摩斯电码编解码**（[MorseCodeTool.tsx](file:///data/code/toolocal/frontend/src/tools/MorseCodeTool.tsx)）：支持英文/数字/标点与摩斯电码互转，并支持 Web Audio 蜂鸣器音频播放。
 - **全局水印配置与渲染**：新增 [WatermarkOverlay.tsx](file:///data/code/toolocal/frontend/src/components/WatermarkOverlay.tsx) 并在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中挂载全局水印；在 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理新增水印开关、文案、字体大小、透明度、旋转角度与颜色配置；在 [config.yaml](file:///data/code/toolocal/config.yaml) 与 [config.go](file:///data/code/toolocal/internal/config/config.go) 中新增 `watermark` 配置文件入口；后端 [sqlite.go](file:///data/code/toolocal/internal/db/sqlite.go)、[admin.go](file:///data/code/toolocal/internal/handler/admin.go) 与 [main.go](file:///data/code/toolocal/main.go) 新增 `site_settings` 水印配置持久化与公开读取接口，默认关闭。
 
 ### ⚡ Optimizations & Refactors
