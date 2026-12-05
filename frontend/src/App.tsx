@@ -81,6 +81,7 @@ interface ToolItem {
   category: 'dev' | 'media' | 'efficiency' | 'doc' | 'soft'
   icon: any
   component: () => JSX.Element
+  hidden?: boolean
 }
 
 const TOOLS: ToolItem[] = [
@@ -120,7 +121,7 @@ const TOOLS: ToolItem[] = [
 
   { id: 'cmd-lookup', name: '常用命令', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
   { id: 'downloads', name: '常用工具', category: 'soft', icon: FolderDown, component: DownloadsTool },
-  { id: 'admin', name: '系统管理', category: 'soft', icon: Settings, component: AdminTool },
+  { id: 'admin', name: '系统管理', category: 'soft', icon: Settings, component: AdminTool, hidden: true },
 ]
 
 const TOOL_GROUPS = [
@@ -144,6 +145,9 @@ export default function App() {
     const hash = window.location.hash.replace(/^#/, '')
     if (hash && (hash === 'home' || TOOLS.some((t) => t.id === hash))) {
       return hash
+    }
+    if (window.location.pathname.replace(/\/+$/, '').endsWith('/admin')) {
+      return 'admin'
     }
     return 'home'
   })
@@ -246,9 +250,10 @@ const TOOL_KEYWORDS: Record<string, string> = {
     if (!q) return []
     return TOOLS.filter(
       (t) =>
-        t.name.toLowerCase().includes(q) ||
-        t.id.includes(q) ||
-        (TOOL_KEYWORDS[t.id] || '').includes(q)
+        !t.hidden &&
+        (t.name.toLowerCase().includes(q) ||
+          t.id.includes(q) ||
+          (TOOL_KEYWORDS[t.id] || '').includes(q))
     )
   }, [search])
 
@@ -296,7 +301,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                   <div className="absolute left-0 top-full z-50 pt-1.5 w-[520px] max-w-[calc(100vw-2rem)]">
                     <div className="theme-surface grid max-h-[calc(100vh-4.5rem)] overflow-y-auto grid-cols-3 gap-3 rounded-xl border border-neutral-200/60 bg-white p-3 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
                       {TOOL_GROUPS.map((grp) => {
-                        const items = TOOLS.filter((t) => t.category === grp.id)
+                        const items = TOOLS.filter((t) => !t.hidden && t.category === grp.id)
                         return (
                           <div key={grp.id} className="flex flex-col gap-1">
                             <div className="px-2 py-1 text-xs font-semibold text-neutral-400">{grp.label}</div>
@@ -558,7 +563,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
               { id: 'doc' as const, label: '文档' },
               { id: 'soft' as const, label: '软件' },
             ].map((grp) => {
-              const items = TOOLS.filter((t) => t.category === grp.id)
+              const items = TOOLS.filter((t) => !t.hidden && t.category === grp.id)
               return (
                 <section key={grp.id} className="flex flex-col gap-3">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
