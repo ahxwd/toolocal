@@ -31,6 +31,7 @@ export function DownloadsTool() {
   const [dir, setDir] = useState('')
   const [query, setQuery] = useState('')
   const [selectedCat, setSelectedCat] = useState<string>('全部')
+  const [fileTypeFilter, setFileTypeFilter] = useState<'all' | 'script' | 'archive' | 'installer' | 'doc'>('all')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [copiedCurl, setCopiedCurl] = useState<string | null>(null)
@@ -56,10 +57,20 @@ export function DownloadsTool() {
     load()
   }, [])
 
+  const getFileType = (name: string): 'script' | 'archive' | 'installer' | 'doc' | 'other' => {
+    const lower = name.toLowerCase()
+    if (/\.(sh|bash|zsh|py|ps1|bat|cmd)$/.test(lower)) return 'script'
+    if (/\.(zip|tar|gz|tgz|bz2|xz|7z|rar)$/.test(lower)) return 'archive'
+    if (/\.(exe|msi|dmg|pkg|deb|rpm|appimage|apk)$/.test(lower)) return 'installer'
+    if (/\.(md|txt|pdf|doc|docx|yaml|yml|json|conf)$/.test(lower)) return 'doc'
+    return 'other'
+  }
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return items.filter((i) => {
       if (selectedCat !== '全部' && i.category !== selectedCat) return false
+      if (fileTypeFilter !== 'all' && getFileType(i.name) !== fileTypeFilter) return false
       if (!q) return true
       return (
         i.name.toLowerCase().includes(q) ||
@@ -67,7 +78,7 @@ export function DownloadsTool() {
         i.category.toLowerCase().includes(q)
       )
     })
-  }, [items, query, selectedCat])
+  }, [items, query, selectedCat, fileTypeFilter])
 
   const grouped = useMemo(() => {
     const map = new Map<string, DownloadItem[]>()
@@ -89,8 +100,8 @@ export function DownloadsTool() {
 
   return (
     <ToolCard
-      title="常用工具下载"
-      description="内网常用安装包、客户端与脚本工具集中下载（支持子文件夹分类与说明配置）"
+      title="资源仓库（软件 / 脚本 / 小工具）"
+      description="内网常用安装包、Linux 运维脚本与小工具集中下载，支持目录分类、类型筛选与一键 curl 获取"
       actions={
         <button onClick={load} disabled={loading} className={btnSecondary}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
@@ -112,12 +123,38 @@ export function DownloadsTool() {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索文件名、分类或说明..."
-            className={`${inputCls} max-w-sm`}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜索文件名、分类或说明..."
+              className={`${inputCls} max-w-xs`}
+            />
+            <div className="flex flex-wrap items-center gap-1">
+              {(
+                [
+                  { id: 'all', label: '全部类型' },
+                  { id: 'script', label: '脚本' },
+                  { id: 'archive', label: '压缩包' },
+                  { id: 'installer', label: '安装包' },
+                  { id: 'doc', label: '文档' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setFileTypeFilter(t.id)}
+                  className={`rounded-lg px-2 py-1 text-xs transition ${
+                    fileTypeFilter === t.id
+                      ? 'bg-blue-600 text-white'
+                      : 'theme-input border border-neutral-200/60 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          </div>
           {categories.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
               <button

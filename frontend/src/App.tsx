@@ -137,7 +137,7 @@ const TOOLS: ToolItem[] = [
   { id: 'region-code', name: '行政编码/区号', category: 'life', icon: MapPin, component: RegionCodeTool },
 
   { id: 'cmd-lookup', name: '常用命令', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
-  { id: 'downloads', name: '常用工具', category: 'soft', icon: FolderDown, component: DownloadsTool },
+  { id: 'downloads', name: '资源仓库', category: 'soft', icon: FolderDown, component: DownloadsTool },
   { id: 'admin', name: '系统管理', category: 'soft', icon: Settings, component: AdminTool, hidden: true },
 ]
 
@@ -261,7 +261,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
   'region-code': '行政编码 区号 邮编 身份证 省市',
   'fileshare': '直链 分享 文件 加密 提取码',
   'cmd-lookup': '命令 linux sql kafka es k8s',
-  'downloads': '软件 下载 安装包 工具',
+  'downloads': '软件 下载 安装包 工具 脚本 linux 资源 仓库',
 }
 
   const searchResults = useMemo(() => {
@@ -545,7 +545,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                 onClick={() => { setActiveId('downloads'); setMobileOpen(false) }}
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
-                软件 · 常用工具
+                资源 · 软件与脚本
               </button>
               <div className="mt-2 flex items-center justify-between border-t border-neutral-200/50 pt-3 px-3 dark:border-neutral-800/40">
                 <span className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
