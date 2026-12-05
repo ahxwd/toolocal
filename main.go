@@ -1,10 +1,12 @@
 package main
 
 import (
+	"compress/gzip"
 	"context"
 	"embed"
 	"flag"
 	"fmt"
+	"io"
 	"io/fs"
 	"log"
 	"net"
@@ -120,6 +122,22 @@ func main() {
 		if _, err := fs.Stat(distFS, path); err != nil {
 			// SPA fallback
 			r.URL.Path = "/"
+			path = "index.html"
+		}
+
+		if strings.HasPrefix(path, "assets/") {
+			w.Header().Set("Cache-Control", "public, max-age=31536000, immutable")
+		} else if path == "index.html" {
+			w.Header().Set("Cache-Control", "no-cache")
+		}
+
+		if shouldGzipStatic(path, r) {
+			w.Header().Set("Content-Encoding", "gzip")
+			w.Header().Add("Vary", "Accept-Encoding")
+			gw := gzip.NewWriter(w)
+			defer gw.Close()
+			fileServer.ServeHTTP(&gzipResponseWriter{ResponseWriter: w, writer: gw}, r)
+			return
 		}
 		fileServer.ServeHTTP(w, r)
 	})
@@ -164,5 +182,36 @@ func main() {
 	defer cancel()
 	if err := srv.Shutdown(ctx); err != nil {
 		log.Printf("服务关闭超时: %v", err)
+	}
+}
+
+type gzipResponseWriter struct {
+	http.ResponseWriter
+	writer io.Writer
+}
+
+func (g *gzipResponseWriter) WriteHeader(statusCode int) {
+	g.Header().Del("Content-Length")
+	g.ResponseWriter.WriteHeader(statusCode)
+}
+
+func (g *gzipResponseWriter) Write(b []byte) (int, error) {
+	g.Header().Del("Content-Length")
+	return g.writer.Write(b)
+}
+
+func shouldGzipStatic(path string, r *http.Request) bool {
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	if !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+		return false
+	}
+	ext := strings.ToLower(filepath.Ext(path))
+	switch ext {
+	case ".html", ".js", ".css", ".svg", ".json", ".txt", ".xml":
+		return true
+	default:
+		return false
 	}
 }

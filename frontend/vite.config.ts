@@ -5,6 +5,20 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          'vendor-react': ['react', 'react-dom'],
+          'vendor-icons': ['lucide-react'],
+          'vendor-xlsx': ['xlsx'],
+          'vendor-zip': ['jszip', '@zip.js/zip.js'],
+          'vendor-region': ['china-division'],
+          'vendor-tools': ['sql-formatter', 'marked', 'cron-parser', 'js-yaml'],
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': 'http://localhost:8080',
