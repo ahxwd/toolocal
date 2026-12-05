@@ -166,7 +166,45 @@ func (h *AdminHandler) UploadDownloadFile(w http.ResponseWriter, r *http.Request
 		return
 	}
 
-	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": baseName, "category": category})
+	relPath := baseName
+	if category != "" && category != "默认" {
+		relPath = filepath.ToSlash(filepath.Join(category, baseName))
+	}
+	description := strings.TrimSpace(r.FormValue("description"))
+	if description != "" {
+		meta := h.loadDownloadsMeta()
+		meta.Files[relPath] = description
+		_ = h.saveDownloadsMeta(meta)
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": baseName, "category": category, "relPath": relPath, "description": description})
+}
+
+func (h *AdminHandler) loadDownloadsMeta() DownloadsMeta {
+	meta := DownloadsMeta{
+		Categories: map[string]string{},
+		Files:      map[string]string{},
+	}
+	b, err := os.ReadFile(filepath.Join(h.downloadsDir, "meta.json"))
+	if err != nil {
+		return meta
+	}
+	_ = json.Unmarshal(b, &meta)
+	if meta.Categories == nil {
+		meta.Categories = map[string]string{}
+	}
+	if meta.Files == nil {
+		meta.Files = map[string]string{}
+	}
+	return meta
+}
+
+func (h *AdminHandler) saveDownloadsMeta(meta DownloadsMeta) error {
+	b, err := json.MarshalIndent(meta, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(h.downloadsDir, "meta.json"), b, 0644)
 }
 
 func (h *AdminHandler) UpdateDownloadMeta(w http.ResponseWriter, r *http.Request) {
@@ -216,5 +254,11 @@ func (h *AdminHandler) DeleteDownloadFile(w http.ResponseWriter, r *http.Request
 		return
 	}
 	_ = os.Remove(fullPath + ".desc.txt")
+	meta := h.loadDownloadsMeta()
+	normRel := filepath.ToSlash(cleanRel)
+	if _, ok := meta.Files[normRel]; ok {
+		delete(meta.Files, normRel)
+		_ = h.saveDownloadsMeta(meta)
+	}
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": relPath})
 }

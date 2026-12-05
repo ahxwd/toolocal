@@ -66,8 +66,12 @@ export function AdminTool() {
 
   // Downloads
   const [dlFiles, setDlFiles] = useState<DownloadFile[]>([])
+  const [dlCategories, setDlCategories] = useState<Record<string, string>>({})
   const [dlCat, setDlCat] = useState('运维工具')
+  const [dlDesc, setDlDesc] = useState('')
   const [dlFile, setDlFile] = useState<File | null>(null)
+  const [expandedDl, setExpandedDl] = useState<Record<string, boolean>>({})
+  const [editingDl, setEditingDl] = useState<{ relPath: string; desc: string } | null>(null)
 
   const checkAccess = async () => {
     try {
@@ -97,7 +101,15 @@ export function AdminTool() {
 
   const loadDownloads = async () => {
     const res = await fetch('api/downloads')
-    if (res.ok) setDlFiles((await res.json()).items || [])
+    if (res.ok) {
+      const data = await res.json()
+      setDlFiles(data.items || [])
+      const cats: Record<string, string> = {}
+      for (const c of data.categories || []) {
+        if (c.name && c.description) cats[c.name] = c.description
+      }
+      setDlCategories(cats)
+    }
   }
 
   useEffect(() => {
@@ -162,14 +174,46 @@ export function AdminTool() {
     const form = new FormData()
     form.append('file', dlFile)
     form.append('category', dlCat.trim() || '默认')
+    if (dlDesc.trim()) {
+      form.append('description', dlDesc.trim())
+    }
     const res = await fetch('api/admin/downloads/upload', { method: 'POST', body: form })
     if (res.ok) {
       setMsg(`已上传 ${dlFile.name}`)
       setDlFile(null)
+      setDlDesc('')
       loadDownloads()
     } else {
       const d = await res.json().catch(() => ({}))
       setErr(d.error || '上传失败')
+    }
+  }
+
+  const saveSoftwareDesc = async (relPath: string, desc: string) => {
+    setErr(''); setMsg('')
+    const filesMap: Record<string, string> = {}
+    for (const item of dlFiles) {
+      if (item.description) filesMap[item.relPath] = item.description
+    }
+    const trimmed = desc.trim()
+    if (trimmed) {
+      filesMap[relPath] = trimmed
+    } else {
+      delete filesMap[relPath]
+    }
+    const res = await fetch('api/admin/downloads/meta', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ categories: dlCategories, files: filesMap }),
+    })
+    if (res.ok) {
+      setMsg(`已更新 ${relPath} 的说明`)
+      setEditingDl(null)
+      setExpandedDl((prev) => ({ ...prev, [relPath]: Boolean(trimmed) }))
+      loadDownloads()
+    } else {
+      const d = await res.json().catch(() => ({}))
+      setErr(d.error || '更新说明失败')
     }
   }
 
@@ -418,6 +462,7 @@ export function AdminTool() {
           <div className="space-y-4">
             <div className="theme-surface flex flex-wrap items-center gap-2.5 rounded-xl border border-neutral-200/60 bg-neutral-50/50 p-4 dark:border-neutral-800/50 dark:bg-neutral-900/40">
               <input value={dlCat} onChange={(e) => setDlCat(e.target.value)} placeholder="分类目录名（如 运维工具）" className={`${inputCls} w-44`} />
+              <input value={dlDesc} onChange={(e) => setDlDesc(e.target.value)} placeholder="文件说明（可选，如版本/用途）" className={`${inputCls} min-w-[220px] flex-1`} />
               <input type="file" onChange={(e) => setDlFile(e.target.files?.[0] || null)} className="text-xs text-neutral-600 dark:text-neutral-300" />
               <button type="button" onClick={uploadSoftware} className={btnPrimary}>
                 <Upload className="h-3.5 w-3.5" />
@@ -426,22 +471,74 @@ export function AdminTool() {
             </div>
 
             <div className="divide-y divide-neutral-200/50 rounded-xl border border-neutral-200/60 dark:divide-neutral-800/50 dark:border-neutral-800/50">
-              {dlFiles.map((f) => (
-                <div key={f.relPath} className="flex items-center justify-between gap-3 p-3 text-xs">
-                  <div className="min-w-0">
-                    <div className="font-mono font-semibold text-sm truncate">{f.relPath}</div>
-                    <div className="text-neutral-400">{f.category} · {formatSize(f.size)} · {f.modTime}</div>
+              {dlFiles.map((f) => {
+                const isExpanded = !!expandedDl[f.relPath]
+                const isEditing = editingDl?.relPath === f.relPath
+                return (
+                  <div key={f.relPath} className="p-3 text-xs space-y-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="font-mono font-semibold text-sm truncate">{f.relPath}</div>
+                        <div className="text-neutral-400">
+                          {f.category} · {formatSize(f.size)} · {f.modTime}
+                          {f.description ? ' · 含说明' : ''}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {f.description && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedDl((prev) => ({ ...prev, [f.relPath]: !prev[f.relPath] }))}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700/50 dark:bg-neutral-800 dark:text-neutral-300"
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            {isExpanded ? '收起说明' : '展开说明'}
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setEditingDl(isEditing ? null : { relPath: f.relPath, desc: f.description || '' })}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700/50 dark:bg-neutral-800 dark:text-neutral-200"
+                        >
+                          {isEditing ? '取消编辑' : f.description ? '编辑说明' : '添加说明'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => deleteSoftware(f.relPath)}
+                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-rose-50 px-2.5 text-xs text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          删除
+                        </button>
+                      </div>
+                    </div>
+
+                    {isExpanded && f.description && !isEditing && (
+                      <div className="rounded-lg bg-neutral-100/70 px-3 py-2 text-xs text-neutral-700 whitespace-pre-wrap dark:bg-neutral-800/60 dark:text-neutral-300">
+                        {f.description}
+                      </div>
+                    )}
+
+                    {isEditing && (
+                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
+                        <input
+                          value={editingDl.desc}
+                          onChange={(e) => setEditingDl({ relPath: f.relPath, desc: e.target.value })}
+                          placeholder="输入文件说明（留空保存即清除说明）"
+                          className={`${inputCls} flex-1`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => saveSoftwareDesc(f.relPath, editingDl.desc)}
+                          className={btnPrimary}
+                        >
+                          保存说明
+                        </button>
+                      </div>
+                    )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteSoftware(f.relPath)}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-rose-50 px-2.5 text-xs text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    删除
-                  </button>
-                </div>
-              ))}
+                )
+              })}
               {dlFiles.length === 0 && <div className="py-8 text-center text-xs text-neutral-400">软件目录下暂无文件</div>}
             </div>
           </div>

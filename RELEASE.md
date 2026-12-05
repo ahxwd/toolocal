@@ -3,6 +3,7 @@
 ## v0.1.7 (2026-12-05)
 
 ### ✨ Features
+- **软件管理文件说明与元数据同步**：[AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 软件目录管理支持上传时填写文件说明、列表展开/收起查看及在线编辑说明；[admin.go](file:///data/code/toolocal/internal/handler/admin.go) 上传与删除接口同步维护 `meta.json` 中的文件说明。
 - **全量工具底部使用说明补全**：参考 InBrowser.App 风格，为全站所有前端工具底部统一补充了简明的使用说明（包含“适合做什么”与“怎么用”），覆盖文本处理、编解码、网络探测、格式转换、文件打包与重命名等 20 余个工具页面。
 
 ## v0.1.6 (2026-12-05)
