@@ -1,5 +1,12 @@
 # Release Notes
 
+## v0.1.6 (2026-12-05)
+
+### ✨ Features
+- **Markdown 转 HTML 转换器**：新增 [MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx)，基于 `marked` 实现纯前端 Markdown 解析，支持 GFM 语法（表格/任务列表）、单换行转 `<br>`、HTML 源码与实时预览切换、导入 `.md` 文件及导出完整 HTML 文档。
+- **文件批量重命名**：新增 [BatchRenameTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchRenameTool.tsx)，支持拖拽/批量添加文件，提供查找替换（含正则与忽略大小写）、前缀/后缀、自动编号（起始/步长/补零位数）、大小写转换、扩展名处理、重名冲突检测，以及一键打包下载 ZIP。
+- **ZIP 打包工具**：新增 [ZipCreatorTool.tsx](file:///data/code/toolocal/frontend/src/tools/ZipCreatorTool.tsx)，基于 `jszip` 实现纯浏览器本地压缩，支持添加文件与文件夹（保留目录结构）、自定义压缩包内路径、压缩级别选择（0/1/6/9）与实时打包进度条。
+
 ## v0.1.5 (2026-12-05)
 
 ### ✨ Features

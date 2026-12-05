@@ -33,6 +33,9 @@ import {
   Hash,
   Network,
   Type,
+  FileCode2,
+  FileEdit,
+  Archive,
   Activity,
   ArrowLeftRight,
   HardDrive,
@@ -68,6 +71,9 @@ import { FullHalfWidthTool } from './tools/FullHalfWidthTool'
 import { ByteUnitTool } from './tools/ByteUnitTool'
 import { RegionCodeTool } from './tools/RegionCodeTool'
 import { AdminTool } from './tools/AdminTool'
+import { MarkdownHtmlTool } from './tools/MarkdownHtmlTool'
+import { BatchRenameTool } from './tools/BatchRenameTool'
+import { ZipCreatorTool } from './tools/ZipCreatorTool'
 
 interface ToolItem {
   id: string
@@ -96,6 +102,7 @@ const TOOLS: ToolItem[] = [
 
   { id: 'img-b64', name: '图片 Base64 互转', category: 'media', icon: Image, component: ImageBase64Tool },
   { id: 'excel-csv', name: 'Excel 转 CSV', category: 'media', icon: FileSpreadsheet, component: ExcelCsvTool },
+  { id: 'markdown-html', name: 'Markdown 转 HTML', category: 'media', icon: FileCode2, component: MarkdownHtmlTool },
 
   { id: 'qrcode', name: '二维码生成', category: 'efficiency', icon: QrCode, component: QrCodeTool },
   { id: 'password', name: '密码生成', category: 'efficiency', icon: KeyRound, component: PasswordTool },
@@ -108,6 +115,8 @@ const TOOLS: ToolItem[] = [
   { id: 'full-half', name: '全半角转换', category: 'efficiency', icon: ArrowLeftRight, component: FullHalfWidthTool },
   { id: 'region-code', name: '行政编码/区号', category: 'efficiency', icon: MapPin, component: RegionCodeTool },
   { id: 'fileshare', name: '直链分享', category: 'efficiency', icon: UploadCloud, component: FileShareTool },
+  { id: 'batch-rename', name: '文件批量重命名', category: 'efficiency', icon: FileEdit, component: BatchRenameTool },
+  { id: 'zip-creator', name: 'ZIP 打包工具', category: 'efficiency', icon: Archive, component: ZipCreatorTool },
 
   { id: 'cmd-lookup', name: '常用命令', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
   { id: 'downloads', name: '常用工具', category: 'soft', icon: FolderDown, component: DownloadsTool },
