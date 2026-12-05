@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { Copy, Check, Upload, Trash2 } from 'lucide-react'
 import { ToolCard, btnPrimary } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 // Pure JS MD5 implementation for Uint8Array (browser-native, no dependencies)
 function md5Bytes(bytes: Uint8Array): string {
@@ -147,6 +148,7 @@ interface HashResults {
 }
 
 export function HashTool() {
+  const { t } = useI18n()
   const [input, setInput] = useState('Hello, Toolocal!')
   const [upper, setUpper] = useState(false)
   const [expectedHash, setExpectedHash] = useState('')
@@ -163,10 +165,10 @@ export function HashTool() {
       const bytes = fileBytes ?? new TextEncoder().encode(input)
       const md5 = md5Bytes(bytes)
       const hasSubtle = typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined'
-      let sha1 = '(需 HTTPS 环境)'
+      let sha1 = t('(需 HTTPS 环境)', '(Requires HTTPS)', '(Erfordert HTTPS)')
       let sha256 = ''
-      let sha384 = '(需 HTTPS 环境)'
-      let sha512 = '(需 HTTPS 环境)'
+      let sha384 = t('(需 HTTPS 环境)', '(Requires HTTPS)', '(Erfordert HTTPS)')
+      let sha512 = t('(需 HTTPS 环境)', '(Requires HTTPS)', '(Erfordert HTTPS)')
       if (hasSubtle) {
         try {
           const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
@@ -202,7 +204,11 @@ export function HashTool() {
       setFileBytes(null)
       setFileName(null)
       setProgress(null)
-      setFileError(`文件 "${file.name}" 大小为 ${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB，超过 4 GB 上限`)
+      setFileError(t(
+        `文件 "${file.name}" 大小为 ${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB，超过 4 GB 上限`,
+        `File "${file.name}" is ${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB, exceeding the 4 GB limit`,
+        `Die Datei "${file.name}" ist ${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB groß und überschreitet das 4-GB-Limit`
+      ))
       return
     }
     const sizeLabel = file.size >= 1024 * 1024
@@ -241,23 +247,23 @@ export function HashTool() {
 
   return (
     <ToolCard
-      title="Hash 哈希计算"
-      description="纯浏览器本地计算 MD5、SHA-1、SHA-256、SHA-384、SHA-512（支持文本与文件）"
+      title={t('Hash 哈希计算', 'Hash Calculator', 'Hash-Rechner')}
+      description={t('纯浏览器本地计算 MD5、SHA-1、SHA-256、SHA-384、SHA-512（支持文本与文件）', 'Compute MD5, SHA-1, SHA-256, SHA-384, and SHA-512 locally in your browser (text & files)', 'MD5, SHA-1, SHA-256, SHA-384 und SHA-512 lokal im Browser berechnen (Text & Dateien)')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：校验下载文件的完整性（防篡改），或生成文本/密码的常见摘要值用于接口签名调试。</p>
-          <p>• <strong>怎么用</strong>：在输入框填写文本，或直接拖入本地文件，工具将在浏览器本地同步计算出 MD5 及多种 SHA 系列哈希值（支持大小写切换）。</p>
+          <p>• <strong>{t('适合做什么', 'Best for', 'Geeignet für')}</strong>：{t('校验下载文件的完整性（防篡改），或生成文本/密码的常见摘要值用于接口签名调试。', 'Verify the integrity of downloaded files or generate common digests of text/passwords for API signature debugging.', 'Überprüfen Sie die Integrität heruntergeladener Dateien oder generieren Sie gängige Digests für das API-Signatur-Debugging.')}</p>
+          <p>• <strong>{t('怎么用', 'How to use', 'Anwendung')}</strong>：{t('在输入框填写文本，或直接拖入本地文件，工具将在浏览器本地同步计算出 MD5 及多种 SHA 系列哈希值（支持大小写切换）。', 'Enter text in the input box or select a local file; the tool computes MD5 and SHA hashes locally in your browser (supports uppercase/lowercase toggle).', 'Geben Sie Text ein oder wählen Sie eine lokale Datei aus; das Tool berechnet MD5- und SHA-Hashes lokal im Browser.')}</p>
         </div>
       }
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer">
             <input type="checkbox" checked={upper} onChange={(e) => setUpper(e.target.checked)} className="rounded" />
-            大写输出
+            {t('大写输出', 'Uppercase', 'Großbuchstaben')}
           </label>
           <label className="theme-input flex items-center gap-1 px-3 py-1.5 text-xs bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-lg cursor-pointer transition-colors">
             <Upload className="w-3.5 h-3.5" />
-            选择文件
+            {t('选择文件', 'Select File', 'Datei wählen')}
             <input
               type="file"
               className="hidden"
@@ -270,7 +276,7 @@ export function HashTool() {
               className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-rose-600 bg-rose-50 dark:bg-rose-900/20 rounded-lg"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              清除文件
+              {t('清除文件', 'Clear File', 'Datei entfernen')}
             </button>
           )}
         </div>
@@ -285,7 +291,7 @@ export function HashTool() {
         {fileName ? (
           <div className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/30 text-sm text-indigo-700 dark:text-indigo-300 space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span>{progress !== null ? '正在读取文件：' : '已加载文件：'}<span className="font-mono font-medium">{fileName}</span></span>
+              <span>{progress !== null ? t('正在读取文件：', 'Reading file: ', 'Lese Datei: ') : t('已加载文件：', 'Loaded file: ', 'Geladene Datei: ')}<span className="font-mono font-medium">{fileName}</span></span>
               {progress !== null && <span className="font-mono text-xs">{progress}%</span>}
             </div>
             {progress !== null && (
@@ -301,7 +307,7 @@ export function HashTool() {
           <textarea
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="输入要计算哈希的文本..."
+            placeholder={t('输入要计算哈希的文本...', 'Enter text to hash...', 'Text zum Hashen eingeben...')}
             className="theme-input w-full h-32 p-3 text-sm font-mono bg-neutral-50/70 dark:bg-neutral-950/50 border border-neutral-200/60 dark:border-neutral-800/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900/10 resize-y"
           />
         )}
@@ -310,7 +316,7 @@ export function HashTool() {
           <input
             value={expectedHash}
             onChange={(e) => setExpectedHash(e.target.value)}
-            placeholder="可选：粘贴期望的哈希值进行比对校验..."
+            placeholder={t('可选：粘贴期望的哈希值进行比对校验...', 'Optional: paste expected hash to verify...', 'Optional: erwarteten Hash zum Vergleichen einfügen...')}
             className="theme-input flex-1 min-w-[220px] h-9 px-3 text-xs font-mono rounded-lg border border-neutral-200/60 bg-neutral-50/70 dark:border-neutral-800/50 dark:bg-neutral-950/50"
           />
           {expectedHash.trim() && (
@@ -319,7 +325,7 @@ export function HashTool() {
                 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
                 : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
             }`}>
-              {rows.some((r) => results[r.key].toLowerCase() === expectedHash.trim().toLowerCase()) ? '✓ 校验一致' : '✗ 不匹配'}
+              {rows.some((r) => results[r.key].toLowerCase() === expectedHash.trim().toLowerCase()) ? t('✓ 校验一致', '✓ Match', '✓ Stimmt überein') : t('✗ 不匹配', '✗ Mismatch', '✗ Stimmt nicht überein')}
             </span>
           )}
         </div>
@@ -342,7 +348,7 @@ export function HashTool() {
                   className="self-end sm:self-center flex items-center gap-1 px-2.5 py-1 text-xs text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors shrink-0"
                 >
                   {copiedKey === key ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                  {copiedKey === key ? '已复制' : '复制'}
+                  {copiedKey === key ? t('已复制', 'Copied', 'Kopiert') : t('复制', 'Copy', 'Kopieren')}
                 </button>
               </div>
             )

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import JSZip from 'jszip'
 import { AlertTriangle, Archive, Download, FileEdit, FolderPlus, Trash2, X } from 'lucide-react'
+import { useI18n } from '../i18n'
 
 interface FileEntry {
   id: string
@@ -28,6 +29,7 @@ function formatSize(bytes: number): string {
 }
 
 export function BatchRenameTool() {
+  const { t } = useI18n()
   const [files, setFiles] = useState<FileEntry[]>([])
   const [findText, setFindText] = useState('')
   const [replaceText, setReplaceText] = useState('')
@@ -168,8 +170,8 @@ export function BatchRenameTool() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <FileEdit className="w-5 h-5 text-blue-600" />
-          <h2 className="text-lg font-semibold text-slate-800">文件批量重命名</h2>
-          <span className="text-xs text-slate-500">（纯本地处理，不上传服务器）</span>
+          <h2 className="text-lg font-semibold text-slate-800">{t('文件批量重命名', 'Batch File Rename', 'Stapel-Umbenennung')}</h2>
+          <span className="text-xs text-slate-500">{t('（纯本地处理，不上传服务器）', '(Local processing only, never uploaded)', '(Nur lokale Verarbeitung, kein Upload)')}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -189,7 +191,7 @@ export function BatchRenameTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <FolderPlus className="w-3.5 h-3.5" />
-            添加文件
+            {t('添加文件', 'Add Files', 'Dateien hinzufügen')}
           </button>
           {files.length > 0 && (
             <>
@@ -199,7 +201,7 @@ export function BatchRenameTool() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                清空列表
+                {t('清空列表', 'Clear List', 'Liste leeren')}
               </button>
               <button
                 type="button"
@@ -208,7 +210,7 @@ export function BatchRenameTool() {
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-60"
               >
                 <Archive className="w-3.5 h-3.5" />
-                {packing ? '打包中...' : `打包下载 ZIP (${files.length})`}
+                {packing ? t('打包中...', 'Packing...', 'Packen...') : t(`打包下载 ZIP (${files.length})`, `Download ZIP (${files.length})`, `ZIP herunterladen (${files.length})`)}
               </button>
             </>
           )}
@@ -219,67 +221,67 @@ export function BatchRenameTool() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
         {/* Find & Replace */}
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">1. 查找与替换</div>
+          <div className="text-xs font-semibold text-slate-700">{t('1. 查找与替换', '1. Find & Replace', '1. Suchen & Ersetzen')}</div>
           <input
             type="text"
             value={findText}
             onChange={(e) => setFindText(e.target.value)}
-            placeholder="查找内容..."
+            placeholder={t('查找内容...', 'Find...', 'Suchen...')}
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
           />
           <input
             type="text"
             value={replaceText}
             onChange={(e) => setReplaceText(e.target.value)}
-            placeholder="替换为..."
+            placeholder={t('替换为...', 'Replace with...', 'Ersetzen durch...')}
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
           />
           <div className="flex items-center gap-3 text-xs text-slate-600">
             <label className="inline-flex items-center gap-1 cursor-pointer">
               <input type="checkbox" checked={useRegex} onChange={(e) => setUseRegex(e.target.checked)} />
-              正则
+              {t('正则', 'Regex', 'Regex')}
             </label>
             <label className="inline-flex items-center gap-1 cursor-pointer">
               <input type="checkbox" checked={ignoreCase} onChange={(e) => setIgnoreCase(e.target.checked)} />
-              忽略大小写
+              {t('忽略大小写', 'Ignore Case', 'Groß-/Kleinschreibung ignorieren')}
             </label>
           </div>
         </div>
 
         {/* Prefix & Suffix */}
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">2. 前缀 / 后缀</div>
+          <div className="text-xs font-semibold text-slate-700">{t('2. 前缀 / 后缀', '2. Prefix / Suffix', '2. Präfix / Suffix')}</div>
           <input
             type="text"
             value={prefix}
             onChange={(e) => setPrefix(e.target.value)}
-            placeholder="添加前缀..."
+            placeholder={t('添加前缀...', 'Add prefix...', 'Präfix hinzufügen...')}
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
           />
           <input
             type="text"
             value={suffix}
             onChange={(e) => setSuffix(e.target.value)}
-            placeholder="添加后缀..."
+            placeholder={t('添加后缀...', 'Add suffix...', 'Suffix hinzufügen...')}
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
           />
         </div>
 
         {/* Numbering */}
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">3. 自动编号</div>
+          <div className="text-xs font-semibold text-slate-700">{t('3. 自动编号', '3. Auto Numbering', '3. Automatische Nummerierung')}</div>
           <select
             value={numberPos}
             onChange={(e) => setNumberPos(e.target.value as NumberPos)}
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
           >
-            <option value="none">不添加编号</option>
-            <option value="prefix">编号作为前缀 (001_name)</option>
-            <option value="suffix">编号作为后缀 (name_001)</option>
+            <option value="none">{t('不添加编号', 'No numbering', 'Keine Nummerierung')}</option>
+            <option value="prefix">{t('编号作为前缀 (001_name)', 'Number as prefix (001_name)', 'Nummer als Präfix (001_name)')}</option>
+            <option value="suffix">{t('编号作为后缀 (name_001)', 'Number as suffix (name_001)', 'Nummer als Suffix (name_001)')}</option>
           </select>
           <div className="grid grid-cols-3 gap-1.5">
             <div>
-              <label className="block text-[11px] text-slate-500 mb-0.5">起始</label>
+              <label className="block text-[11px] text-slate-500 mb-0.5">{t('起始', 'Start', 'Start')}</label>
               <input
                 type="number"
                 value={startNum}
@@ -288,7 +290,7 @@ export function BatchRenameTool() {
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-0.5">步长</label>
+              <label className="block text-[11px] text-slate-500 mb-0.5">{t('步长', 'Step', 'Schritt')}</label>
               <input
                 type="number"
                 min={1}
@@ -298,7 +300,7 @@ export function BatchRenameTool() {
               />
             </div>
             <div>
-              <label className="block text-[11px] text-slate-500 mb-0.5">位数</label>
+              <label className="block text-[11px] text-slate-500 mb-0.5">{t('位数', 'Digits', 'Stellen')}</label>
               <input
                 type="number"
                 min={1}
@@ -313,33 +315,33 @@ export function BatchRenameTool() {
 
         {/* Case & Extension */}
         <div className="space-y-2">
-          <div className="text-xs font-semibold text-slate-700">4. 大小写与扩展名</div>
+          <div className="text-xs font-semibold text-slate-700">{t('4. 大小写与扩展名', '4. Case & Extension', '4. Groß-/Kleinschreibung & Endung')}</div>
           <select
             value={caseMode}
             onChange={(e) => setCaseMode(e.target.value as CaseMode)}
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
           >
-            <option value="none">文件名大小写：保持不变</option>
-            <option value="lower">全部小写 (lowercase)</option>
-            <option value="upper">全部大写 (UPPERCASE)</option>
-            <option value="title">首字母大写 (Title Case)</option>
+            <option value="none">{t('文件名大小写：保持不变', 'Filename case: keep', 'Dateiname: unverändert')}</option>
+            <option value="lower">{t('全部小写 (lowercase)', 'All lowercase', 'Alles klein (lowercase)')}</option>
+            <option value="upper">{t('全部大写 (UPPERCASE)', 'All UPPERCASE', 'Alles groß (UPPERCASE)')}</option>
+            <option value="title">{t('首字母大写 (Title Case)', 'Title Case', 'Wortanfänge groß (Title Case)')}</option>
           </select>
           <select
             value={extMode}
             onChange={(e) => setExtMode(e.target.value as ExtMode)}
             className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
           >
-            <option value="keep">扩展名：保持不变</option>
-            <option value="lower">扩展名转小写</option>
-            <option value="upper">扩展名转大写</option>
-            <option value="custom">自定义扩展名</option>
+            <option value="keep">{t('扩展名：保持不变', 'Extension: keep', 'Endung: unverändert')}</option>
+            <option value="lower">{t('扩展名转小写', 'Extension lowercase', 'Endung klein')}</option>
+            <option value="upper">{t('扩展名转大写', 'Extension UPPERCASE', 'Endung groß')}</option>
+            <option value="custom">{t('自定义扩展名', 'Custom extension', 'Benutzerdefinierte Endung')}</option>
           </select>
           {extMode === 'custom' && (
             <input
               type="text"
               value={customExt}
               onChange={(e) => setCustomExt(e.target.value)}
-              placeholder="例如：webp"
+              placeholder={t('例如：webp', 'e.g. webp', 'z. B. webp')}
               className="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
             />
           )}
@@ -349,7 +351,7 @@ export function BatchRenameTool() {
       {conflictCount > 0 && (
         <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
           <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
-          <span>检测到 {conflictCount} 个重命名冲突（目标文件名重复），建议启用「自动编号」避免打包覆盖。</span>
+          <span>{t(`检测到 ${conflictCount} 个重命名冲突（目标文件名重复），建议启用「自动编号」避免打包覆盖。`, `${conflictCount} filename conflict(s) detected. Enable Auto Numbering to avoid overwriting.`, `${conflictCount} Namenskonflikt(e) erkannt. Aktivieren Sie die automatische Nummerierung, um Überschreiben zu vermeiden.`)}</span>
         </div>
       )}
 
@@ -375,8 +377,8 @@ export function BatchRenameTool() {
             className="py-16 text-center cursor-pointer space-y-2"
           >
             <FolderPlus className="w-10 h-10 mx-auto text-slate-400" />
-            <p className="text-sm font-medium text-slate-700">拖拽多个文件到此处，或点击选择文件</p>
-            <p className="text-xs text-slate-400">支持任意类型文件，重命名后可一键打包为 ZIP 下载</p>
+            <p className="text-sm font-medium text-slate-700">{t('拖拽多个文件到此处，或点击选择文件', 'Drag & drop files here, or click to select', 'Dateien hierher ziehen oder klicken zum Auswählen')}</p>
+            <p className="text-xs text-slate-400">{t('支持任意类型文件，重命名后可一键打包为 ZIP 下载', 'Supports any file type, download all renamed files as ZIP', 'Unterstützt jeden Dateityp, als ZIP herunterladen')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -384,10 +386,10 @@ export function BatchRenameTool() {
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
                   <th className="px-3.5 py-2.5 font-medium">#</th>
-                  <th className="px-3.5 py-2.5 font-medium">原文件名</th>
-                  <th className="px-3.5 py-2.5 font-medium">新文件名（预览）</th>
-                  <th className="px-3.5 py-2.5 font-medium">大小</th>
-                  <th className="px-3.5 py-2.5 font-medium text-right">操作</th>
+                  <th className="px-3.5 py-2.5 font-medium">{t('原文件名', 'Original Name', 'Originalname')}</th>
+                  <th className="px-3.5 py-2.5 font-medium">{t('新文件名（预览）', 'New Name (Preview)', 'Neuer Name (Vorschau)')}</th>
+                  <th className="px-3.5 py-2.5 font-medium">{t('大小', 'Size', 'Größe')}</th>
+                  <th className="px-3.5 py-2.5 font-medium text-right">{t('操作', 'Actions', 'Aktionen')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -404,7 +406,7 @@ export function BatchRenameTool() {
                     <td className="px-3.5 py-2 text-right whitespace-nowrap space-x-1">
                       <button
                         type="button"
-                        title="单独下载"
+                        title={t('单独下载', 'Download', 'Herunterladen')}
                         onClick={() => handleDownloadSingle(item.file, item.newName)}
                         className="p-1 text-slate-500 hover:text-blue-600 rounded"
                       >
@@ -412,7 +414,7 @@ export function BatchRenameTool() {
                       </button>
                       <button
                         type="button"
-                        title="移除"
+                        title={t('移除', 'Remove', 'Entfernen')}
                         onClick={() => removeFile(item.id)}
                         className="p-1 text-slate-400 hover:text-red-600 rounded"
                       >
@@ -429,11 +431,11 @@ export function BatchRenameTool() {
 
       <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
         <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-          使用说明与样例
+          {t('使用说明与样例', 'Usage & Examples', 'Anleitung & Beispiele')}
         </div>
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：对大量本地图片、文档或素材文件进行批量重命名（支持查找替换、正则、加前后缀、自动编号及大小写转换）。</p>
-          <p>• <strong>怎么用</strong>：添加本地文件后配置重命名规则，下方列表会实时预览新文件名，确认无误后点击打包下载或导出重命名脚本。</p>
+          <p>• <strong>{t('适合做什么', 'Use Cases', 'Anwendungsfälle')}</strong>{t('：对大量本地图片、文档或素材文件进行批量重命名（支持查找替换、正则、加前后缀、自动编号及大小写转换）。', ': batch rename local images, documents, or assets (find & replace, regex, prefix/suffix, auto numbering, and case conversion).', ': lokale Bilder, Dokumente oder Assets im Stapel umbenennen (Suchen & Ersetzen, Regex, Präfix/Suffix, Nummerierung, Groß-/Kleinschreibung).')}</p>
+          <p>• <strong>{t('怎么用', 'How to Use', 'Verwendung')}</strong>{t('：添加本地文件后配置重命名规则，下方列表会实时预览新文件名，确认无误后点击打包下载或导出重命名脚本。', ': add local files, configure rename rules, preview new filenames in real time, then download as ZIP or individually.', ': lokale Dateien hinzufügen, Regeln konfigurieren, Vorschau prüfen und als ZIP oder einzeln herunterladen.')}</p>
         </div>
       </div>
     </div>

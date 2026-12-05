@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ShieldCheck, FileUp, FileText, Unlock } from 'lucide-react'
 import { QRCodeCanvas } from 'qrcode.react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls, textareaCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 interface UploadResult {
   code: string
@@ -232,6 +233,7 @@ function genRandomCode(len = 8) {
 }
 
 export function FileShareTool() {
+  const { lang, t } = useI18n()
   const [tab, setTab] = useState<'file' | 'text' | 'decrypt'>('file')
   const [file, setFile] = useState<File | null>(null)
   const [textContent, setTextContent] = useState('')
@@ -265,16 +267,16 @@ export function FileShareTool() {
 
   const handleUpload = async () => {
     if (tab === 'file' && !file) {
-      setError('请先选择要上传的文件')
+      setError(t('请先选择要上传的文件', 'Please select a file to upload first', 'Bitte wählen Sie zuerst eine Datei zum Hochladen aus'))
       return
     }
     if (tab === 'text' && !textContent.trim()) {
-      setError('请输入要分享的文本内容')
+      setError(t('请输入要分享的文本内容', 'Please enter text content to share', 'Bitte geben Sie den zu teilenden Text ein'))
       return
     }
     const pwd = needExtractCode ? extractCode.trim() : ''
     if (needExtractCode && !pwd) {
-      setError('请输入自定义提取码/加密密码')
+      setError(t('请输入自定义提取码/加密密码', 'Please enter a custom extract code / encryption password', 'Bitte geben Sie einen benutzerdefinierten Code / ein Passwort ein'))
       return
     }
 
@@ -308,12 +310,12 @@ export function FileShareTool() {
       const res = await fetch('api/files', { method: 'POST', body: form })
       const data = await res.json()
       if (!res.ok) {
-        setError(data.error || '上传失败')
+        setError(data.error || t('上传失败', 'Upload failed', 'Hochladen fehlgeschlagen'))
       } else {
         setResult(data)
       }
     } catch (e: any) {
-      setError(`上传失败: ${e.message}`)
+      setError(`${t('上传失败', 'Upload failed', 'Hochladen fehlgeschlagen')}: ${e.message}`)
     } finally {
       setLoading(false)
     }
@@ -321,7 +323,7 @@ export function FileShareTool() {
 
   const handleDecrypt = async () => {
     if (!encFile || !decPwd.trim()) {
-      setDecError('请选择加密文件并输入提取码/密码')
+      setDecError(t('请选择加密文件并输入提取码/密码', 'Please select an encrypted file and enter the extract code / password', 'Bitte wählen Sie eine verschlüsselte Datei aus und geben Sie den Code / das Passwort ein'))
       return
     }
     setDecError('')
@@ -340,10 +342,10 @@ export function FileShareTool() {
         a.download = origName
         a.click()
         URL.revokeObjectURL(url)
-        setDecText(`已成功解密并触发下载：${origName}`)
+        setDecText(`${t('已成功解密并触发下载：', 'Decrypted successfully and download started: ', 'Erfolgreich entschlüsselt und Download gestartet: ')}${origName}`)
       }
     } catch {
-      setDecError('解密失败：密码错误或文件已损坏')
+      setDecError(t('解密失败：密码错误或文件已损坏', 'Decryption failed: wrong password or corrupted file', 'Entschlüsselung fehlgeschlagen: Falsches Passwort oder beschädigte Datei'))
     }
   }
 
@@ -351,36 +353,36 @@ export function FileShareTool() {
 
   return (
     <ToolCard
-      title="直链分享"
-      description="支持文件与文本内网直链分享，可自定义提取码并采用客户端端到端加密防抓包"
+      title={t('直链分享', 'Direct File & Text Share', 'Direkt-Teilen')}
+      description={t('支持文件与文本内网直链分享，可自定义提取码并采用客户端端到端加密防抓包', 'Share files and text over LAN with direct links, custom extract codes, and client-side E2E encryption', 'Dateien und Text im LAN per Direktlink teilen, mit benutzerdefiniertem Code und clientseitiger E2E-Verschlüsselung')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：在内网或团队成员之间安全、快速地临时传输文件、配置片段或敏感文本，无需第三方网盘。</p>
-          <p>• <strong>怎么用</strong>：选择上传文件或输入文本，按需设置提取码、有效期和最大下载次数，生成直链后发送给接收方即可下载。</p>
+          <p>• <strong>{t('适合做什么', 'Best for', 'Geeignet für')}</strong>：{t('在内网或团队成员之间安全、快速地临时传输文件、配置片段或敏感文本，无需第三方网盘。', 'Securely and quickly transfer temporary files, config snippets, or sensitive text within a LAN or team without third-party cloud drives.', 'Temporäre Dateien, Konfigurationsschnipsel oder sensible Texte sicher und schnell im LAN oder Team ohne Drittanbieter-Cloud übertragen.')}</p>
+          <p>• <strong>{t('怎么用', 'How to use', 'Anwendung')}</strong>：{t('选择上传文件或输入文本，按需设置提取码、有效期和最大下载次数，生成直链后发送给接收方即可下载。', 'Choose a file or enter text, optionally set an extract code, expiry, and max downloads, then generate and share the direct link.', 'Datei auswählen oder Text eingeben, optional Code, Ablaufzeit und maximale Downloads festlegen und den Direktlink teilen.')}</p>
         </div>
       }
     >
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap gap-1.5">
           {[
-            { id: 'file' as const, label: '文件分享', icon: FileUp },
-            { id: 'text' as const, label: '文本分享', icon: FileText },
-            { id: 'decrypt' as const, label: '解密还原', icon: Unlock },
-          ].map((t) => {
-            const Icon = t.icon
+            { id: 'file' as const, label: t('文件分享', 'File Share', 'Datei teilen'), icon: FileUp },
+            { id: 'text' as const, label: t('文本分享', 'Text Share', 'Text teilen'), icon: FileText },
+            { id: 'decrypt' as const, label: t('解密还原', 'Decrypt', 'Entschlüsseln'), icon: Unlock },
+          ].map((item) => {
+            const Icon = item.icon
             return (
               <button
-                key={t.id}
+                key={item.id}
                 type="button"
-                onClick={() => { setTab(t.id); setError(''); setDecError('') }}
+                onClick={() => { setTab(item.id); setError(''); setDecError('') }}
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg px-3.5 text-sm font-medium transition ${
-                  tab === t.id
+                  tab === item.id
                     ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
                     : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-neutral-800/70 dark:text-neutral-300 dark:hover:bg-neutral-800'
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" />
-                {t.label}
+                {item.label}
               </button>
             )
           })}
@@ -400,7 +402,7 @@ export function FileShareTool() {
                   }}
                 />
                 <div className="text-sm font-medium text-neutral-700 dark:text-neutral-200">
-                  {file ? `已选择: ${file.name} (${(file.size / 1024).toFixed(1)} KB)` : '点击选择要分享的文件（最大 512 MB）'}
+                  {file ? `${t('已选择:', 'Selected:', 'Ausgewählt:')} ${file.name} (${(file.size / 1024).toFixed(1)} KB)` : t('点击选择要分享的文件（最大 512 MB）', 'Click to select a file to share (max 512 MB)', 'Klicken, um eine Datei zum Teilen auszuwählen (max. 512 MB)')}
                 </div>
               </label>
             ) : (
@@ -408,14 +410,14 @@ export function FileShareTool() {
                 rows={6}
                 value={textContent}
                 onChange={(e) => { setTextContent(e.target.value); setResult(null) }}
-                placeholder="输入要加密分享的文本、配置、密钥或代码片段..."
+                placeholder={t('输入要加密分享的文本、配置、密钥或代码片段...', 'Enter text, config, key, or code snippet to share...', 'Text, Konfiguration, Schlüssel oder Code-Snippet zum Teilen eingeben...')}
                 className={textareaCls}
               />
             )}
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div className="flex flex-col gap-1.5 text-sm">
-                <span className="text-xs text-neutral-500">有效期</span>
+                <span className="text-xs text-neutral-500">{t('有效期', 'Expires In', 'Gültigkeit')}</span>
                 <select
                   value={ttlPreset}
                   onChange={(e) => {
@@ -430,12 +432,12 @@ export function FileShareTool() {
                   }}
                   className={inputCls}
                 >
-                  <option value="10">10 分钟</option>
-                  <option value="60">1 小时</option>
-                  <option value="1440">24 小时</option>
-                  <option value="10080">7 天</option>
-                  <option value="0">永久</option>
-                  <option value="custom">自定义周期...</option>
+                  <option value="10">{t('10 分钟', '10 minutes', '10 Minuten')}</option>
+                  <option value="60">{t('1 小时', '1 hour', '1 Stunde')}</option>
+                  <option value="1440">{t('24 小时', '24 hours', '24 Stunden')}</option>
+                  <option value="10080">{t('7 天', '7 days', '7 Tage')}</option>
+                  <option value="0">{t('永久', 'Never', 'Nie')}</option>
+                  <option value="custom">{t('自定义周期...', 'Custom...', 'Benutzerdefiniert...')}</option>
                 </select>
                 {ttlPreset === 'custom' && (
                   <div className="mt-1 flex items-center gap-2">
@@ -461,16 +463,16 @@ export function FileShareTool() {
                       }}
                       className={`${inputCls} w-20 shrink-0`}
                     >
-                      <option value="min">分钟</option>
-                      <option value="hour">小时</option>
-                      <option value="day">天</option>
+                      <option value="min">{t('分钟', 'min', 'Min.')}</option>
+                      <option value="hour">{t('小时', 'hour', 'Std.')}</option>
+                      <option value="day">{t('天', 'day', 'Tag')}</option>
                     </select>
                   </div>
                 )}
               </div>
 
               <label className="flex flex-col gap-1.5 text-sm">
-                <span className="text-xs text-neutral-500">最大下载次数（0 为不限）</span>
+                <span className="text-xs text-neutral-500">{t('最大下载次数（0 为不限）', 'Max Downloads (0 = unlimited)', 'Max. Downloads (0 = unbegrenzt)')}</span>
                 <input
                   type="number"
                   min={0}
@@ -489,7 +491,7 @@ export function FileShareTool() {
                   />
                   <span className="inline-flex items-center gap-1">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                    启用自定义提取码（客户端端到端加密）
+                    {t('启用自定义提取码（客户端端到端加密）', 'Enable custom extract code (client-side E2E encryption)', 'Benutzerdefinierten Code aktivieren (clientseitige E2E-Verschlüsselung)')}
                   </span>
                 </label>
                 {needExtractCode && (
@@ -497,7 +499,7 @@ export function FileShareTool() {
                     <input
                       value={extractCode}
                       onChange={(e) => setExtractCode(e.target.value)}
-                      placeholder="自定义任意长度密码"
+                      placeholder={t('自定义任意长度密码', 'Custom password of any length', 'Passwort beliebiger Länge')}
                       className={`${inputCls} font-mono`}
                     />
                     <button
@@ -505,7 +507,7 @@ export function FileShareTool() {
                       onClick={() => setExtractCode(genRandomCode(4))}
                       className={`${btnSecondary} shrink-0 px-2.5 text-xs`}
                     >
-                      随机4位
+                      {t('随机4位', 'Random 4', 'Zufällig 4')}
                     </button>
                   </div>
                 )}
@@ -520,27 +522,27 @@ export function FileShareTool() {
 
             <div>
               <button onClick={handleUpload} disabled={loading} className={btnPrimary}>
-                {loading ? '加密上传中...' : '生成分享直链'}
+                {loading ? t('加密上传中...', 'Encrypting & uploading...', 'Verschlüsseln & Hochladen...') : t('生成分享直链', 'Generate Share Link', 'Freigabelink erstellen')}
               </button>
             </div>
 
             {result && (
               <div className="theme-surface flex flex-col gap-3 rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-4 dark:border-emerald-900/40 dark:bg-emerald-950/20">
                 <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-                  分享直链已生成{needExtractCode ? '（已启用客户端端到端加密）' : ''}
+                  {t('分享直链已生成', 'Share link generated', 'Freigabelink erstellt')}{needExtractCode ? t('（已启用客户端端到端加密）', ' (client-side E2E encrypted)', ' (clientseitig E2E-verschlüsselt)') : ''}
                 </div>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-3">
                   <div className="flex-1 space-y-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <input readOnly value={fullUrl} className={`${inputCls} flex-1 font-mono text-xs`} />
-                      <CopyButton text={fullUrl} label="复制链接" />
+                      <CopyButton text={fullUrl} label={t('复制链接', 'Copy Link', 'Link kopieren')} />
                     </div>
                     <div className="flex flex-wrap gap-4 text-xs text-neutral-600 dark:text-neutral-300">
                       {result.extract_code && (
-                        <span>提取/解密密码: <strong className="font-mono">{result.extract_code}</strong></span>
+                        <span>{t('提取/解密密码:', 'Extract / Decrypt Code:', 'Code / Passwort:')} <strong className="font-mono">{result.extract_code}</strong></span>
                       )}
-                      <span>最大下载次数: {result.max_downloads || '不限'}</span>
-                      <span>过期时间: {result.expires_at ? new Date(result.expires_at).toLocaleString('zh-CN', { hour12: false }) : '永久'}</span>
+                      <span>{t('最大下载次数:', 'Max Downloads:', 'Max. Downloads:')} {result.max_downloads || t('不限', 'Unlimited', 'Unbegrenzt')}</span>
+                      <span>{t('过期时间:', 'Expires At:', 'Läuft ab am:')} {result.expires_at ? new Date(result.expires_at).toLocaleString(lang === 'zh' ? 'zh-CN' : lang === 'de' ? 'de-DE' : 'en-US', { hour12: false }) : t('永久', 'Never', 'Nie')}</span>
                     </div>
                   </div>
                   <div className="shrink-0 self-start rounded-lg bg-white p-2 shadow-xs">
@@ -559,7 +561,7 @@ export function FileShareTool() {
                 onChange={(e) => { setEncFile(e.target.files?.[0] || null); setDecError(''); setDecText('') }}
               />
               <div className="text-sm font-medium text-neutral-700 dark:text-neutral-200">
-                {encFile ? `已选择加密文件: ${encFile.name}` : '点击选择下载的 .pqenc 加密文件'}
+                {encFile ? `${t('已选择加密文件:', 'Selected encrypted file:', 'Verschlüsselte Datei ausgewählt:')} ${encFile.name}` : t('点击选择下载的 .pqenc 加密文件', 'Click to select downloaded .pqenc encrypted file', 'Klicken, um eine heruntergeladene .pqenc-Datei auszuwählen')}
               </div>
             </label>
             <div className="flex flex-wrap gap-2">
@@ -567,10 +569,10 @@ export function FileShareTool() {
                 type="password"
                 value={decPwd}
                 onChange={(e) => setDecPwd(e.target.value)}
-                placeholder="输入提取/解密密码"
+                placeholder={t('输入提取/解密密码', 'Enter extract / decrypt password', 'Code / Passwort eingeben')}
                 className={`${inputCls} max-w-xs font-mono`}
               />
-              <button onClick={handleDecrypt} className={btnPrimary}>本地解密还原</button>
+              <button onClick={handleDecrypt} className={btnPrimary}>{t('本地解密还原', 'Decrypt Locally', 'Lokal entschlüsseln')}</button>
             </div>
             {decError && (
               <div className="rounded-lg bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:bg-rose-950/50 dark:text-rose-300">

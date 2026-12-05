@@ -80,7 +80,7 @@ import BatchTimestampTool from './tools/BatchTimestampTool'
 import ImageCompressTool from './tools/ImageCompressTool'
 import MorseCodeTool from './tools/MorseCodeTool'
 import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
-import { useI18n } from './i18n'
+import { useI18n, type Language } from './i18n'
 
 interface ToolItem {
   id: string
@@ -163,7 +163,7 @@ const THEMES: { id: ThemeId; label: string; labelEn?: string; labelDe?: string; 
 ]
 
 export default function App() {
-  const { lang, toggleLang, t } = useI18n()
+  const { lang, setLang, t } = useI18n()
   const [activeId, setActiveId] = useState<string>(() => {
     const hash = window.location.hash.replace(/^#/, '')
     if (hash && (hash === 'home' || TOOLS.some((t) => t.id === hash))) {
@@ -504,15 +504,20 @@ const TOOL_KEYWORDS: Record<string, string> = {
               )}
             </div>
 
-            <button
-              type="button"
-              onClick={toggleLang}
-              title={t('切换语言 (中文 / English / Deutsch)', 'Switch Language (中文 / English / Deutsch)', 'Sprache wechseln (中文 / English / Deutsch)')}
-              className="theme-input hidden sm:inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
-            >
-              <Languages className="h-3.5 w-3.5 text-neutral-500" />
-              <span>{lang === 'zh' ? 'EN' : lang === 'en' ? 'DE' : '中'}</span>
-            </button>
+            <div className="relative hidden sm:flex shrink-0 items-center">
+              <Languages className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-neutral-500" />
+              <select
+                value={lang}
+                onChange={(e) => setLang(e.target.value as Language)}
+                title={t('切换语言 (中文 / English / Deutsch)', 'Switch Language (中文 / English / Deutsch)', 'Sprache wechseln (中文 / English / Deutsch)')}
+                className="theme-input h-9 appearance-none cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-7 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              >
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+                <option value="de">Deutsch</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-neutral-400" />
+            </div>
 
             <div className="relative hidden sm:flex shrink-0 items-center">
               <Palette className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-neutral-500" />
@@ -566,13 +571,16 @@ const TOOL_KEYWORDS: Record<string, string> = {
                   <Languages className="h-3.5 w-3.5" />
                   <span>{t('语言', 'Language', 'Sprache')}</span>
                 </span>
-                <button
-                  type="button"
-                  onClick={toggleLang}
-                  className="theme-input h-9 rounded-lg border border-neutral-200/60 bg-white px-3 text-xs font-medium text-neutral-700 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
+                <select
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value as Language)}
+                  title={t('语言', 'Language', 'Sprache')}
+                  className="theme-input h-9 cursor-pointer rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs font-medium text-neutral-700 outline-none dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
                 >
-                  {lang === 'zh' ? 'English' : lang === 'en' ? 'Deutsch' : '中文'}
-                </button>
+                  <option value="zh">中文</option>
+                  <option value="en">English</option>
+                  <option value="de">Deutsch</option>
+                </select>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-neutral-200/50 pt-3 px-3 dark:border-neutral-800/40">
                 <span className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">

@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { Copy, Check, Download } from 'lucide-react'
 import { ToolCard, btnPrimary } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 function ipToInt(ip: string): number | null {
   const parts = ip.trim().split('.')
@@ -39,6 +40,7 @@ function isPrivateIp(n: number): boolean {
 }
 
 export function IpTool() {
+  const { t } = useI18n()
   const [tab, setTab] = useState<'calc' | 'gen'>('calc')
 
   // Calculator state
@@ -58,7 +60,7 @@ export function IpTool() {
     const ip = ipToInt(ipStr || '')
     const prefix = prefixStr === undefined ? 24 : Number(prefixStr)
     if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
-      return { error: '请输入有效的 IPv4 CIDR，例如 192.168.1.10/24' }
+      return { error: t('请输入有效的 IPv4 CIDR，例如 192.168.1.10/24', 'Please enter a valid IPv4 CIDR, e.g. 192.168.1.10/24', 'Bitte geben Sie ein gültiges IPv4-CIDR ein, z. B. 192.168.1.10/24') }
     }
     const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0
     const wildcard = (~mask) >>> 0
@@ -81,11 +83,11 @@ export function IpTool() {
       lastUsable: intToIp(lastUsable),
       total: total.toLocaleString(),
       usable: usable.toLocaleString(),
-      type: isPrivateIp(ip) ? '内网 / 私有地址' : '公网地址',
+      type: isPrivateIp(ip) ? t('内网 / 私有地址', 'Private / Internal', 'Privat / Intern') : t('公网地址', 'Public', 'Öffentlich'),
       ipBin: intToBin(ip),
       maskBin: intToBin(mask),
     }
-  }, [cidrInput])
+  }, [cidrInput, t])
 
   const genResult = useMemo(() => {
     let start: number | null = null
@@ -96,7 +98,7 @@ export function IpTool() {
       const ip = ipToInt(ipStr || '')
       const prefix = prefixStr === undefined ? 24 : Number(prefixStr)
       if (ip === null || !Number.isInteger(prefix) || prefix < 0 || prefix > 32) {
-        return { error: '请输入有效的 CIDR，例如 192.168.1.0/28', ips: [] as string[] }
+        return { error: t('请输入有效的 CIDR，例如 192.168.1.0/28', 'Please enter a valid CIDR, e.g. 192.168.1.0/28', 'Bitte geben Sie ein gültiges CIDR ein, z. B. 192.168.1.0/28'), ips: [] as string[] }
       }
       const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0
       const wildcard = (~mask) >>> 0
@@ -110,16 +112,16 @@ export function IpTool() {
       start = ipToInt(startIp)
       end = ipToInt(endIp)
       if (start === null || end === null) {
-        return { error: '请输入有效的起始和结束 IPv4 地址', ips: [] as string[] }
+        return { error: t('请输入有效的起始和结束 IPv4 地址', 'Please enter valid start and end IPv4 addresses', 'Bitte geben Sie gültige Start- und End-IPv4-Adressen ein'), ips: [] as string[] }
       }
       if (start > end) {
-        return { error: '起始 IP 不能大于结束 IP', ips: [] as string[] }
+        return { error: t('起始 IP 不能大于结束 IP', 'Start IP cannot be greater than end IP', 'Start-IP darf nicht größer als End-IP sein'), ips: [] as string[] }
       }
     }
 
     const count = end - start + 1
     if (count > 65536) {
-      return { error: `生成的 IP 数量过多 (${count.toLocaleString()})，单次最多支持 65,536 个 (/16)`, ips: [] as string[] }
+      return { error: t(`生成的 IP 数量过多 (${count.toLocaleString()})，单次最多支持 65,536 个 (/16)`, `Too many IPs (${count.toLocaleString()}), max 65,536 (/16) per batch`, `Zu viele IPs (${count.toLocaleString()}), max. 65.536 (/16) pro Durchgang`), ips: [] as string[] }
     }
 
     const ips: string[] = []
@@ -127,7 +129,7 @@ export function IpTool() {
       ips.push(intToIp(i >>> 0))
     }
     return { error: null, ips }
-  }, [genMode, genCidr, startIp, endIp, excludeNetBcast])
+  }, [genMode, genCidr, startIp, endIp, excludeNetBcast, t])
 
   const copyField = (k: string, v: string) => {
     navigator.clipboard.writeText(v)
@@ -147,12 +149,12 @@ export function IpTool() {
 
   return (
     <ToolCard
-      title="IP 计算器与网段生成"
-      description="IPv4 子网掩码计算、CIDR 解析以及批量生成 IP 段列表"
+      title={t('IP 计算器与网段生成', 'IP Calculator & Range Generator', 'IP-Rechner & Bereichsgenerator')}
+      description={t('IPv4 子网掩码计算、CIDR 解析以及批量生成 IP 段列表', 'IPv4 subnet mask calculation, CIDR parsing, and batch IP range generation', 'IPv4-Subnetzmaskenberechnung, CIDR-Parsing und Stapelgenerierung von IP-Bereichen')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：规划内网子网、核对 CIDR 网段的可用 IP 范围与广播地址，或批量生成连续 IP 列表用于白名单配置。</p>
-          <p>• <strong>怎么用</strong>：在“子网计算”模式输入 IP/掩码或 CIDR（如 <code>192.168.1.0/24</code>）即可查看详细网段信息；切换“网段生成”可按起止 IP 批量导出列表。</p>
+          <p>• <strong>{t('适合做什么', 'Use Case', 'Anwendungsfall')}</strong>：{t('规划内网子网、核对 CIDR 网段的可用 IP 范围与广播地址，或批量生成连续 IP 列表用于白名单配置。', 'Plan internal subnets, verify usable IP ranges and broadcast addresses for CIDR blocks, or batch-generate IP lists for allowlists.', 'Interne Subnetze planen, nutzbare IP-Bereiche und Broadcast-Adressen prüfen oder IP-Listen für Allowlists generieren.')}</p>
+          <p>• <strong>{t('怎么用', 'How to Use', 'Anleitung')}</strong>：{t('在“子网计算”模式输入 IP/掩码或 CIDR（如', 'In Subnet Calculator mode, enter IP/mask or CIDR (e.g.', 'Im Subnetzrechner-Modus IP/Maske oder CIDR eingeben (z. B.')} <code>192.168.1.0/24</code>{t('）即可查看详细网段信息；切换“网段生成”可按起止 IP 批量导出列表。', ') to view details; switch to Range Generator to export IP lists by CIDR or start/end IP.', '), um Details anzuzeigen; zum Bereichsgenerator wechseln, um IP-Listen zu exportieren.')}</p>
         </div>
       }
       actions={
@@ -163,7 +165,7 @@ export function IpTool() {
               tab === 'calc' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            子网计算器
+            {t('子网计算器', 'Subnet Calculator', 'Subnetzrechner')}
           </button>
           <button
             onClick={() => setTab('gen')}
@@ -171,7 +173,7 @@ export function IpTool() {
               tab === 'gen' ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-sm' : 'text-slate-600 dark:text-slate-400'
             }`}
           >
-            IP 段生成
+            {t('IP 段生成', 'IP Generator', 'IP-Generator')}
           </button>
         </div>
       }
@@ -183,11 +185,11 @@ export function IpTool() {
               type="text"
               value={cidrInput}
               onChange={(e) => setCidrInput(e.target.value)}
-              placeholder="例如 192.168.1.10/24"
+              placeholder={t('例如 192.168.1.10/24', 'e.g. 192.168.1.10/24', 'z. B. 192.168.1.10/24')}
               className="flex-1 min-w-[220px] px-3 py-2 text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500"
             />
             <button onClick={() => setCidrInput((v) => v.trim())} className={btnPrimary}>
-              开始计算
+              {t('开始计算', 'Calculate', 'Berechnen')}
             </button>
             {['192.168.1.0/24', '10.0.0.1/16', '172.16.0.1/12', '8.8.8.8/32'].map((ex) => (
               <button
@@ -205,15 +207,15 @@ export function IpTool() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {[
-                { k: 'network', label: '网络地址 (Network)', val: calcResult.network! },
-                { k: 'broadcast', label: '广播地址 (Broadcast)', val: calcResult.broadcast! },
-                { k: 'mask', label: '子网掩码 (Netmask)', val: `${calcResult.mask!} (/${calcResult.prefix})` },
-                { k: 'wildcard', label: '通配符掩码 (Wildcard)', val: calcResult.wildcard! },
-                { k: 'range', label: '可用 IP 范围', val: `${calcResult.firstUsable} - ${calcResult.lastUsable}` },
-                { k: 'hosts', label: '可用主机数 / 总数', val: `${calcResult.usable} / ${calcResult.total}` },
-                { k: 'type', label: '地址类型', val: calcResult.type! },
-                { k: 'ipBin', label: 'IP 二进制', val: calcResult.ipBin! },
-                { k: 'maskBin', label: '掩码二进制', val: calcResult.maskBin! },
+                { k: 'network', label: t('网络地址 (Network)', 'Network Address', 'Netzwerkadresse'), val: calcResult.network! },
+                { k: 'broadcast', label: t('广播地址 (Broadcast)', 'Broadcast Address', 'Broadcast-Adresse'), val: calcResult.broadcast! },
+                { k: 'mask', label: t('子网掩码 (Netmask)', 'Subnet Mask', 'Subnetzmaske'), val: `${calcResult.mask!} (/${calcResult.prefix})` },
+                { k: 'wildcard', label: t('通配符掩码 (Wildcard)', 'Wildcard Mask', 'Wildcard-Maske'), val: calcResult.wildcard! },
+                { k: 'range', label: t('可用 IP 范围', 'Usable IP Range', 'Nutzbarer IP-Bereich'), val: `${calcResult.firstUsable} - ${calcResult.lastUsable}` },
+                { k: 'hosts', label: t('可用主机数 / 总数', 'Usable / Total Hosts', 'Nutzbare / Gesamte Hosts'), val: `${calcResult.usable} / ${calcResult.total}` },
+                { k: 'type', label: t('地址类型', 'Address Type', 'Adresstyp'), val: calcResult.type! },
+                { k: 'ipBin', label: t('IP 二进制', 'IP Binary', 'IP Binär'), val: calcResult.ipBin! },
+                { k: 'maskBin', label: t('掩码二进制', 'Netmask Binary', 'Maske Binär'), val: calcResult.maskBin! },
               ].map((item) => (
                 <div
                   key={item.k}
@@ -226,7 +228,7 @@ export function IpTool() {
                   <button
                     onClick={() => copyField(item.k, item.val)}
                     className="p-1.5 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg"
-                    title="复制"
+                    title={t('复制', 'Copy', 'Kopieren')}
                   >
                     {copiedField === item.k ? <Check className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
                   </button>
@@ -243,13 +245,13 @@ export function IpTool() {
                 onClick={() => setGenMode('cidr')}
                 className={`px-3 py-1 text-xs rounded-md ${genMode === 'cidr' ? 'bg-white dark:bg-slate-700 font-medium shadow-sm' : ''}`}
               >
-                按 CIDR 网段
+                {t('按 CIDR 网段', 'By CIDR', 'Nach CIDR')}
               </button>
               <button
                 onClick={() => setGenMode('range')}
                 className={`px-3 py-1 text-xs rounded-md ${genMode === 'range' ? 'bg-white dark:bg-slate-700 font-medium shadow-sm' : ''}`}
               >
-                按起止 IP
+                {t('按起止 IP', 'By IP Range', 'Nach IP-Bereich')}
               </button>
             </div>
 
@@ -269,7 +271,7 @@ export function IpTool() {
                     onChange={(e) => setExcludeNetBcast(e.target.checked)}
                     className="rounded"
                   />
-                  排除网络地址和广播地址
+                  {t('排除网络地址和广播地址', 'Exclude network and broadcast addresses', 'Netzwerk- und Broadcast-Adresse ausschließen')}
                 </label>
               </>
             ) : (
@@ -278,7 +280,7 @@ export function IpTool() {
                   type="text"
                   value={startIp}
                   onChange={(e) => setStartIp(e.target.value)}
-                  placeholder="起始 IP"
+                  placeholder={t('起始 IP', 'Start IP', 'Start-IP')}
                   className="w-36 px-3 py-1.5 text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
                 />
                 <span className="text-slate-400">-</span>
@@ -286,7 +288,7 @@ export function IpTool() {
                   type="text"
                   value={endIp}
                   onChange={(e) => setEndIp(e.target.value)}
-                  placeholder="结束 IP"
+                  placeholder={t('结束 IP', 'End IP', 'End-IP')}
                   className="w-36 px-3 py-1.5 text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg"
                 />
               </div>
@@ -298,7 +300,7 @@ export function IpTool() {
           ) : (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-slate-500">
-                <span>共生成 {genResult.ips.length.toLocaleString()} 个 IP</span>
+                <span>{t(`共生成 ${genResult.ips.length.toLocaleString()} 个 IP`, `Generated ${genResult.ips.length.toLocaleString()} IPs`, `${genResult.ips.length.toLocaleString()} IPs generiert`)}</span>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => {
@@ -309,14 +311,14 @@ export function IpTool() {
                     className="flex items-center gap-1 px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-700 dark:text-slate-200"
                   >
                     {copiedGen ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copiedGen ? '已复制' : '复制全部'}
+                    {copiedGen ? t('已复制', 'Copied', 'Kopiert') : t('复制全部', 'Copy All', 'Alle kopieren')}
                   </button>
                   <button
                     onClick={downloadIps}
                     className="flex items-center gap-1 px-2.5 py-1 bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-100 rounded-lg"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    导出 TXT
+                    {t('导出 TXT', 'Export TXT', 'TXT exportieren')}
                   </button>
                 </div>
               </div>

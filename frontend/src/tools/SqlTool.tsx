@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { format } from 'sql-formatter'
 import { ToolCard, CopyButton, StatusBanner, btnPrimary, btnSecondary, selectCls, textareaCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 function minifySqlSafe(sql: string): string {
   let out = ''
@@ -69,6 +70,7 @@ function minifySqlSafe(sql: string): string {
 }
 
 export function SqlTool() {
+  const { t } = useI18n()
   const [input, setInput] = useState('SELECT id, name, created_at FROM users WHERE status = 1 ORDER BY id DESC LIMIT 10;')
   const [dialect, setDialect] = useState<'sql' | 'mysql' | 'postgresql' | 'sqlite' | 'plsql' | 'tsql' | 'hive'>('mysql')
   const [keywordCase, setKeywordCase] = useState<'upper' | 'lower' | 'preserve'>('upper')
@@ -80,7 +82,7 @@ export function SqlTool() {
     try {
       setOutput(format(input, { language: dialect, keywordCase }))
     } catch (e: any) {
-      setError(`格式化失败: ${e.message}`)
+      setError(`${t('格式化失败', 'Format failed', 'Formatierung fehlgeschlagen')}: ${e.message}`)
     }
   }
 
@@ -89,18 +91,18 @@ export function SqlTool() {
     try {
       setOutput(minifySqlSafe(input))
     } catch (e: any) {
-      setError(`压缩失败: ${e.message}`)
+      setError(`${t('压缩失败', 'Minify failed', 'Komprimierung fehlgeschlagen')}: ${e.message}`)
     }
   }
 
   return (
     <ToolCard
-      title="SQL 格式化"
-      description="支持 MySQL / PostgreSQL / Oracle / SQL Server / SQLite / Hive 美化、安全压缩与关键字大小写"
+      title={t('SQL 格式化', 'SQL Formatter', 'SQL-Formatierer')}
+      description={t('支持 MySQL / PostgreSQL / Oracle / SQL Server / SQLite / Hive 美化、安全压缩与关键字大小写', 'Format, minify, and change keyword case for MySQL / PostgreSQL / Oracle / SQL Server / SQLite / Hive', 'Formatieren, Komprimieren und Schlüsselwort-Schreibweise für MySQL / PostgreSQL / Oracle / SQL Server / SQLite / Hive')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：将日志或代码中的单行复杂 SQL 语句格式化为易读缩进结构，或将多行 SQL 安全压缩为单行以便脚本/命令行传参。</p>
-          <p>• <strong>怎么用</strong>：选择对应数据库方言与关键字大小写规则，在左侧粘贴 SQL 即可自动格式化，点击“压缩”可转为紧凑单行。</p>
+          <p>• <strong>{t('适合做什么', 'Use Cases', 'Anwendungsfälle')}</strong>：{t('将日志或代码中的单行复杂 SQL 语句格式化为易读缩进结构，或将多行 SQL 安全压缩为单行以便脚本/命令行传参。', 'Format complex single-line SQL into readable indented queries, or safely minify multi-line SQL into one line.', 'Komplexe einzeilige SQL-Abfragen lesbar einrücken oder mehrzeiliges SQL sicher in eine Zeile komprimieren.')}</p>
+          <p>• <strong>{t('怎么用', 'How to Use', 'Verwendung')}</strong>：{t('选择对应数据库方言与关键字大小写规则，在左侧粘贴 SQL 即可自动格式化，点击“压缩”可转为紧凑单行。', 'Select the SQL dialect and keyword case, paste SQL on the left, and click Format or Minify.', 'SQL-Dialekt und Schlüsselwort-Schreibweise wählen, links SQL einfügen und auf Formatieren oder Komprimieren klicken.')}</p>
         </div>
       }
       actions={
@@ -115,13 +117,13 @@ export function SqlTool() {
             <option value="sql">Standard SQL</option>
           </select>
           <select value={keywordCase} onChange={(e) => setKeywordCase(e.target.value as any)} className={selectCls}>
-            <option value="upper">关键字大写</option>
-            <option value="lower">关键字小写</option>
-            <option value="preserve">保持原样</option>
+            <option value="upper">{t('关键字大写', 'UPPERCASE', 'GROSSBUCHSTABEN')}</option>
+            <option value="lower">{t('关键字小写', 'lowercase', 'kleinbuchstaben')}</option>
+            <option value="preserve">{t('保持原样', 'Preserve', 'Beibehalten')}</option>
           </select>
-          <button onClick={doFormat} className={btnPrimary}>格式化 SQL</button>
-          <button onClick={doMinify} className={btnSecondary}>压缩 SQL</button>
-          <button onClick={() => { setInput(''); setOutput(''); setError('') }} className={btnSecondary}>清空</button>
+          <button onClick={doFormat} className={btnPrimary}>{t('格式化 SQL', 'Format SQL', 'SQL formatieren')}</button>
+          <button onClick={doMinify} className={btnSecondary}>{t('压缩 SQL', 'Minify SQL', 'SQL komprimieren')}</button>
+          <button onClick={() => { setInput(''); setOutput(''); setError('') }} className={btnSecondary}>{t('清空', 'Clear', 'Leeren')}</button>
         </>
       }
     >
@@ -129,16 +131,16 @@ export function SqlTool() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <div className="flex h-9 items-center justify-between">
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入 SQL</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{t('输入 SQL', 'Input SQL', 'Eingabe-SQL')}</span>
           </div>
-          <textarea rows={9} value={input} onChange={(e) => setInput(e.target.value)} placeholder="在此粘贴 SQL 语句..." className={textareaCls} />
+          <textarea rows={9} value={input} onChange={(e) => setInput(e.target.value)} placeholder={t('在此粘贴 SQL 语句...', 'Paste SQL statement here...', 'SQL-Anweisung hier einfügen...')} className={textareaCls} />
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex h-9 items-center justify-between">
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">格式化结果</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{t('格式化结果', 'Formatted Result', 'Formatiertes Ergebnis')}</span>
             <CopyButton text={output} />
           </div>
-          <textarea rows={9} value={output} readOnly placeholder="格式化后的 SQL 将显示在这里..." className={textareaCls} />
+          <textarea rows={9} value={output} readOnly placeholder={t('格式化后的 SQL 将显示在这里...', 'Formatted SQL will appear here...', 'Formatiertes SQL wird hier angezeigt...')} className={textareaCls} />
         </div>
       </div>
     </ToolCard>

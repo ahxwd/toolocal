@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Download, RefreshCw, FolderDown, FolderOpen } from 'lucide-react'
 import { ToolCard, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 interface DownloadItem {
   name: string
@@ -26,6 +27,7 @@ function formatSize(bytes: number): string {
 }
 
 export function DownloadsTool() {
+  const { t } = useI18n()
   const [items, setItems] = useState<DownloadItem[]>([])
   const [categories, setCategories] = useState<DownloadCategory[]>([])
   const [dir, setDir] = useState('')
@@ -47,7 +49,7 @@ export function DownloadsTool() {
       setCategories(data.categories || [])
       setDir(data.dir || '')
     } catch (e: any) {
-      setLoadError(`加载工具列表失败: ${e.message}`)
+      setLoadError(`${t('加载工具列表失败', 'Failed to load tool list', 'Fehler beim Laden der Liste')}: ${e.message}`)
     } finally {
       setLoading(false)
     }
@@ -100,23 +102,27 @@ export function DownloadsTool() {
 
   return (
     <ToolCard
-      title="资源仓库（软件 / 脚本 / 小工具）"
-      description="内网常用安装包、Linux 运维脚本与小工具集中下载，支持目录分类、类型筛选与一键 curl 获取"
+      title={t('资源仓库（软件 / 脚本 / 小工具）', 'Resource Hub (Software / Scripts / Tools)', 'Ressourcen-Hub (Software / Skripte / Tools)')}
+      description={t(
+        '内网常用安装包、Linux 运维脚本与小工具集中下载，支持目录分类、类型筛选与一键 curl 获取',
+        'Centralized download hub for installers, Linux ops scripts, and utilities with category/type filters and one-click curl',
+        'Zentraler Download-Hub für Installer, Linux-Ops-Skripte und Tools mit Kategorie-/Typfilter und Ein-Klick-curl'
+      )}
       actions={
         <button onClick={load} disabled={loading} className={btnSecondary}>
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          刷新列表
+          {t('刷新列表', 'Refresh', 'Aktualisieren')}
         </button>
       }
       guide={
         <div className="space-y-1.5">
           <p>
-            • <strong>子文件夹分类</strong>：在 <code>{dir || './data/downloads'}</code> 下创建子文件夹（如{' '}
-            <code>开发工具/</code>、<code>运维工具/</code>），放入的文件会自动归类到对应分类。
+            • <strong>{t('子文件夹分类', 'Subfolder Categories', 'Unterordner-Kategorien')}</strong>：{t('在', 'Create subfolders under', 'Erstellen Sie Unterordner unter')} <code>{dir || './data/downloads'}</code> {t('下创建子文件夹（如', '(e.g.', '(z. B.')}{' '}
+            <code>{t('开发工具/', 'dev-tools/', 'dev-tools/')}</code>、<code>{t('运维工具/', 'ops-tools/', 'ops-tools/')}</code>{t('），放入的文件会自动归类到对应分类。', '); files placed inside are automatically categorized.', '); Dateien darin werden automatisch kategorisiert.')}
           </p>
           <p>
-            • <strong>配置说明</strong>：编辑该目录下的 <code>meta.json</code>（或在文件旁放置同名的{' '}
-            <code>文件名.desc.txt</code>）即可为分类和单个文件添加中文说明，刷新页面立即生效。
+            • <strong>{t('配置说明', 'Descriptions', 'Beschreibungen')}</strong>：{t('编辑该目录下的', 'Edit', 'Bearbeiten Sie')} <code>meta.json</code> {t('（或在文件旁放置同名的', '(or place a matching', '(oder legen Sie eine gleichnamige')}{' '}
+            <code>{t('文件名.desc.txt', 'filename.desc.txt', 'dateiname.desc.txt')}</code>{t('）即可为分类和单个文件添加中文说明，刷新页面立即生效。', ') in the directory to add descriptions for categories and files; refresh to apply.', ') im Verzeichnis ab, um Beschreibungen hinzuzufügen; zum Übernehmen aktualisieren.')}
           </p>
         </div>
       }
@@ -127,30 +133,30 @@ export function DownloadsTool() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索文件名、分类或说明..."
+              placeholder={t('搜索文件名、分类或说明...', 'Search filename, category, or description...', 'Dateiname, Kategorie oder Beschreibung suchen...')}
               className={`${inputCls} max-w-xs`}
             />
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { id: 'all', label: '全部类型' },
-                  { id: 'script', label: '脚本' },
-                  { id: 'archive', label: '压缩包' },
-                  { id: 'installer', label: '安装包' },
-                  { id: 'doc', label: '文档' },
+                  { id: 'all', label: t('全部类型', 'All Types', 'Alle Typen') },
+                  { id: 'script', label: t('脚本', 'Scripts', 'Skripte') },
+                  { id: 'archive', label: t('压缩包', 'Archives', 'Archive') },
+                  { id: 'installer', label: t('安装包', 'Installers', 'Installer') },
+                  { id: 'doc', label: t('文档', 'Docs', 'Doku') },
                 ] as const
-              ).map((t) => (
+              ).map((ft) => (
                 <button
-                  key={t.id}
+                  key={ft.id}
                   type="button"
-                  onClick={() => setFileTypeFilter(t.id)}
+                  onClick={() => setFileTypeFilter(ft.id)}
                   className={`rounded-lg px-2 py-1 text-xs transition ${
-                    fileTypeFilter === t.id
+                    fileTypeFilter === ft.id
                       ? 'bg-blue-600 text-white'
                       : 'theme-input border border-neutral-200/60 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300'
                   }`}
                 >
-                  {t.label}
+                  {ft.label}
                 </button>
               ))}
             </div>
@@ -166,7 +172,7 @@ export function DownloadsTool() {
                     : 'theme-input border border-neutral-200/60 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300'
                 }`}
               >
-                全部 ({items.length})
+                {t('全部', 'All', 'Alle')} ({items.length})
               </button>
               {categories.map((cat) => (
                 <button
@@ -218,7 +224,7 @@ export function DownloadsTool() {
                               </div>
                             )}
                             <div className="mt-0.5 text-xs text-neutral-400">
-                              {formatSize(item.size)} · 更新于 {item.modTime}
+                              {formatSize(item.size)} · {t('更新于', 'Updated', 'Aktualisiert')} {item.modTime}
                             </div>
                           </div>
                         </div>
@@ -232,13 +238,13 @@ export function DownloadsTool() {
                               setTimeout(() => setCopiedCurl(null), 1500)
                             }}
                             className={btnSecondary}
-                            title="复制终端 curl 下载命令"
+                            title={t('复制终端 curl 下载命令', 'Copy curl download command', 'curl-Download-Befehl kopieren')}
                           >
-                            {copiedCurl === item.relPath ? '已复制 curl' : '复制 curl'}
+                            {copiedCurl === item.relPath ? t('已复制 curl', 'Copied curl', 'curl kopiert') : t('复制 curl', 'Copy curl', 'curl kopieren')}
                           </button>
                           <a href={item.url} download={item.name} className={btnPrimary}>
                             <Download className="h-3.5 w-3.5" />
-                            下载
+                            {t('下载', 'Download', 'Herunterladen')}
                           </a>
                         </div>
                       </div>
@@ -250,7 +256,7 @@ export function DownloadsTool() {
           </div>
         ) : (
           <div className="flex h-32 items-center justify-center rounded-xl border border-dashed border-neutral-200/60 text-sm text-neutral-400 dark:border-neutral-800/50">
-            {loading ? '加载中...' : '当前目录下暂无可下载的工具文件'}
+            {loading ? t('加载中...', 'Loading...', 'Wird geladen...') : t('当前目录下暂无可下载的工具文件', 'No downloadable files found in the current directory', 'Keine herunterladbaren Dateien im aktuellen Verzeichnis gefunden')}
           </div>
         )}
       </div>

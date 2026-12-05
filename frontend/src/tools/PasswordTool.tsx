@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 const WORDS = [
   'amber', 'anchor', 'apple', 'atlas', 'aurora', 'bamboo', 'beacon', 'breeze',
@@ -23,6 +24,7 @@ function secureRandInt(max: number): number {
 }
 
 export function PasswordTool() {
+  const { t } = useI18n()
   const [length, setLength] = useState(16)
   const [count, setCount] = useState(5)
   const [useUpper, setUseUpper] = useState(true)
@@ -41,11 +43,11 @@ export function PasswordTool() {
     if (useDigits) pool += 10
     if (useSymbols) pool += customSymbols.length
     const bits = pool > 0 ? Math.round(length * Math.log2(pool)) : 0
-    if (bits >= 80) return { label: '极强', color: 'bg-emerald-500', pct: '100%', bits }
-    if (bits >= 60) return { label: '强', color: 'bg-sky-500', pct: '75%', bits }
-    if (bits >= 40) return { label: '中等', color: 'bg-amber-500', pct: '50%', bits }
-    return { label: '较弱', color: 'bg-rose-500', pct: '25%', bits }
-  }, [length, useUpper, useLower, useDigits, useSymbols, customSymbols])
+    if (bits >= 80) return { label: t('极强', 'Very Strong', 'Sehr stark'), color: 'bg-emerald-500', pct: '100%', bits }
+    if (bits >= 60) return { label: t('强', 'Strong', 'Stark'), color: 'bg-sky-500', pct: '75%', bits }
+    if (bits >= 40) return { label: t('中等', 'Medium', 'Mittel'), color: 'bg-amber-500', pct: '50%', bits }
+    return { label: t('较弱', 'Weak', 'Schwach'), color: 'bg-rose-500', pct: '25%', bits }
+  }, [length, useUpper, useLower, useDigits, useSymbols, customSymbols, t])
 
   const generate = () => {
     const pools: string[] = []
@@ -107,19 +109,19 @@ export function PasswordTool() {
 
   return (
     <ToolCard
-      title="随机密码生成"
-      description="支持自定义长度、符号集、排除易混淆字符、易记口令、批量生成与熵值强度评估"
+      title={t('随机密码生成', 'Random Password Generator', 'Zufallspasswort-Generator')}
+      description={t('支持自定义长度、符号集、排除易混淆字符、易记口令、批量生成与熵值强度评估', 'Custom length, symbol sets, ambiguous char exclusion, passphrases, batch generation, and entropy meter', 'Benutzerdefinierte Länge, Zeichensätze, Ausschluss verwechselbarer Zeichen, Passphrasen und Entropieanzeige')}
       actions={
         <>
-          <button onClick={generate} className={btnPrimary}>生成密码</button>
-          <button onClick={generatePassphrase} className={btnSecondary}>生成易记口令</button>
-          <CopyButton text={resultText} label="全部复制" />
+          <button onClick={generate} className={btnPrimary}>{t('生成密码', 'Generate Password', 'Passwort generieren')}</button>
+          <button onClick={generatePassphrase} className={btnSecondary}>{t('生成易记口令', 'Generate Passphrase', 'Passphrase generieren')}</button>
+          <CopyButton text={resultText} label={t('全部复制', 'Copy All', 'Alle kopieren')} />
         </>
       }
       guide={
         <div className="space-y-1">
-          <p>• <strong>安全建议</strong>：建议长度不少于 12 位，包含大小写字母、数字与特殊符号（熵值 ≥ 60 bits）。</p>
-          <p>• <strong>易混淆字符</strong>：勾选“排除易混淆字符”将自动过滤 <code>0, O, 1, l, I</code>。</p>
+          <p>• <strong>{t('安全建议', 'Security Tip', 'Sicherheitshinweis')}</strong>：{t('建议长度不少于 12 位，包含大小写字母、数字与特殊符号（熵值 ≥ 60 bits）。', 'Recommended length ≥ 12 with upper/lowercase, digits, and symbols (entropy ≥ 60 bits).', 'Empfohlene Länge ≥ 12 mit Groß-/Kleinbuchstaben, Ziffern und Symbolen (Entropie ≥ 60 Bits).')}</p>
+          <p>• <strong>{t('易混淆字符', 'Ambiguous Chars', 'Verwechselbare Zeichen')}</strong>：{t('勾选“排除易混淆字符”将自动过滤', 'Checking "Exclude ambiguous" filters out', '„Verwechselbare ausschließen“ filtert')} <code>0, O, 1, l, I</code>。</p>
         </div>
       }
     >
@@ -127,13 +129,13 @@ export function PasswordTool() {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <label className="flex flex-col gap-1.5 text-sm">
             <div className="flex justify-between">
-              <span className="text-neutral-600 dark:text-neutral-400">密码长度</span>
-              <span className="font-mono font-semibold">{length} 位</span>
+              <span className="text-neutral-600 dark:text-neutral-400">{t('密码长度', 'Password Length', 'Passwortlänge')}</span>
+              <span className="font-mono font-semibold">{length} {t('位', 'chars', 'Zeichen')}</span>
             </div>
             <input type="range" min={4} max={64} value={length} onChange={(e) => setLength(Number(e.target.value))} />
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-neutral-600 dark:text-neutral-400">生成数量（1 - 50）</span>
+            <span className="text-neutral-600 dark:text-neutral-400">{t('生成数量（1 - 50）', 'Count (1 - 50)', 'Anzahl (1 - 50)')}</span>
             <input
               type="number"
               min={1}
@@ -147,39 +149,39 @@ export function PasswordTool() {
 
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" checked={useUpper} onChange={(e) => setUseUpper(e.target.checked)} /> 大写 (A-Z)
+            <input type="checkbox" checked={useUpper} onChange={(e) => setUseUpper(e.target.checked)} /> {t('大写 (A-Z)', 'Uppercase (A-Z)', 'Großbuchstaben (A-Z)')}
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" checked={useLower} onChange={(e) => setUseLower(e.target.checked)} /> 小写 (a-z)
+            <input type="checkbox" checked={useLower} onChange={(e) => setUseLower(e.target.checked)} /> {t('小写 (a-z)', 'Lowercase (a-z)', 'Kleinbuchstaben (a-z)')}
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" checked={useDigits} onChange={(e) => setUseDigits(e.target.checked)} /> 数字 (0-9)
+            <input type="checkbox" checked={useDigits} onChange={(e) => setUseDigits(e.target.checked)} /> {t('数字 (0-9)', 'Digits (0-9)', 'Ziffern (0-9)')}
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" checked={useSymbols} onChange={(e) => setUseSymbols(e.target.checked)} /> 特殊符号
+            <input type="checkbox" checked={useSymbols} onChange={(e) => setUseSymbols(e.target.checked)} /> {t('特殊符号', 'Symbols', 'Symbole')}
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" checked={excludeAmbiguous} onChange={(e) => setExcludeAmbiguous(e.target.checked)} /> 排除易混淆字符 (0O1lI)
+            <input type="checkbox" checked={excludeAmbiguous} onChange={(e) => setExcludeAmbiguous(e.target.checked)} /> {t('排除易混淆字符 (0O1lI)', 'Exclude ambiguous (0O1lI)', 'Verwechselbare ausschließen (0O1lI)')}
           </label>
           <label className="flex items-center gap-1.5 cursor-pointer">
-            <input type="checkbox" checked={ensureEach} onChange={(e) => setEnsureEach(e.target.checked)} /> 必含所有已选类型
+            <input type="checkbox" checked={ensureEach} onChange={(e) => setEnsureEach(e.target.checked)} /> {t('必含所有已选类型', 'Include all selected types', 'Alle gewählten Typen einschließen')}
           </label>
           <div className="ml-auto flex items-center gap-1.5">
-            <button type="button" onClick={() => applyPreset('strong')} className={`${btnSecondary} px-2 py-1 text-xs`}>16位强密码</button>
-            <button type="button" onClick={() => applyPreset('ultra')} className={`${btnSecondary} px-2 py-1 text-xs`}>24位极强</button>
-            <button type="button" onClick={() => applyPreset('pin')} className={`${btnSecondary} px-2 py-1 text-xs`}>6位PIN</button>
+            <button type="button" onClick={() => applyPreset('strong')} className={`${btnSecondary} px-2 py-1 text-xs`}>{t('16位强密码', '16-char Strong', '16-Zeichen Stark')}</button>
+            <button type="button" onClick={() => applyPreset('ultra')} className={`${btnSecondary} px-2 py-1 text-xs`}>{t('24位极强', '24-char Ultra', '24-Zeichen Ultra')}</button>
+            <button type="button" onClick={() => applyPreset('pin')} className={`${btnSecondary} px-2 py-1 text-xs`}>{t('6位PIN', '6-digit PIN', '6-stellige PIN')}</button>
           </div>
         </div>
 
         {useSymbols && (
           <label className="flex flex-col gap-1.5 text-sm">
-            <span className="text-neutral-600 dark:text-neutral-400">自定义特殊符号集</span>
+            <span className="text-neutral-600 dark:text-neutral-400">{t('自定义特殊符号集', 'Custom Symbol Set', 'Benutzerdefinierter Zeichensatz')}</span>
             <input value={customSymbols} onChange={(e) => setCustomSymbols(e.target.value)} className={`${inputCls} font-mono`} />
           </label>
         )}
 
         <div className="flex items-center gap-3">
-          <span className="text-xs text-neutral-500">密码强度:</span>
+          <span className="text-xs text-neutral-500">{t('密码强度', 'Strength', 'Stärke')}:</span>
           <div className="h-2 flex-1 overflow-hidden rounded-full bg-neutral-200 dark:bg-neutral-800">
             <div className={`h-full transition-all ${strength.color}`} style={{ width: strength.pct }} />
           </div>
@@ -197,7 +199,7 @@ export function PasswordTool() {
           </div>
         ) : (
           <div className="flex h-28 items-center justify-center rounded-xl border border-dashed border-neutral-200 text-sm text-neutral-400 dark:border-neutral-800">
-            点击上方“生成密码”或“生成易记口令”开始生成
+            {t('点击上方“生成密码”或“生成易记口令”开始生成', 'Click "Generate Password" or "Generate Passphrase" above to start', 'Klicken Sie oben auf „Passwort generieren“ oder „Passphrase generieren“')}
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ArrowLeftRight, Eraser } from 'lucide-react'
 import { ToolCard, CopyButton, textareaCls, btnSecondary } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 type ConvertMode = 'toHalf' | 'toFull'
 
@@ -52,6 +53,7 @@ function convertFullHalf(
 }
 
 export function FullHalfWidthTool() {
+  const { t } = useI18n()
   const [input, setInput] = useState('Ｈｅｌｌｏ，Ｔｏｏｌｏｃａｌ！　１２３４５')
   const [mode, setMode] = useState<ConvertMode>('toHalf')
   const [alnum, setAlnum] = useState(true)
@@ -70,12 +72,16 @@ export function FullHalfWidthTool() {
 
   return (
     <ToolCard
-      title="全半角转换"
-      description="支持全角字符与半角字符相互转换，可按字母数字、标点符号、空格分别控制"
+      title={t('全半角转换', 'Full/Half-Width Converter', 'Voll-/Halbbreit-Konverter')}
+      description={t(
+        '支持全角字符与半角字符相互转换，可按字母数字、标点符号、空格分别控制',
+        'Convert between full-width and half-width characters with separate controls for alphanumeric, punctuation, and spaces',
+        'Konvertieren Sie zwischen Voll- und Halbbreitzeichen mit separaten Optionen für Alphanumerik, Satzzeichen und Leerzeichen'
+      )}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：清洗从文档、网页或聊天记录中复制的混排文本，统一全角/半角数字、字母、标点与空格格式。</p>
-          <p>• <strong>怎么用</strong>：在输入框粘贴需要处理的文本，勾选需要转换的字符范围，点击“转半角”或“转全角”后复制结果即可。</p>
+          <p>• <strong>{t('适合做什么', 'Best for', 'Geeignet für')}</strong>：{t('清洗从文档、网页或聊天记录中复制的混排文本，统一全角/半角数字、字母、标点与空格格式。', 'Clean up mixed-width text copied from documents, web pages, or chats by unifying full/half-width digits, letters, punctuation, and spaces.', 'Bereinigen Sie gemischten Text aus Dokumenten, Webseiten oder Chats, indem Sie Voll-/Halbbreitziffern, Buchstaben, Satzzeichen und Leerzeichen vereinheitlichen.')}</p>
+          <p>• <strong>{t('怎么用', 'How to use', 'Anwendung')}</strong>：{t('在输入框粘贴需要处理的文本，勾选需要转换的字符范围，点击“转半角”或“转全角”后复制结果即可。', 'Paste your text in the input box, select the character categories to convert, choose To Half-Width or To Full-Width, and copy the result.', 'Fügen Sie Ihren Text in das Eingabefeld ein, wählen Sie die zu konvertierenden Zeichenkategorien, wählen Sie die Richtung und kopieren Sie das Ergebnis.')}</p>
         </div>
       }
       actions={
@@ -85,16 +91,16 @@ export function FullHalfWidthTool() {
             onChange={(e) => setMode(e.target.value as ConvertMode)}
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
           >
-            <option value="toHalf">全角 → 半角</option>
-            <option value="toFull">半角 → 全角</option>
+            <option value="toHalf">{t('全角 → 半角', 'Full → Half', 'Voll → Halb')}</option>
+            <option value="toFull">{t('半角 → 全角', 'Half → Full', 'Halb → Voll')}</option>
           </select>
-          <button onClick={handleSwap} className={btnSecondary} title="交换输入输出并切换方向">
+          <button onClick={handleSwap} className={btnSecondary} title={t('交换输入输出并切换方向', 'Swap input/output and toggle direction', 'Ein-/Ausgabe tauschen und Richtung wechseln')}>
             <ArrowLeftRight className="h-3.5 w-3.5" />
-            交换
+            {t('交换', 'Swap', 'Tauschen')}
           </button>
           <button onClick={() => setInput('')} className={btnSecondary}>
             <Eraser className="h-3.5 w-3.5" />
-            清空
+            {t('清空', 'Clear', 'Leeren')}
           </button>
         </div>
       }
@@ -102,42 +108,42 @@ export function FullHalfWidthTool() {
       <div className="mb-3 flex flex-wrap items-center gap-4 text-sm text-neutral-600 dark:text-neutral-300">
         <label className="flex cursor-pointer items-center gap-1.5">
           <input type="checkbox" checked={alnum} onChange={(e) => setAlnum(e.target.checked)} className="rounded" />
-          字母与数字
+          {t('字母与数字', 'Letters & Digits', 'Buchstaben & Ziffern')}
         </label>
         <label className="flex cursor-pointer items-center gap-1.5">
           <input type="checkbox" checked={punct} onChange={(e) => setPunct(e.target.checked)} className="rounded" />
-          ASCII 标点符号
+          {t('ASCII 标点符号', 'ASCII Punctuation', 'ASCII-Satzzeichen')}
         </label>
         <label className="flex cursor-pointer items-center gap-1.5">
           <input type="checkbox" checked={space} onChange={(e) => setSpace(e.target.checked)} className="rounded" />
-          空格 (　 ↔ ␣)
+          {t('空格 (　 ↔ ␣)', 'Spaces (　 ↔ ␣)', 'Leerzeichen (　 ↔ ␣)')}
         </label>
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <div className="flex h-9 items-center justify-between">
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入文本</span>
-            <span className="text-xs text-neutral-400">{input.length} 字符</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{t('输入文本', 'Input Text', 'Eingabetext')}</span>
+            <span className="text-xs text-neutral-400">{input.length} {t('字符', 'chars', 'Zeichen')}</span>
           </div>
           <textarea
             rows={8}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="输入需要转换的文本..."
+            placeholder={t('输入需要转换的文本...', 'Enter text to convert...', 'Text zum Konvertieren eingeben...')}
             className={textareaCls}
           />
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex h-9 items-center justify-between">
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">转换结果</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{t('转换结果', 'Converted Result', 'Konvertiertes Ergebnis')}</span>
             <CopyButton text={output} />
           </div>
           <textarea
             rows={8}
             value={output}
             readOnly
-            placeholder="转换结果将显示在这里..."
+            placeholder={t('转换结果将显示在这里...', 'Converted result will appear here...', 'Das konvertierte Ergebnis wird hier angezeigt...')}
             className={textareaCls}
           />
         </div>

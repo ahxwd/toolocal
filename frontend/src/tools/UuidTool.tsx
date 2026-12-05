@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ToolCard, CopyButton, btnPrimary, inputCls, selectCls, textareaCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 function uuidv4Fallback(): string {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -30,6 +31,7 @@ function uuidv7(): string {
 }
 
 export function UuidTool() {
+  const { t } = useI18n()
   const [version, setVersion] = useState<'v4' | 'v7'>('v4')
   const [count, setCount] = useState(5)
   const [length, setLength] = useState<number>(32)
@@ -69,49 +71,61 @@ export function UuidTool() {
 
   return (
     <ToolCard
-      title="UUID 生成器"
-      description="基于浏览器加密随机数生成标准 UUID v4 / v7（时间有序），支持内网 HTTP 环境与批量定制"
+      title={t('UUID 生成器', 'UUID Generator', 'UUID-Generator')}
+      description={t(
+        '基于浏览器加密随机数生成标准 UUID v4 / v7（时间有序），支持内网 HTTP 环境与批量定制',
+        'Generate standard UUID v4 / v7 (time-ordered) using browser crypto randomness, with batch customization',
+        'Standard-UUIDs v4 / v7 (zeitlich sortiert) mit Browser-Kryptozufallszahlen generieren, inkl. Stapel-Anpassung'
+      )}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：快速生成数据库主键、分布式链路追踪 ID、测试数据唯一标识符（支持时间有序的 v7 与纯随机的 v4）。</p>
-          <p>• <strong>怎么用</strong>：选择 UUID 版本、生成数量、是否去除连字符及大小写格式，点击“重新生成”即可批量获取并一键复制。</p>
+          <p>• <strong>{t('适合做什么', 'Use Case', 'Anwendungsfall')}</strong>：{t(
+            '快速生成数据库主键、分布式链路追踪 ID、测试数据唯一标识符（支持时间有序的 v7 与纯随机的 v4）。',
+            'Quickly generate database primary keys, distributed trace IDs, and unique test identifiers (supports time-ordered v7 and random v4).',
+            'Datenbank-Primärschlüssel, Trace-IDs und eindeutige Test-IDs schnell generieren (unterstützt zeitlich sortiertes v7 und zufälliges v4).'
+          )}</p>
+          <p>• <strong>{t('怎么用', 'How to Use', 'Anleitung')}</strong>：{t(
+            '选择 UUID 版本、生成数量、是否去除连字符及大小写格式，点击“重新生成”即可批量获取并一键复制。',
+            'Choose UUID version, count, hyphen removal, and case format, then click Regenerate to generate in bulk and copy.',
+            'UUID-Version, Anzahl, Bindestrich-Option und Groß-/Kleinschreibung wählen und auf Neu generieren klicken.'
+          )}</p>
         </div>
       }
       actions={
         <>
-          <button onClick={generate} className={btnPrimary}>重新生成</button>
-          <CopyButton text={result} label="全部复制" />
+          <button onClick={generate} className={btnPrimary}>{t('重新生成', 'Regenerate', 'Neu generieren')}</button>
+          <CopyButton text={result} label={t('全部复制', 'Copy All', 'Alle kopieren')} />
         </>
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
-          <span>版本:</span>
+          <span>{t('版本:', 'Version:', 'Version:')}</span>
           <select
             value={version}
             onChange={(e) => setVersion(e.target.value as 'v4' | 'v7')}
             className={`${selectCls} w-32`}
           >
-            <option value="v4">UUID v4 (随机)</option>
-            <option value="v7">UUID v7 (有序)</option>
+            <option value="v4">{t('UUID v4 (随机)', 'UUID v4 (Random)', 'UUID v4 (Zufällig)')}</option>
+            <option value="v7">{t('UUID v7 (有序)', 'UUID v7 (Ordered)', 'UUID v7 (Sortiert)')}</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <span>长度:</span>
+          <span>{t('长度:', 'Length:', 'Länge:')}</span>
           <select
             value={length}
             onChange={(e) => setLength(Number(e.target.value))}
             className={`${selectCls} w-28`}
           >
-            <option value={8}>8 位 Hex</option>
-            <option value={16}>16 位 Hex</option>
-            <option value={32}>32 位 (标准)</option>
-            <option value={48}>48 位 Hex</option>
-            <option value={64}>64 位 Hex</option>
+            <option value={8}>{t('8 位 Hex', '8-char Hex', '8-stellig Hex')}</option>
+            <option value={16}>{t('16 位 Hex', '16-char Hex', '16-stellig Hex')}</option>
+            <option value={32}>{t('32 位 (标准)', '32-char (Standard)', '32-stellig (Standard)')}</option>
+            <option value={48}>{t('48 位 Hex', '48-char Hex', '48-stellig Hex')}</option>
+            <option value={64}>{t('64 位 Hex', '64-char Hex', '64-stellig Hex')}</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm">
-          <span>数量:</span>
+          <span>{t('数量:', 'Count:', 'Anzahl:')}</span>
           <input
             type="number"
             min={1}
@@ -123,18 +137,18 @@ export function UuidTool() {
         </label>
         <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input type="checkbox" checked={noDash} onChange={(e) => setNoDash(e.target.checked)} />
-          <span>去除连字符 (-)</span>
+          <span>{t('去除连字符 (-)', 'Remove hyphens (-)', 'Bindestriche entfernen (-)')}</span>
         </label>
         <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input type="checkbox" checked={upper} onChange={(e) => setUpper(e.target.checked)} />
-          <span>大写字母</span>
+          <span>{t('大写字母', 'Uppercase', 'Großbuchstaben')}</span>
         </label>
         <label className="flex items-center gap-2 text-sm cursor-pointer">
           <input type="checkbox" checked={urn} onChange={(e) => setUrn(e.target.checked)} />
-          <span>URN 前缀 (urn:uuid:)</span>
+          <span>{t('URN 前缀 (urn:uuid:)', 'URN Prefix (urn:uuid:)', 'URN-Präfix (urn:uuid:)')}</span>
         </label>
       </div>
-      <textarea rows={7} value={result} readOnly placeholder="点击“生成 UUID”按钮..." className={textareaCls} />
+      <textarea rows={7} value={result} readOnly placeholder={t('点击“重新生成”按钮...', 'Click "Regenerate" button...', 'Auf „Neu generieren“ klicken...')} className={textareaCls} />
     </ToolCard>
   )
 }

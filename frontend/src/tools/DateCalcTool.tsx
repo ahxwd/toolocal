@@ -1,7 +1,16 @@
 import { useMemo, useState } from 'react'
-import { ToolCard, CopyButton, inputCls, selectCls } from '../components/ToolLayout'
+import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
-const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
+const WEEKDAYS_I18N: [string, string, string][] = [
+  ['星期日', 'Sunday', 'Sonntag'],
+  ['星期一', 'Monday', 'Montag'],
+  ['星期二', 'Tuesday', 'Dienstag'],
+  ['星期三', 'Wednesday', 'Mittwoch'],
+  ['星期四', 'Thursday', 'Donnerstag'],
+  ['星期五', 'Friday', 'Freitag'],
+  ['星期六', 'Saturday', 'Samstag'],
+]
 
 function formatLocalDate(d: Date): string {
   const y = d.getFullYear()
@@ -18,6 +27,7 @@ function parseLocalDate(str: string): Date | null {
 }
 
 export function DateCalcTool() {
+  const { t } = useI18n()
   const today = formatLocalDate(new Date())
   const [startDate, setStartDate] = useState(today)
   const [endDate, setEndDate] = useState(() => {
@@ -61,50 +71,55 @@ export function DateCalcTool() {
     else if (unit === 'years') d.setFullYear(d.getFullYear() + n)
     const startOfYear = new Date(d.getFullYear(), 0, 1)
     const dayOfYear = Math.floor((d.getTime() - startOfYear.getTime()) / 86400000) + 1
+    const wd = WEEKDAYS_I18N[d.getDay()]
     return {
       date: formatLocalDate(d),
-      weekday: WEEKDAYS[d.getDay()],
+      weekday: t(wd[0], wd[1], wd[2]),
       dayOfYear,
     }
-  }, [baseDate, direction, amount, unit])
+  }, [baseDate, direction, amount, unit, t])
 
   return (
     <ToolCard
-      title="时间计算器"
-      description="计算两个日期之间的天数差，以及按天/周/月/年向前或向后推算日期"
+      title={t('时间计算器', 'Date Calculator', 'Datumsrechner')}
+      description={t(
+        '计算两个日期之间的天数差，以及按天/周/月/年向前或向后推算日期',
+        'Calculate days between two dates, and add or subtract days, weeks, months, or years',
+        'Tage zwischen zwei Daten berechnen sowie Tage, Wochen, Monate oder Jahre addieren/subtrahieren'
+      )}
       guide={
         <div className="space-y-1">
-          <p>• <strong>日期差</strong>：支持正负天数计算，快速换算为周数与小时数。</p>
-          <p>• <strong>日期推算</strong>：选择基准日期后，可自由向前（减去）或向后（加上）推算目标日期及星期。</p>
+          <p>• <strong>{t('日期差', 'Date Difference', 'Datumsdifferenz')}</strong>：{t('支持正负天数计算，快速换算为周数与小时数。', 'Supports positive and negative day counts, with quick conversion to weeks and hours.', 'Unterstützt positive und negative Tagesdifferenzen mit Umrechnung in Wochen und Stunden.')}</p>
+          <p>• <strong>{t('日期推算', 'Date Offset', 'Datumsverschiebung')}</strong>：{t('选择基准日期后，可自由向前（减去）或向后（加上）推算目标日期及星期。', 'Pick a base date and add or subtract time units to find the target date and weekday.', 'Wählen Sie ein Basisdatum und addieren oder subtrahieren Sie Zeiteinheiten.')}</p>
         </div>
       }
     >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-          <h3 className="mb-4 text-sm font-semibold">1. 日期差计算</h3>
+          <h3 className="mb-4 text-sm font-semibold">{t('1. 日期差计算', '1. Date Difference', '1. Datumsdifferenz')}</h3>
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1 text-xs text-neutral-500">
-              <span>开始日期</span>
+              <span>{t('开始日期', 'Start Date', 'Startdatum')}</span>
               <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
             </label>
             <label className="flex flex-col gap-1 text-xs text-neutral-500">
-              <span>结束日期</span>
+              <span>{t('结束日期', 'End Date', 'Enddatum')}</span>
               <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} />
             </label>
             {diffResult && (
               <div className="mt-2 rounded-lg bg-neutral-50 p-3 text-sm dark:bg-neutral-950">
-                <div>相差天数：<span className="font-mono font-bold text-lg">{diffResult.days}</span> 天</div>
-                <div className="mt-1 text-xs text-neutral-500">工作日：{diffResult.workdays} 天 · 约 {diffResult.weeks} 周 / {diffResult.hours} 小时</div>
+                <div>{t('相差天数：', 'Difference: ', 'Differenz: ')}<span className="font-mono font-bold text-lg">{diffResult.days}</span> {t('天', 'days', 'Tage')}</div>
+                <div className="mt-1 text-xs text-neutral-500">{t(`工作日：${diffResult.workdays} 天 · 约 ${diffResult.weeks} 周 / ${diffResult.hours} 小时`, `Workdays: ${diffResult.workdays} · ~${diffResult.weeks} weeks / ${diffResult.hours} hours`, `Arbeitstage: ${diffResult.workdays} · ~${diffResult.weeks} Wochen / ${diffResult.hours} Stunden`)}</div>
               </div>
             )}
           </div>
         </div>
 
         <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
-          <h3 className="mb-4 text-sm font-semibold">2. 日期前后推算</h3>
+          <h3 className="mb-4 text-sm font-semibold">{t('2. 日期前后推算', '2. Add / Subtract Date', '2. Datum vor-/zurückrechnen')}</h3>
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1 text-xs text-neutral-500">
-              <span>基准日期</span>
+              <span>{t('基准日期', 'Base Date', 'Basisdatum')}</span>
               <input type="date" value={baseDate} onChange={(e) => setBaseDate(e.target.value)} className={inputCls} />
             </label>
             <div className="flex gap-2">
@@ -113,8 +128,8 @@ export function DateCalcTool() {
                 onChange={(e) => setDirection(e.target.value as any)}
                 className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800"
               >
-                <option value="add">向后 (+)</option>
-                <option value="sub">向前 (-)</option>
+                <option value="add">{t('向后 (+)', 'Add (+)', 'Addieren (+)')}</option>
+                <option value="sub">{t('向前 (-)', 'Subtract (-)', 'Subtrahieren (-)')}</option>
               </select>
               <input
                 type="number"
@@ -127,18 +142,18 @@ export function DateCalcTool() {
                 onChange={(e) => setUnit(e.target.value as any)}
                 className="rounded-lg border border-neutral-200 bg-white px-2.5 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-800"
               >
-                <option value="days">天</option>
-                <option value="weeks">周</option>
-                <option value="months">月</option>
-                <option value="years">年</option>
+                <option value="days">{t('天', 'Days', 'Tage')}</option>
+                <option value="weeks">{t('周', 'Weeks', 'Wochen')}</option>
+                <option value="months">{t('月', 'Months', 'Monate')}</option>
+                <option value="years">{t('年', 'Years', 'Jahre')}</option>
               </select>
             </div>
             <div className="flex flex-wrap gap-1.5">
               {[
-                { label: '+7天', dir: 'add' as const, amt: 7, u: 'days' as const },
-                { label: '+30天', dir: 'add' as const, amt: 30, u: 'days' as const },
-                { label: '+1年', dir: 'add' as const, amt: 1, u: 'years' as const },
-                { label: '-30天', dir: 'sub' as const, amt: 30, u: 'days' as const },
+                { label: t('+7天', '+7d', '+7T'), dir: 'add' as const, amt: 7, u: 'days' as const },
+                { label: t('+30天', '+30d', '+30T'), dir: 'add' as const, amt: 30, u: 'days' as const },
+                { label: t('+1年', '+1y', '+1J'), dir: 'add' as const, amt: 1, u: 'years' as const },
+                { label: t('-30天', '-30d', '-30T'), dir: 'sub' as const, amt: 30, u: 'days' as const },
               ].map((p) => (
                 <button
                   key={p.label}
@@ -154,7 +169,7 @@ export function DateCalcTool() {
               <div className="mt-2 flex items-center justify-between rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
                 <div>
                   <div className="font-mono text-lg font-bold">{calcResult.date}</div>
-                  <div className="text-xs text-neutral-500">{calcResult.weekday} · 当年第 {calcResult.dayOfYear} 天</div>
+                  <div className="text-xs text-neutral-500">{calcResult.weekday} · {t(`当年第 ${calcResult.dayOfYear} 天`, `Day ${calcResult.dayOfYear} of year`, `Tag ${calcResult.dayOfYear} des Jahres`)}</div>
                 </div>
                 <CopyButton text={calcResult.date} />
               </div>

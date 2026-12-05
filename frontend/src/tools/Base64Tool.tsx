@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, textareaCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 export function Base64Tool() {
+  const { t } = useI18n()
   const [input, setInput] = useState('')
   const [output, setOutput] = useState('')
   const [urlSafe, setUrlSafe] = useState(false)
@@ -17,7 +19,7 @@ export function Base64Tool() {
       if (urlSafe) res = res.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
       setOutput(res)
     } catch (e: any) {
-      setError(`编码失败: ${e.message}`)
+      setError(t(`编码失败: ${e.message}`, `Encoding failed: ${e.message}`, `Kodierung fehlgeschlagen: ${e.message}`))
     }
   }
 
@@ -33,18 +35,18 @@ export function Base64Tool() {
       }
       setOutput(new TextDecoder().decode(bytes))
     } catch (e: any) {
-      setError(`解码失败: 请检查是否为有效的 Base64 字符串`)
+      setError(t('解码失败: 请检查是否为有效的 Base64 字符串', 'Decoding failed: please check if it is a valid Base64 string', 'Dekodierung fehlgeschlagen: Bitte prüfen Sie, ob es sich um einen gültigen Base64-String handelt'))
     }
   }
 
   return (
     <ToolCard
-      title="Base64 编解码"
-      description="支持 UTF-8 中文文本的 Base64 编码与解码"
+      title={t('Base64 编解码', 'Base64 Encoder / Decoder', 'Base64 Kodierer / Dekodierer')}
+      description={t('支持 UTF-8 中文文本的 Base64 编码与解码', 'Base64 encoding and decoding with UTF-8 text support', 'Base64-Kodierung und -Dekodierung mit UTF-8-Unterstützung')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>编码样例</strong>：输入 <code>你好 Toolocal</code> → 输出 <code>5L2g5aW9IFRvb2xvY2Fs</code></p>
-          <p>• <strong>说明</strong>：采用浏览器原生 <code>TextEncoder</code> 处理 UTF-8 字符，避免中文乱码。</p>
+          <p>• <strong>{t('编码样例', 'Example', 'Beispiel')}</strong>{t('：输入 ', ': input ', ': Eingabe ')}<code>你好 Toolocal</code> → {t('输出', 'output', 'Ausgabe')} <code>5L2g5aW9IFRvb2xvY2Fs</code></p>
+          <p>• <strong>{t('说明', 'Note', 'Hinweis')}</strong>{t('：采用浏览器原生 ', ': uses native browser ', ': verwendet natives ')}<code>TextEncoder</code>{t(' 处理 UTF-8 字符，避免中文乱码。', ' to handle UTF-8 characters and avoid mojibake.', ' zur Verarbeitung von UTF-8-Zeichen.')}</p>
         </div>
       }
       actions={
@@ -52,9 +54,9 @@ export function Base64Tool() {
           <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 cursor-pointer mr-2">
             <input type="checkbox" checked={urlSafe} onChange={(e) => setUrlSafe(e.target.checked)} /> URL-Safe
           </label>
-          <button onClick={encode} className={btnPrimary}>编码 (Encode)</button>
-          <button onClick={decode} className={btnSecondary}>解码 (Decode)</button>
-          <button onClick={() => { setInput(''); setOutput(''); setError('') }} className={btnSecondary}>清空</button>
+          <button onClick={encode} className={btnPrimary}>{t('编码 (Encode)', 'Encode', 'Kodieren')}</button>
+          <button onClick={decode} className={btnSecondary}>{t('解码 (Decode)', 'Decode', 'Dekodieren')}</button>
+          <button onClick={() => { setInput(''); setOutput(''); setError('') }} className={btnSecondary}>{t('清空', 'Clear', 'Leeren')}</button>
         </>
       }
     >
@@ -66,23 +68,23 @@ export function Base64Tool() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <div className="flex h-9 items-center justify-between">
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输入</span>
-            <span className="text-xs text-neutral-400">{input.length} 字符</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{t('输入', 'Input', 'Eingabe')}</span>
+            <span className="text-xs text-neutral-400">{input.length} {t('字符', 'chars', 'Zeichen')}</span>
           </div>
           <textarea
             rows={8}
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="输入要编码的文本或要解码的 Base64..."
+            placeholder={t('输入要编码的文本或要解码的 Base64...', 'Enter text to encode or Base64 to decode...', 'Text zum Kodieren oder Base64 zum Dekodieren eingeben...')}
             className={textareaCls}
           />
         </div>
         <div className="flex flex-col gap-2">
           <div className="flex h-9 items-center justify-between">
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">输出</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{t('输出', 'Output', 'Ausgabe')}</span>
             <CopyButton text={output} />
           </div>
-          <textarea rows={8} value={output} readOnly placeholder="处理结果将显示在这里..." className={textareaCls} />
+          <textarea rows={8} value={output} readOnly placeholder={t('处理结果将显示在这里...', 'Result will appear here...', 'Ergebnis wird hier angezeigt...')} className={textareaCls} />
         </div>
       </div>
     </ToolCard>

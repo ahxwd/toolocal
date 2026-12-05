@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react'
 import { ToolCard, inputCls, textareaCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 export function RegexTool() {
+  const { t } = useI18n()
   const [pattern, setPattern] = useState('([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})')
   const [flags, setFlags] = useState('g')
   const [text, setText] = useState('联系邮箱: admin@example.com, support@toolocal.local')
@@ -50,20 +52,20 @@ export function RegexTool() {
   }
 
   const PRESETS = [
-    { label: '邮箱', pattern: '([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})' },
-    { label: '手机号', pattern: '1[3-9]\\d{9}' },
+    { label: t('邮箱', 'Email', 'E-Mail'), pattern: '([a-zA-Z0-9._-]+)@([a-zA-Z0-9.-]+\\.[a-zA-Z]{2,})' },
+    { label: t('手机号', 'Phone', 'Mobilnummer'), pattern: '1[3-9]\\d{9}' },
     { label: 'IPv4', pattern: '\\b(?:\\d{1,3}\\.){3}\\d{1,3}\\b' },
     { label: 'URL', pattern: 'https?:\\/\\/[\\w\\-]+(\\.[\\w\\-]+)+([\\w\\-.,@?^=%&:/~+#]*[\\w\\-@?^=%&/~+#])?' },
   ]
 
   return (
     <ToolCard
-      title="正则表达式测试"
-      description="实时匹配测试、捕获组提取与标志位切换"
+      title={t('正则表达式测试', 'Regex Tester', 'Regex-Tester')}
+      description={t('实时匹配测试、捕获组提取与标志位切换', 'Real-time regex matching, capture group extraction, and flag toggling', 'Echtzeit-Regex-Abgleich, Erfassungsgruppen-Extraktion und Flag-Umschaltung')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：编写和调试表单校验、日志提取、文本清洗所需的正则表达式，直观验证匹配范围与捕获组结果。</p>
-          <p>• <strong>怎么用</strong>：在顶部输入正则表达式并按需切换 <code>g / i / m</code> 等标志位，在下方输入测试文本即可实时高亮匹配项并列出捕获组。</p>
+          <p>• <strong>{t('适合做什么', 'Use Cases', 'Anwendungsfälle')}</strong>：{t('编写和调试表单校验、日志提取、文本清洗所需的正则表达式，直观验证匹配范围与捕获组结果。', 'Write and debug regular expressions for form validation, log extraction, and text cleanup.', 'Reguläre Ausdrücke für Formularvalidierung, Log-Extraktion und Textbereinigung schreiben und debuggen.')}</p>
+          <p>• <strong>{t('怎么用', 'How to Use', 'Verwendung')}</strong>：{t('在顶部输入正则表达式并按需切换 g / i / m 等标志位，在下方输入测试文本即可实时高亮匹配项并列出捕获组。', 'Enter a regex at the top, toggle flags like g / i / m, and enter test text below to see matches and capture groups.', 'Oben einen Regex eingeben, Flags wie g / i / m umschalten und unten Testtext eingeben, um Treffer und Gruppen zu sehen.')}</p>
         </div>
       }
       actions={
@@ -83,7 +85,7 @@ export function RegexTool() {
             onClick={() => { setPattern(''); setText('') }}
             className="theme-input rounded-lg border border-neutral-200/60 bg-white px-2.5 py-1 text-xs font-medium text-neutral-500 transition hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-400 dark:hover:bg-neutral-700"
           >
-            清空
+            {t('清空', 'Clear', 'Leeren')}
           </button>
         </div>
       }
@@ -94,7 +96,7 @@ export function RegexTool() {
             <input
               value={pattern}
               onChange={(e) => setPattern(e.target.value)}
-              placeholder="输入正则表达式..."
+              placeholder={t('输入正则表达式...', 'Enter regular expression...', 'Regulären Ausdruck eingeben...')}
               className={`${inputCls} font-mono`}
             />
           </div>
@@ -118,7 +120,7 @@ export function RegexTool() {
 
         {result.error && (
           <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/50 dark:text-rose-300">
-            正则语法错误: {result.error}
+            {t('正则语法错误', 'Regex syntax error', 'Regex-Syntaxfehler')}: {result.error}
           </div>
         )}
 
@@ -126,7 +128,7 @@ export function RegexTool() {
           rows={7}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="在此输入待测试文本..."
+          placeholder={t('在此输入待测试文本...', 'Enter test text here...', 'Testtext hier eingeben...')}
           className={textareaCls}
         />
 
@@ -140,7 +142,7 @@ export function RegexTool() {
                   tab === 'match' ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm' : 'text-neutral-500 dark:text-neutral-400'
                 }`}
               >
-                匹配结果（共 {result.matches.length} 处）
+                {t(`匹配结果（共 ${result.matches.length} 处）`, `Matches (${result.matches.length})`, `Treffer (${result.matches.length})`)}
               </button>
               <button
                 type="button"
@@ -149,13 +151,13 @@ export function RegexTool() {
                   tab === 'replace' ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm' : 'text-neutral-500 dark:text-neutral-400'
                 }`}
               >
-                正则替换预览
+                {t('正则替换预览', 'Replace Preview', 'Ersetzungsvorschau')}
               </button>
             </div>
           </div>
           {tab === 'match' ? (
             result.matches.length === 0 ? (
-              <p className="text-sm text-neutral-400">暂无匹配项</p>
+              <p className="text-sm text-neutral-400">{t('暂无匹配项', 'No matches found', 'Keine Treffer gefunden')}</p>
             ) : (
               <div className="flex flex-col gap-2 max-h-64 overflow-y-auto">
                 {result.matches.map((m, idx) => (
@@ -169,12 +171,12 @@ export function RegexTool() {
                     <span className="font-semibold text-neutral-900 dark:text-neutral-100">{m.match}</span>
                     {m.groups.length > 0 && (
                       <span className="text-neutral-500">
-                        分组: [{m.groups.map((g, i) => `$${i + 1}="${g ?? ''}"`).join(', ')}]
+                        {t('分组', 'Groups', 'Gruppen')}: [{m.groups.map((g, i) => `$${i + 1}="${g ?? ''}"`).join(', ')}]
                       </span>
                     )}
                     {m.named && Object.keys(m.named).length > 0 && (
                       <span className="text-emerald-600 dark:text-emerald-400">
-                        命名组: {JSON.stringify(m.named)}
+                        {t('命名组', 'Named', 'Benannt')}: {JSON.stringify(m.named)}
                       </span>
                     )}
                   </div>
@@ -186,7 +188,7 @@ export function RegexTool() {
               <input
                 value={replaceTpl}
                 onChange={(e) => setReplaceTpl(e.target.value)}
-                placeholder="输入替换模板（支持 $1, $2, $&, $<name>）..."
+                placeholder={t('输入替换模板（支持 $1, $2, $&, $<name>）...', 'Enter replacement template ($1, $2, $&, $<name>)...', 'Ersetzungsvorlage eingeben ($1, $2, $&, $<name>)...')}
                 className={`${inputCls} font-mono`}
               />
               <textarea rows={5} readOnly value={result.replaced} className={textareaCls} />

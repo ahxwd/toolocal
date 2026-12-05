@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { marked } from 'marked'
 import { Check, Code2, Copy, Download, Eye, FileCode2, FileUp, Sparkles, Trash2 } from 'lucide-react'
+import { useI18n } from '../i18n'
 
 const SAMPLE_MD = `# Markdown 转 HTML 示例
 
@@ -71,6 +72,7 @@ ${bodyHtml}
 }
 
 export function MarkdownHtmlTool() {
+  const { t } = useI18n()
   const [markdown, setMarkdown] = useState(SAMPLE_MD)
   const [viewMode, setViewMode] = useState<'code' | 'preview'>('code')
   const [gfm, setGfm] = useState(true)
@@ -83,9 +85,9 @@ export function MarkdownHtmlTool() {
     try {
       return marked.parse(markdown, { gfm, breaks, async: false }) as string
     } catch {
-      return '<p>Markdown 解析失败</p>'
+      return `<p>${t('Markdown 解析失败', 'Failed to parse Markdown', 'Markdown-Analyse fehlgeschlagen')}</p>`
     }
-  }, [markdown, gfm, breaks])
+  }, [markdown, gfm, breaks, t])
 
   const outputHtml = useMemo(() => {
     return fullDoc ? wrapHtmlDocument(bodyHtml) : bodyHtml
@@ -125,7 +127,7 @@ export function MarkdownHtmlTool() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <FileCode2 className="w-5 h-5 text-blue-600" />
-          <h2 className="text-lg font-semibold text-slate-800">Markdown 转 HTML 转换器</h2>
+          <h2 className="text-lg font-semibold text-slate-800">{t('Markdown 转 HTML 转换器', 'Markdown to HTML Converter', 'Markdown-zu-HTML-Konverter')}</h2>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -142,7 +144,7 @@ export function MarkdownHtmlTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <FileUp className="w-3.5 h-3.5" />
-            导入 .md
+            {t('导入 .md', 'Import .md', '.md importieren')}
           </button>
           <button
             type="button"
@@ -150,7 +152,7 @@ export function MarkdownHtmlTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            示例
+            {t('示例', 'Sample', 'Beispiel')}
           </button>
           <button
             type="button"
@@ -158,7 +160,7 @@ export function MarkdownHtmlTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <Trash2 className="w-3.5 h-3.5" />
-            清空
+            {t('清空', 'Clear', 'Leeren')}
           </button>
           <button
             type="button"
@@ -166,7 +168,7 @@ export function MarkdownHtmlTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700"
           >
             {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-            {copied ? '已复制' : '复制 HTML'}
+            {copied ? t('已复制', 'Copied', 'Kopiert') : t('复制 HTML', 'Copy HTML', 'HTML kopieren')}
           </button>
           <button
             type="button"
@@ -174,7 +176,7 @@ export function MarkdownHtmlTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-blue-200 bg-blue-50 text-blue-700 hover:bg-blue-100"
           >
             <Download className="w-3.5 h-3.5" />
-            下载 HTML
+            {t('下载 HTML', 'Download HTML', 'HTML herunterladen')}
           </button>
         </div>
       </div>
@@ -189,7 +191,7 @@ export function MarkdownHtmlTool() {
               onChange={(e) => setGfm(e.target.checked)}
               className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <span>GFM 语法（表格 / 任务列表）</span>
+            <span>{t('GFM 语法（表格 / 任务列表）', 'GFM (Tables / Task lists)', 'GFM (Tabellen / Aufgabenlisten)')}</span>
           </label>
           <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input
@@ -198,7 +200,7 @@ export function MarkdownHtmlTool() {
               onChange={(e) => setBreaks(e.target.checked)}
               className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <span>单换行转 &lt;br&gt;</span>
+            <span>{t('单换行转 <br>', 'Line breaks to <br>', 'Zeilenumbrüche zu <br>')}</span>
           </label>
           <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
             <input
@@ -207,7 +209,7 @@ export function MarkdownHtmlTool() {
               onChange={(e) => setFullDoc(e.target.checked)}
               className="rounded border-slate-300 text-blue-600 focus:ring-blue-500"
             />
-            <span>导出完整 HTML 文档（含基础样式）</span>
+            <span>{t('导出完整 HTML 文档（含基础样式）', 'Export full HTML document (with styles)', 'Vollständiges HTML-Dokument exportieren')}</span>
           </label>
         </div>
 
@@ -220,7 +222,7 @@ export function MarkdownHtmlTool() {
             }`}
           >
             <Code2 className="w-3.5 h-3.5" />
-            HTML 源码
+            {t('HTML 源码', 'HTML Source', 'HTML-Quellcode')}
           </button>
           <button
             type="button"
@@ -230,7 +232,7 @@ export function MarkdownHtmlTool() {
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            实时预览
+            {t('实时预览', 'Live Preview', 'Live-Vorschau')}
           </button>
         </div>
       </div>
@@ -239,13 +241,13 @@ export function MarkdownHtmlTool() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
-            <span className="font-medium text-slate-700">Markdown 输入</span>
-            <span>{markdown.length} 字符 · {markdown.split('\n').length} 行</span>
+            <span className="font-medium text-slate-700">{t('Markdown 输入', 'Markdown Input', 'Markdown-Eingabe')}</span>
+            <span>{markdown.length} {t('字符', 'chars', 'Zeichen')} · {markdown.split('\n').length} {t('行', 'lines', 'Zeilen')}</span>
           </div>
           <textarea
             value={markdown}
             onChange={(e) => setMarkdown(e.target.value)}
-            placeholder="在此输入或粘贴 Markdown 内容..."
+            placeholder={t('在此输入或粘贴 Markdown 内容...', 'Enter or paste Markdown here...', 'Markdown hier eingeben oder einfügen...')}
             spellCheck={false}
             className="w-full h-[520px] p-3.5 text-sm font-mono text-slate-800 bg-white resize-none focus:outline-none"
           />
@@ -254,9 +256,9 @@ export function MarkdownHtmlTool() {
         <div className="flex flex-col rounded-xl border border-slate-200 bg-white overflow-hidden">
           <div className="flex items-center justify-between px-3.5 py-2 bg-slate-50 border-b border-slate-200 text-xs text-slate-500">
             <span className="font-medium text-slate-700">
-              {viewMode === 'code' ? 'HTML 输出源码' : 'HTML 渲染预览'}
+              {viewMode === 'code' ? t('HTML 输出源码', 'HTML Output Source', 'HTML-Ausgabequellcode') : t('HTML 渲染预览', 'HTML Rendered Preview', 'HTML-Vorschau')}
             </span>
-            <span>{outputHtml.length} 字符</span>
+            <span>{outputHtml.length} {t('字符', 'chars', 'Zeichen')}</span>
           </div>
           {viewMode === 'code' ? (
             <textarea
@@ -276,11 +278,11 @@ export function MarkdownHtmlTool() {
 
       <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
         <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-          使用说明与样例
+          {t('使用说明与样例', 'Guide & Examples', 'Anleitung & Beispiele')}
         </div>
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：将 Markdown 文档实时渲染为排版美观的富文本预览，或导出为可直接发布到博客、邮件、静态站点的 HTML 代码。</p>
-          <p>• <strong>怎么用</strong>：在左侧编辑或粘贴 Markdown，按需勾选 GFM 表格与换行选项，右侧可切换“实时预览”或“HTML 源码”并一键复制/下载。</p>
+          <p>• <strong>{t('适合做什么', 'Use Case', 'Anwendungsfall')}</strong>：{t('将 Markdown 文档实时渲染为排版美观的富文本预览，或导出为可直接发布到博客、邮件、静态站点的 HTML 代码。', 'Render Markdown into styled rich-text preview in real time, or export HTML for blogs, emails, and static sites.', 'Markdown in Echtzeit als Rich-Text rendern oder als HTML für Blogs, E-Mails und statische Websites exportieren.')}</p>
+          <p>• <strong>{t('怎么用', 'How to Use', 'Anleitung')}</strong>：{t('在左侧编辑或粘贴 Markdown，按需勾选 GFM 表格与换行选项，右侧可切换“实时预览”或“HTML 源码”并一键复制/下载。', 'Edit or paste Markdown on the left, toggle GFM/line-break options, and switch between Live Preview and HTML Source on the right.', 'Markdown links bearbeiten oder einfügen, GFM-/Zeilenumbruch-Optionen wählen und rechts zwischen Vorschau und HTML-Quellcode wechseln.')}</p>
         </div>
       </div>
     </div>

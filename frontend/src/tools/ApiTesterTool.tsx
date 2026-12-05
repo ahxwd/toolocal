@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Send, Plus, Trash2, Sparkles, Square } from 'lucide-react'
 import { ToolCard, CopyButton, StatusBanner, btnPrimary, btnSecondary, inputCls, selectCls, textareaCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS'
 type AuthType = 'none' | 'bearer' | 'basic' | 'apikey'
@@ -16,6 +17,7 @@ function isLoopbackHost(host: string): boolean {
 }
 
 export function ApiTesterTool() {
+  const { t } = useI18n()
   const [method, setMethod] = useState<HttpMethod>('POST')
   const [scheme, setScheme] = useState<'http://' | 'https://'>('https://')
   const [url, setUrl] = useState('httpbin.org/post')
@@ -49,9 +51,9 @@ export function ApiTesterTool() {
     try {
       const parsed = JSON.parse(bodyText)
       setBodyText(minify ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2))
-      setJsonStatus(minify ? 'JSON 校验通过，已压缩' : 'JSON 校验通过，已美化')
+      setJsonStatus(minify ? t('JSON 校验通过，已压缩', 'Valid JSON, minified', 'Gültiges JSON, komprimiert') : t('JSON 校验通过，已美化', 'Valid JSON, formatted', 'Gültiges JSON, formatiert'))
     } catch (e: any) {
-      setJsonStatus(`JSON 语法错误: ${e.message}`)
+      setJsonStatus(t(`JSON 语法错误: ${e.message}`, `JSON syntax error: ${e.message}`, `JSON-Syntaxfehler: ${e.message}`))
     }
   }
 
@@ -87,7 +89,7 @@ export function ApiTesterTool() {
 
   const sendRequest = async () => {
     if (!url.trim()) {
-      setError('请输入请求 URL')
+      setError(t('请输入请求 URL', 'Please enter a request URL', 'Bitte geben Sie eine Anfrage-URL ein'))
       return
     }
     setLoading(true)
@@ -160,8 +162,8 @@ export function ApiTesterTool() {
       const res = await fetch(targetUrl, init)
       setDuration(Math.round(performance.now() - start))
       if (res.type === 'opaque') {
-        setStatus('Opaque (no-cors 可达)')
-        setRespBody('目标已响应，但处于 no-cors 模式，Chrome 限制读取响应正文与状态码。')
+        setStatus(t('Opaque (no-cors 可达)', 'Opaque (no-cors reachable)', 'Opaque (no-cors erreichbar)'))
+        setRespBody(t('目标已响应，但处于 no-cors 模式，Chrome 限制读取响应正文与状态码。', 'Target responded, but in no-cors mode Chrome restricts reading the response body and status code.', 'Ziel hat geantwortet, aber im no-cors-Modus beschränkt Chrome das Lesen von Body und Statuscode.'))
       } else {
         setStatus(`${res.status} ${res.statusText}`)
         const hLines: string[] = []
@@ -175,16 +177,16 @@ export function ApiTesterTool() {
         }
       }
       if (blockedHeaders.length > 0) {
-        setError(`提示：Chrome 禁止脚本修改以下受限请求头，已由浏览器忽略：${blockedHeaders.join(', ')}`)
+        setError(t(`提示：Chrome 禁止脚本修改以下受限请求头，已由浏览器忽略：${blockedHeaders.join(', ')}`, `Note: Chrome blocks scripts from modifying these restricted headers, ignored by browser: ${blockedHeaders.join(', ')}`, `Hinweis: Chrome verbietet Skripten das Ändern dieser eingeschränkten Header (vom Browser ignoriert): ${blockedHeaders.join(', ')}`))
       }
     } catch (e: any) {
       setDuration(Math.round(performance.now() - start))
       if (ctrl.signal.aborted) {
-        setError(ctrl.signal.reason === 'timeout' ? `请求超时（>${timeoutMs}ms）` : '请求已手动取消')
+        setError(ctrl.signal.reason === 'timeout' ? t(`请求超时（>${timeoutMs}ms）`, `Request timed out (>${timeoutMs}ms)`, `Zeitüberschreitung (>${timeoutMs}ms)`) : t('请求已手动取消', 'Request cancelled', 'Anfrage abgebrochen'))
       } else if (window.location.protocol === 'https:' && scheme === 'http://' && !isLoopbackHost(cleanHost)) {
-        setError('Chrome 混合内容拦截：HTTPS 页面禁止直接请求内网 HTTP 接口。请改用 HTTP 访问本工具，或在 Chrome 地址栏「网站设置 → 不安全内容」中设为允许。')
+        setError(t('Chrome 混合内容拦截：HTTPS 页面禁止直接请求内网 HTTP 接口。请改用 HTTP 访问本工具，或在 Chrome 地址栏「网站设置 → 不安全内容」中设为允许。', 'Chrome Mixed Content blocked: HTTPS pages cannot directly request HTTP endpoints. Access this tool via HTTP or allow Insecure Content in Chrome Site Settings.', 'Chrome Mixed-Content blockiert: HTTPS-Seiten können keine HTTP-Endpunkte direkt anfragen. Öffnen Sie dieses Tool über HTTP oder erlauben Sie unsichere Inhalte in den Chrome-Website-Einstellungen.'))
       } else {
-        setError(`请求失败: ${e.message}（若目标未开启 CORS 跨域头 Access-Control-Allow-Origin 或 Chrome 私有网络访问 PNA 被拒，可切换 no-cors 模式验证连通性或复制 cURL 在终端执行）`)
+        setError(t(`请求失败: ${e.message}（若目标未开启 CORS 跨域头 Access-Control-Allow-Origin 或 Chrome 私有网络访问 PNA 被拒，可切换 no-cors 模式验证连通性或复制 cURL 在终端执行）`, `Request failed: ${e.message} (If CORS Access-Control-Allow-Origin is missing or Chrome PNA is blocked, try no-cors mode or copy cURL to run in terminal)`, `Anfrage fehlgeschlagen: ${e.message} (Falls CORS Access-Control-Allow-Origin fehlt oder Chrome PNA blockiert, testen Sie no-cors oder kopieren Sie cURL für das Terminal)`))
       }
     } finally {
       clearTimeout(timer)
@@ -195,12 +197,12 @@ export function ApiTesterTool() {
 
   return (
     <ToolCard
-      title="Web 接口测试"
-      description="从访问者本地浏览器发起 HTTP 请求，支持多认证方式、JSON 美化校验与 Form 表单提交"
+      title={t('Web 接口测试', 'Web API Tester', 'Web-API-Tester')}
+      description={t('从访问者本地浏览器发起 HTTP 请求，支持多认证方式、JSON 美化校验与 Form 表单提交', 'Send HTTP requests directly from your browser with auth, JSON formatting/validation, and Form submission', 'HTTP-Anfragen direkt vom Browser aus senden, mit Auth, JSON-Formatierung/-Validierung und Formular-Übermittlung')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>认证支持</strong>：支持 Bearer Token、Basic Auth（用户名/密码）、API Key（Header 或 Query 参数）。</p>
-          <p>• <strong>请求体</strong>：支持 JSON（内置一键美化与校验）、Form 表单（<code>x-www-form-urlencoded</code>）与 Raw 纯文本。</p>
+          <p>• <strong>{t('认证支持', 'Authentication', 'Authentifizierung')}</strong>{t('：支持 Bearer Token、Basic Auth（用户名/密码）、API Key（Header 或 Query 参数）。', ': supports Bearer Token, Basic Auth (username/password), API Key (Header or Query param).', ': unterstützt Bearer Token, Basic Auth (Benutzername/Passwort), API Key (Header oder Query-Parameter).')}</p>
+          <p>• <strong>{t('请求体', 'Request Body', 'Anfrage-Body')}</strong>{t('：支持 JSON（内置一键美化与校验）、Form 表单（', ': supports JSON (built-in format & validate), Form (', ': unterstützt JSON (integriertes Formatieren & Validieren), Form (')}<code>x-www-form-urlencoded</code>{t('）与 Raw 纯文本。', '), and Raw text.', ') und Raw-Text.')}</p>
         </div>
       }
     >
@@ -233,36 +235,36 @@ export function ApiTesterTool() {
           {!loading ? (
             <button onClick={sendRequest} className={btnPrimary}>
               <Send className="h-3.5 w-3.5" />
-              发送请求
+              {t('发送请求', 'Send', 'Senden')}
             </button>
           ) : (
             <button onClick={() => abortRef.current?.abort('manual')} className={btnSecondary}>
               <Square className="h-3.5 w-3.5 text-rose-500" />
-              取消
+              {t('取消', 'Cancel', 'Abbrechen')}
             </button>
           )}
-          <CopyButton text={buildCurl()} label="复制 cURL" />
+          <CopyButton text={buildCurl()} label={t('复制 cURL', 'Copy cURL', 'cURL kopieren')} />
         </div>
 
         {/* Chrome 直连策略 */}
         <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
           <label className="flex items-center gap-1.5">
-            <span>模式:</span>
+            <span>{t('模式:', 'Mode:', 'Modus:')}</span>
             <select value={fetchMode} onChange={(e) => setFetchMode(e.target.value as any)} className={`${selectCls} h-8 text-xs`}>
-              <option value="cors">CORS (读取完整响应)</option>
-              <option value="no-cors">no-cors (仅测可达性)</option>
+              <option value="cors">{t('CORS (读取完整响应)', 'CORS (Full response)', 'CORS (Vollständige Antwort)')}</option>
+              <option value="no-cors">{t('no-cors (仅测可达性)', 'no-cors (Reachability only)', 'no-cors (Nur Erreichbarkeit)')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1.5">
             <span>Credentials:</span>
             <select value={credentials} onChange={(e) => setCredentials(e.target.value as any)} className={`${selectCls} h-8 text-xs`}>
-              <option value="omit">omit (不带 Cookie)</option>
+              <option value="omit">{t('omit (不带 Cookie)', 'omit (No cookies)', 'omit (Keine Cookies)')}</option>
               <option value="same-origin">same-origin</option>
-              <option value="include">include (携带 Cookie)</option>
+              <option value="include">{t('include (携带 Cookie)', 'include (With cookies)', 'include (Mit Cookies)')}</option>
             </select>
           </label>
           <label className="flex items-center gap-1.5">
-            <span>超时 (ms):</span>
+            <span>{t('超时 (ms):', 'Timeout (ms):', 'Timeout (ms):')}</span>
             <input
               type="number"
               min={1000}
@@ -277,15 +279,15 @@ export function ApiTesterTool() {
 
         {/* Auth */}
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50/50 p-3 dark:border-neutral-800 dark:bg-neutral-950/40">
-          <span className="text-xs font-medium text-neutral-500">认证方式:</span>
+          <span className="text-xs font-medium text-neutral-500">{t('认证方式:', 'Auth:', 'Auth:')}</span>
           <select
             value={authType}
             onChange={(e) => setAuthType(e.target.value as AuthType)}
             className="rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-xs dark:border-neutral-700 dark:bg-neutral-800"
           >
-            <option value="none">无认证</option>
+            <option value="none">{t('无认证', 'None', 'Keine')}</option>
             <option value="bearer">Bearer Token</option>
-            <option value="basic">Basic Auth (用户名/密码)</option>
+            <option value="basic">{t('Basic Auth (用户名/密码)', 'Basic Auth (User/Pass)', 'Basic Auth (Benutzer/Passwort)')}</option>
             <option value="apikey">API Key</option>
           </select>
 
@@ -294,17 +296,17 @@ export function ApiTesterTool() {
           )}
           {authType === 'basic' && (
             <div className="flex flex-1 flex-wrap gap-2">
-              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="用户名" className={`${inputCls} w-36 py-1 text-xs`} />
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="密码" className={`${inputCls} w-36 py-1 text-xs`} />
+              <input value={username} onChange={(e) => setUsername(e.target.value)} placeholder={t('用户名', 'Username', 'Benutzername')} className={`${inputCls} w-36 py-1 text-xs`} />
+              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={t('密码', 'Password', 'Passwort')} className={`${inputCls} w-36 py-1 text-xs`} />
             </div>
           )}
           {authType === 'apikey' && (
             <div className="flex flex-1 flex-wrap items-center gap-2">
-              <input value={apiKeyName} onChange={(e) => setApiKeyName(e.target.value)} placeholder="Key 名称" className={`${inputCls} w-32 py-1 font-mono text-xs`} />
-              <input value={apiKeyVal} onChange={(e) => setApiKeyVal(e.target.value)} placeholder="Key 值" className={`${inputCls} w-44 py-1 font-mono text-xs`} />
+              <input value={apiKeyName} onChange={(e) => setApiKeyName(e.target.value)} placeholder={t('Key 名称', 'Key Name', 'Key-Name')} className={`${inputCls} w-32 py-1 font-mono text-xs`} />
+              <input value={apiKeyVal} onChange={(e) => setApiKeyVal(e.target.value)} placeholder={t('Key 值', 'Key Value', 'Key-Wert')} className={`${inputCls} w-44 py-1 font-mono text-xs`} />
               <select value={apiKeyIn} onChange={(e) => setApiKeyIn(e.target.value as any)} className="rounded-md border border-neutral-200 bg-white px-2 py-1 text-xs dark:border-neutral-700 dark:bg-neutral-800">
-                <option value="header">放入 Header</option>
-                <option value="query">放入 Query</option>
+                <option value="header">{t('放入 Header', 'In Header', 'Im Header')}</option>
+                <option value="query">{t('放入 Query', 'In Query', 'In Query')}</option>
               </select>
             </div>
           )}
@@ -313,34 +315,34 @@ export function ApiTesterTool() {
         {/* Body & Headers */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-neutral-500">自定义 Headers（每行 Key: Value）</span>
+            <span className="text-xs font-medium text-neutral-500">{t('自定义 Headers（每行 Key: Value）', 'Custom Headers (Key: Value per line)', 'Benutzerdefinierte Header (Key: Value pro Zeile)')}</span>
             <textarea rows={7} value={headersText} onChange={(e) => setHeadersText(e.target.value)} placeholder="Accept: application/json" className={textareaCls} />
           </div>
 
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-neutral-500">请求体:</span>
-                {(['none', 'json', 'form', 'multipart', 'raw'] as BodyType[]).map((t) => (
+                <span className="text-xs font-medium text-neutral-500">{t('请求体:', 'Body:', 'Body:')}</span>
+                {(['none', 'json', 'form', 'multipart', 'raw'] as BodyType[]).map((bt) => (
                   <button
-                    key={t}
+                    key={bt}
                     type="button"
-                    onClick={() => setBodyType(t)}
+                    onClick={() => setBodyType(bt)}
                     className={`rounded px-2 py-0.5 text-xs font-medium ${
-                      bodyType === t ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+                      bodyType === bt ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
                     }`}
                   >
-                    {t.toUpperCase()}
+                    {bt.toUpperCase()}
                   </button>
                 ))}
               </div>
               {bodyType === 'json' && (
                 <div className="flex items-center gap-1.5">
                   <button type="button" onClick={() => formatJsonBody(false)} className={`${btnSecondary} py-0.5 px-2 text-xs`}>
-                    <Sparkles className="h-3 w-3" /> 美化/校验
+                    <Sparkles className="h-3 w-3" /> {t('美化/校验', 'Format/Validate', 'Formatieren/Prüfen')}
                   </button>
                   <button type="button" onClick={() => formatJsonBody(true)} className={`${btnSecondary} py-0.5 px-2 text-xs`}>
-                    压缩
+                    {t('压缩', 'Minify', 'Komprimieren')}
                   </button>
                 </div>
               )}
@@ -348,7 +350,7 @@ export function ApiTesterTool() {
 
             {bodyType === 'none' && (
               <div className="flex h-36 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-400 dark:border-neutral-800">
-                无请求体
+                {t('无请求体', 'No Body', 'Kein Body')}
               </div>
             )}
             {(bodyType === 'json' || bodyType === 'raw') && (
@@ -395,7 +397,7 @@ export function ApiTesterTool() {
                   onClick={() => setFormRows([...formRows, { key: '', value: '' }])}
                   className="inline-flex items-center gap-1 self-start text-xs text-neutral-600 hover:text-neutral-900 dark:text-neutral-400"
                 >
-                  <Plus className="h-3.5 w-3.5" /> 添加字段
+                  <Plus className="h-3.5 w-3.5" /> {t('添加字段', 'Add Field', 'Feld hinzufügen')}
                 </button>
               </div>
             )}
@@ -412,15 +414,15 @@ export function ApiTesterTool() {
           <div className="flex flex-col gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3 text-xs">
-                <span className="font-semibold">状态: {status}</span>
-                {duration !== null && <span className="text-neutral-500">耗时: {duration} ms</span>}
+                <span className="font-semibold">{t('状态:', 'Status:', 'Status:')} {status}</span>
+                {duration !== null && <span className="text-neutral-500">{t('耗时:', 'Time:', 'Dauer:')} {duration} ms</span>}
               </div>
-              <CopyButton text={respBody} label="复制响应体" />
+              <CopyButton text={respBody} label={t('复制响应体', 'Copy Body', 'Body kopieren')} />
             </div>
             <textarea rows={10} value={respBody} readOnly className={textareaCls} />
             {respHeaders && (
               <details className="text-xs text-neutral-500">
-                <summary className="cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300">查看响应头 (Response Headers)</summary>
+                <summary className="cursor-pointer hover:text-neutral-700 dark:hover:text-neutral-300">{t('查看响应头 (Response Headers)', 'View Response Headers', 'Antwort-Header anzeigen')}</summary>
                 <pre className="mt-2 overflow-x-auto rounded-lg bg-neutral-100 p-3 font-mono dark:bg-neutral-950">{respHeaders}</pre>
               </details>
             )}
