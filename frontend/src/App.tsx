@@ -80,6 +80,7 @@ import { BrowserScreenImageTool } from './tools/BrowserScreenImageTool'
 import BatchTimestampTool from './tools/BatchTimestampTool'
 import ImageCompressTool from './tools/ImageCompressTool'
 import MorseCodeTool from './tools/MorseCodeTool'
+import { RaidCalcTool } from './tools/RaidCalcTool'
 import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
 import { useI18n, type Language } from './i18n'
 
@@ -117,6 +118,7 @@ const TOOLS: ToolItem[] = [
   { id: 'cron', name: 'Cron 解析', nameEn: 'Cron Parser', nameDe: 'Cron-Parser', category: 'network', icon: CalendarClock, component: CronTool },
   { id: 'radix', name: '进制转换', nameEn: 'Radix Converter', nameDe: 'Zahlensystem-Konverter', category: 'network', icon: Calculator, component: RadixTool },
   { id: 'byte-unit', name: '字节单位转换', nameEn: 'Byte Unit Converter', nameDe: 'Byte-Einheiten-Konverter', category: 'network', icon: HardDrive, component: ByteUnitTool },
+  { id: 'raid-calc', name: 'RAID 容量计算', nameEn: 'RAID Calculator', nameDe: 'RAID-Rechner', category: 'network', icon: HardDrive, component: RaidCalcTool },
 
   // 文本与转换
   { id: 'wordcount', name: '字数统计', nameEn: 'Word Count', nameDe: 'Wortzähler', category: 'text', icon: FileText, component: WordCountTool },
@@ -303,6 +305,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
   'sql': 'sql mysql postgres oracle 格式化',
   'radix': '进制 二进制 十六进制 hex',
   'byte-unit': '字节 kb mb gb gib 带宽',
+  'raid-calc': 'raid 0 1 5 6 10 阵列 磁盘 容量 计算 冗余 热备',
   'hash': 'hash md5 sha256 sha512 校验',
   'ip-calc': 'ip cidr 子网掩码 网段',
   'net-test': 'ping 端口 连通性 探测',
