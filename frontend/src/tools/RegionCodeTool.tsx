@@ -1,13 +1,72 @@
 import { useMemo, useState } from 'react'
 import { Search, Check, Copy, Download, LayoutGrid, Table2, MapPin } from 'lucide-react'
+import pcaCode from 'china-division/dist/pca-code.json'
 import { ToolCard, btnSecondary, inputCls, selectCls } from '../components/ToolLayout'
 import { REGION_DATA, RegionItem } from '../data/regions'
+
+interface PcaNode {
+  code: string
+  name: string
+  children?: PcaNode[]
+}
+
+interface UnifiedRegion {
+  code: string
+  province: string
+  city: string
+  district: string
+  abbr: string
+  level: RegionItem['level'] | '区县'
+  areaCode: string
+  zipCode: string
+}
+
+const ALL_REGIONS: UnifiedRegion[] = (() => {
+  const prefByPrefix = new Map<string, RegionItem>()
+  const provAbbr = new Map<string, string>()
+  for (const r of REGION_DATA) {
+    prefByPrefix.set(r.code.slice(0, 4), r)
+    provAbbr.set(r.province, r.abbr)
+  }
+
+  const list: UnifiedRegion[] = REGION_DATA.map((r) => ({
+    code: r.code,
+    province: r.province,
+    city: r.city,
+    district: '',
+    abbr: r.abbr,
+    level: r.level,
+    areaCode: r.areaCode,
+    zipCode: r.zipCode,
+  }))
+
+  for (const prov of pcaCode as PcaNode[]) {
+    const abbr = provAbbr.get(prov.name) || ''
+    for (const city of prov.children || []) {
+      const cityName = city.name === '市辖区' ? prov.name : city.name
+      const parentPref = prefByPrefix.get(city.code.slice(0, 4)) || prefByPrefix.get(prov.code + '00')
+      for (const area of city.children || []) {
+        list.push({
+          code: area.code,
+          province: prov.name,
+          city: cityName,
+          district: area.name,
+          abbr: parentPref?.abbr || abbr,
+          level: '区县',
+          areaCode: parentPref?.areaCode || '-',
+          zipCode: parentPref?.zipCode || '-',
+        })
+      }
+    }
+  }
+  return list
+})()
 
 export function RegionCodeTool() {
   const [query, setQuery] = useState('')
   const [province, setProvince] = useState('全部')
   const [cityFilter, setCityFilter] = useState('全部')
-  const [onlyCapital, setOnlyCapital] = useState(false)
+  const [levelFilter, setLevelFilter] = useState<'all' | 'city' | 'district'>('all')
   const [view, setView] = useState<'card' | 'table'>('card')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(24)
@@ -15,24 +74,30 @@ export function RegionCodeTool() {
 
   const provinces = useMemo(() => {
     const set = new Set<string>()
-    for (const item of REGION_DATA) set.add(item.province)
+    for (const item of ALL_REGIONS) set.add(item.province)
     return ['全部', ...Array.from(set)]
   }, [])
 
   const citiesInProvince = useMemo(() => {
     if (province === '全部') return ['全部']
-    return ['全部', ...REGION_DATA.filter((r) => r.province === province).map((r) => r.city)]
+    const set = new Set<string>()
+    for (const r of ALL_REGIONS) {
+      if (r.province === province) set.add(r.city)
+    }
+    return ['全部', ...Array.from(set)]
   }, [province])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return REGION_DATA.filter((item) => {
+    return ALL_REGIONS.filter((item) => {
       if (province !== '全部' && item.province !== province) return false
       if (cityFilter !== '全部' && item.city !== cityFilter) return false
-      if (onlyCapital && item.level !== '直辖市' && item.level !== '省会') return false
+      if (levelFilter === 'city' && item.level === '区县') return false
+      if (levelFilter === 'district' && item.level !== '区县') return false
       if (!q) return true
       const areaNoZero = item.areaCode.replace(/^0+/, '')
       return (
+        item.district.toLowerCase().includes(q) ||
         item.city.toLowerCase().includes(q) ||
         item.province.toLowerCase().includes(q) ||
         item.abbr.includes(q) ||
@@ -42,7 +107,7 @@ export function RegionCodeTool() {
         item.zipCode.includes(q)
       )
     })
-  }, [query, province, cityFilter, onlyCapital])
+  }, [query, province, cityFilter, levelFilter])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const currentPage = Math.min(page, totalPages)
@@ -86,7 +151,7 @@ export function RegionCodeTool() {
     URL.revokeObjectURL(url)
   }
 
-  const levelBadge = (level: RegionItem['level']) => {
+  const levelBadge = (level: UnifiedRegion['level']) => {
     if (level === '直辖市' || level === '省会') {
       return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
     }
@@ -99,7 +164,7 @@ export function RegionCodeTool() {
   return (
     <ToolCard
       title="行政编码 / 区号查询"
-      description={`离线查询全国 ${REGION_DATA.length} 个地级及以上行政区划代码、电话区号、邮政编码及省级简称`}
+      description={`离线查询全国 ${ALL_REGIONS.length} 个省市区县行政区划代码、电话区号及省级简称`}
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">
@@ -164,15 +229,15 @@ export function RegionCodeTool() {
               <option key={c} value={c}>{c === '全部' ? '全部城市' : c}</option>
             ))}
           </select>
-          <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer select-none">
-            <input
-              type="checkbox"
-              checked={onlyCapital}
-              onChange={(e) => { setOnlyCapital(e.target.checked); setPage(1) }}
-              className="rounded"
-            />
-            仅看直辖市/省会
-          </label>
+          <select
+            value={levelFilter}
+            onChange={(e) => { setLevelFilter(e.target.value as any); setPage(1) }}
+            className={`${selectCls} min-w-[120px]`}
+          >
+            <option value="all">全部级别</option>
+            <option value="city">仅地级及以上</option>
+            <option value="district">仅区/县级</option>
+          </select>
           <span className="ml-auto text-xs text-neutral-500 dark:text-neutral-400">
             共 {filtered.length} 条
           </span>
@@ -215,13 +280,15 @@ export function RegionCodeTool() {
                 <div className="flex items-start justify-between gap-2">
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{item.city}</span>
+                      <span className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+                        {item.district || item.city}
+                      </span>
                       <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${levelBadge(item.level)}`}>
                         {item.level}
                       </span>
                     </div>
                     <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                      {item.province} · {item.abbr}
+                      {item.district ? `${item.province} · ${item.city} · ${item.abbr}` : `${item.province} · ${item.abbr}`}
                     </div>
                   </div>
                 </div>
@@ -273,7 +340,7 @@ export function RegionCodeTool() {
                 {paged.map((item) => (
                   <tr key={item.code} className="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
                     <td className="px-3 py-2 text-neutral-600 dark:text-neutral-300">{item.province}</td>
-                    <td className="px-3 py-2 font-medium">{item.city}</td>
+                    <td className="px-3 py-2 font-medium">{item.district ? `${item.city} · ${item.district}` : item.city}</td>
                     <td className="px-3 py-2">
                       <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${levelBadge(item.level)}`}>
                         {item.level}
