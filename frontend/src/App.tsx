@@ -281,8 +281,8 @@ const TOOL_KEYWORDS: Record<string, string> = {
                 </button>
 
                 {openCat === 'tools' && (
-                  <div className="absolute left-0 top-full pt-1.5 w-[520px]">
-                    <div className="theme-surface grid grid-cols-3 gap-3 rounded-xl border border-neutral-200/60 bg-white p-3 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
+                  <div className="absolute left-0 top-full z-50 pt-1.5 w-[520px] max-w-[calc(100vw-2rem)]">
+                    <div className="theme-surface grid max-h-[calc(100vh-4.5rem)] overflow-y-auto grid-cols-3 gap-3 rounded-xl border border-neutral-200/60 bg-white p-3 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
                       {TOOL_GROUPS.map((grp) => {
                         const items = TOOLS.filter((t) => t.category === grp.id)
                         return (
@@ -341,8 +341,8 @@ const TOOL_KEYWORDS: Record<string, string> = {
                 </button>
 
                 {openCat === 'doc' && (
-                  <div className="absolute left-0 top-full pt-1.5 w-48">
-                    <div className="theme-surface flex flex-col gap-1 rounded-xl border border-neutral-200/60 bg-white p-1.5 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
+                  <div className="absolute left-0 top-full z-50 pt-1.5 w-48 max-w-[calc(100vw-2rem)]">
+                    <div className="theme-surface flex max-h-[calc(100vh-4.5rem)] overflow-y-auto flex-col gap-1 rounded-xl border border-neutral-200/60 bg-white p-1.5 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
                       {[
                         { id: 'linux' as const, label: 'Linux 常用命令' },
                         { id: 'sql' as const, label: '关系型数据库 SQL' },
