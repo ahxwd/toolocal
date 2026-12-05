@@ -12,7 +12,7 @@ const MORSE_MAP: Record<string, string> = {
   '.': '.-.-.-', ',': '--..--', '?': '..--..', "'": '.----.', '!': '-.-.--',
   '/': '-..-.', '(': '-.--.', ')': '-.--.-', '&': '.-...', ':': '---...',
   ';': '-.-.-.', '=': '-...-', '+': '.-.-.', '-': '-....-', '_': '..--.-',
-  '"': '.-..-.', '$': '...-..-', '@': '.--.-.',
+  '"': '.-..-.', '$': '...-..-', '@': '.--.-.', '\\': '.-..-.',
 }
 
 const REVERSE_MORSE: Record<string, string> = Object.fromEntries(
@@ -28,8 +28,16 @@ export default function MorseCodeTool() {
   const output = useMemo(() => {
     if (!input.trim()) return ''
     if (mode === 'encode') {
-      return input
-        .toUpperCase()
+      const normalized = Array.from(input)
+        .map((ch) => {
+          const code = ch.codePointAt(0) ?? 0
+          if (code > 127) {
+            return `\\U${code.toString(16).toUpperCase().padStart(4, '0')}`
+          }
+          return ch.toUpperCase()
+        })
+        .join('')
+      return normalized
         .split('')
         .map((ch) => {
           if (ch === ' ') return '/'
@@ -37,7 +45,7 @@ export default function MorseCodeTool() {
         })
         .join(' ')
     }
-    return input
+    const decoded = input
       .trim()
       .split(/\s+/)
       .map((code) => {
@@ -45,6 +53,9 @@ export default function MorseCodeTool() {
         return REVERSE_MORSE[code] ?? code
       })
       .join('')
+    return decoded.replace(/\\U([0-9A-F]{4,6})/gi, (_, hex) =>
+      String.fromCodePoint(parseInt(hex, 16))
+    )
   }, [input, mode])
 
   const copyOutput = async () => {
@@ -61,6 +72,9 @@ export default function MorseCodeTool() {
     try {
       const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
       const ctx = new AudioCtx()
+      if (ctx.state === 'suspended') {
+        await ctx.resume()
+      }
       const dot = 0.07
       let t = ctx.currentTime + 0.05
       for (const ch of morse) {
@@ -69,7 +83,11 @@ export default function MorseCodeTool() {
           const osc = ctx.createOscillator()
           const gain = ctx.createGain()
           osc.type = 'sine'
-          osc.frequency.value = 650
+          osc.frequency.setValueAtTime(650, t)
+          gain.gain.setValueAtTime(0.001, t)
+          gain.gain.linearRampToValueAtTime(0.25, t + 0.005)
+          gain.gain.setValueAtTime(0.25, t + dur - 0.005)
+          gain.gain.linearRampToValueAtTime(0.001, t + dur)
           osc.connect(gain)
           gain.connect(ctx.destination)
           osc.start(t)
@@ -81,10 +99,11 @@ export default function MorseCodeTool() {
           t += dot * 4
         }
       }
+      const totalMs = Math.max(300, Math.ceil((t - ctx.currentTime) * 1000) + 200)
       setTimeout(() => {
-        ctx.close()
+        ctx.close().catch(() => {})
         setPlaying(false)
-      }, Math.max(300, (t - ctx.currentTime) * 1000))
+      }, totalMs)
     } catch {
       setPlaying(false)
     }
