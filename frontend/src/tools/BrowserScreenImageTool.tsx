@@ -156,12 +156,12 @@ export function BrowserScreenImageTool() {
 
   useEffect(() => {
     return () => {
-      images.forEach((img) => URL.revokeObjectURL(img.previewUrl))
+      // cleanup on unmount only
     }
-  }, [images])
+  }, [])
 
   const processFiles = (files: FileList | File[]) => {
-    const fileArray = Array.from(files).filter((f) => f.type.startsWith('image/'))
+    const fileArray = Array.from(files).filter((f) => !f.type || f.type.startsWith('image/'))
     fileArray.forEach((file) => {
       const previewUrl = URL.createObjectURL(file)
       const img = new Image()
