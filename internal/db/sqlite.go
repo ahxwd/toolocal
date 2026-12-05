@@ -309,7 +309,7 @@ type WatermarkConfig struct {
 
 func DefaultWatermarkConfig() WatermarkConfig {
 	return WatermarkConfig{
-		Enabled:    true,
+		Enabled:    false,
 		TextPrefix: "TooLocal",
 		Opacity:    0.08,
 		FontSize:   14,

@@ -3,7 +3,10 @@
 ## v0.1.9 (2026-12-05)
 
 ### ✨ Features
-- **全局水印配置与渲染**：新增 [WatermarkOverlay.tsx](file:///data/code/toolocal/frontend/src/components/WatermarkOverlay.tsx) 并在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中挂载全局水印；在 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理新增水印开关、文案、字体大小、透明度、旋转角度与颜色配置；后端 [sqlite.go](file:///data/code/toolocal/internal/db/sqlite.go)、[admin.go](file:///data/code/toolocal/internal/handler/admin.go) 与 [main.go](file:///data/code/toolocal/main.go) 新增 `site_settings` 水印配置持久化与公开读取接口。
+- **全局水印配置与渲染**：新增 [WatermarkOverlay.tsx](file:///data/code/toolocal/frontend/src/components/WatermarkOverlay.tsx) 并在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中挂载全局水印；在 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理新增水印开关、文案、字体大小、透明度、旋转角度与颜色配置；后端 [sqlite.go](file:///data/code/toolocal/internal/db/sqlite.go)、[admin.go](file:///data/code/toolocal/internal/handler/admin.go) 与 [main.go](file:///data/code/toolocal/main.go) 新增 `site_settings` 水印配置持久化与公开读取接口，默认关闭。
+
+### ⚡ Optimizations & Refactors
+- **工具分类重构**：在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将工具重新划分为「编码与格式」「网络与系统」「文本与转换」「文件与图片」「效率与实用」五个分组，提升导航清晰度。
 
 ## v0.1.8 (2026-12-05)
 

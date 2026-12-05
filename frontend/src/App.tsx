@@ -81,47 +81,54 @@ import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay
 interface ToolItem {
   id: string
   name: string
-  category: 'dev' | 'media' | 'efficiency' | 'doc' | 'soft'
+  category: 'encode' | 'network' | 'text' | 'file' | 'life' | 'doc' | 'soft'
   icon: any
   component: () => JSX.Element
   hidden?: boolean
 }
 
 const TOOLS: ToolItem[] = [
-  { id: 'json-yaml', name: 'JSON / YAML', category: 'dev', icon: Braces, component: JsonYamlTool },
-  { id: 'api-tester', name: 'Web 接口测试', category: 'dev', icon: Send, component: ApiTesterTool },
-  { id: 'base64', name: 'Base64 编解码', category: 'dev', icon: Binary, component: Base64Tool },
-  { id: 'regex', name: '正则测试', category: 'dev', icon: Regex, component: RegexTool },
-  { id: 'timestamp', name: '时间戳转换', category: 'dev', icon: Clock, component: TimestampTool },
-  { id: 'uuid', name: 'UUID 生成', category: 'dev', icon: Fingerprint, component: UuidTool },
-  { id: 'url', name: 'URL 编解码', category: 'dev', icon: Link, component: UrlTool },
-  { id: 'cron', name: 'Cron 解析', category: 'dev', icon: CalendarClock, component: CronTool },
-  { id: 'http', name: 'HTTP 状态码', category: 'dev', icon: Globe, component: HttpStatusTool },
-  { id: 'sql', name: 'SQL 格式化', category: 'dev', icon: Database, component: SqlTool },
-  { id: 'radix', name: '进制转换', category: 'dev', icon: Calculator, component: RadixTool },
-  { id: 'byte-unit', name: '字节单位转换', category: 'dev', icon: HardDrive, component: ByteUnitTool },
-  { id: 'hash', name: 'Hash 哈希计算', category: 'dev', icon: Hash, component: HashTool },
-  { id: 'ip-calc', name: 'IP 计算器/网段', category: 'dev', icon: Network, component: IpTool },
-  { id: 'net-test', name: 'Ping / 端口测试', category: 'dev', icon: Activity, component: NetTestTool },
-  { id: 'browser-screen-image', name: '浏览器/屏幕/图片分辨率', category: 'dev', icon: Monitor, component: BrowserScreenImageTool },
+  // 编码与格式
+  { id: 'json-yaml', name: 'JSON / YAML', category: 'encode', icon: Braces, component: JsonYamlTool },
+  { id: 'base64', name: 'Base64 编解码', category: 'encode', icon: Binary, component: Base64Tool },
+  { id: 'url', name: 'URL 编解码', category: 'encode', icon: Link, component: UrlTool },
+  { id: 'sql', name: 'SQL 格式化', category: 'encode', icon: Database, component: SqlTool },
+  { id: 'markdown-html', name: 'Markdown 转 HTML', category: 'encode', icon: FileCode2, component: MarkdownHtmlTool },
+  { id: 'hash', name: 'Hash 哈希计算', category: 'encode', icon: Hash, component: HashTool },
+  { id: 'regex', name: '正则测试', category: 'encode', icon: Regex, component: RegexTool },
+  { id: 'uuid', name: 'UUID 生成', category: 'encode', icon: Fingerprint, component: UuidTool },
 
-  { id: 'img-b64', name: '图片 Base64 互转', category: 'media', icon: Image, component: ImageBase64Tool },
-  { id: 'excel-csv', name: 'Excel 转 CSV', category: 'media', icon: FileSpreadsheet, component: ExcelCsvTool },
-  { id: 'markdown-html', name: 'Markdown 转 HTML', category: 'media', icon: FileCode2, component: MarkdownHtmlTool },
+  // 网络与系统
+  { id: 'api-tester', name: 'Web 接口测试', category: 'network', icon: Send, component: ApiTesterTool },
+  { id: 'http', name: 'HTTP 状态码', category: 'network', icon: Globe, component: HttpStatusTool },
+  { id: 'ip-calc', name: 'IP 计算器/网段', category: 'network', icon: Network, component: IpTool },
+  { id: 'net-test', name: 'Ping / 端口测试', category: 'network', icon: Activity, component: NetTestTool },
+  { id: 'browser-screen-image', name: '浏览器/屏幕/图片分辨率', category: 'network', icon: Monitor, component: BrowserScreenImageTool },
+  { id: 'timestamp', name: '时间戳转换', category: 'network', icon: Clock, component: TimestampTool },
+  { id: 'cron', name: 'Cron 解析', category: 'network', icon: CalendarClock, component: CronTool },
+  { id: 'radix', name: '进制转换', category: 'network', icon: Calculator, component: RadixTool },
+  { id: 'byte-unit', name: '字节单位转换', category: 'network', icon: HardDrive, component: ByteUnitTool },
 
-  { id: 'qrcode', name: '二维码生成', category: 'efficiency', icon: QrCode, component: QrCodeTool },
-  { id: 'password', name: '密码生成', category: 'efficiency', icon: KeyRound, component: PasswordTool },
-  { id: 'wordcount', name: '字数统计', category: 'efficiency', icon: FileText, component: WordCountTool },
-  { id: 'dedup', name: '文本去重', category: 'efficiency', icon: ListFilter, component: DedupTool },
-  { id: 'text-process', name: '文本处理', category: 'efficiency', icon: Type, component: TextProcessTool },
-  { id: 'diff', name: '文本比对', category: 'efficiency', icon: GitCompare, component: TextDiffTool },
-  { id: 'date-calc', name: '时间计算', category: 'efficiency', icon: CalendarDays, component: DateCalcTool },
-  { id: 'pinyin', name: '拼音转换', category: 'efficiency', icon: Languages, component: PinyinTool },
-  { id: 'full-half', name: '全半角转换', category: 'efficiency', icon: ArrowLeftRight, component: FullHalfWidthTool },
-  { id: 'region-code', name: '行政编码/区号', category: 'efficiency', icon: MapPin, component: RegionCodeTool },
-  { id: 'fileshare', name: '直链分享', category: 'efficiency', icon: UploadCloud, component: FileShareTool },
-  { id: 'batch-rename', name: '文件批量重命名', category: 'efficiency', icon: FileEdit, component: BatchRenameTool },
-  { id: 'zip-creator', name: 'ZIP 打包工具', category: 'efficiency', icon: Archive, component: ZipCreatorTool },
+  // 文本与转换
+  { id: 'wordcount', name: '字数统计', category: 'text', icon: FileText, component: WordCountTool },
+  { id: 'dedup', name: '文本去重', category: 'text', icon: ListFilter, component: DedupTool },
+  { id: 'text-process', name: '文本处理', category: 'text', icon: Type, component: TextProcessTool },
+  { id: 'diff', name: '文本比对', category: 'text', icon: GitCompare, component: TextDiffTool },
+  { id: 'pinyin', name: '拼音转换', category: 'text', icon: Languages, component: PinyinTool },
+  { id: 'full-half', name: '全半角转换', category: 'text', icon: ArrowLeftRight, component: FullHalfWidthTool },
+  { id: 'excel-csv', name: 'Excel 转 CSV', category: 'text', icon: FileSpreadsheet, component: ExcelCsvTool },
+
+  // 文件与图片
+  { id: 'img-b64', name: '图片 Base64 互转', category: 'file', icon: Image, component: ImageBase64Tool },
+  { id: 'fileshare', name: '直链分享', category: 'file', icon: UploadCloud, component: FileShareTool },
+  { id: 'batch-rename', name: '文件批量重命名', category: 'file', icon: FileEdit, component: BatchRenameTool },
+  { id: 'zip-creator', name: 'ZIP 打包工具', category: 'file', icon: Archive, component: ZipCreatorTool },
+
+  // 效率与实用
+  { id: 'qrcode', name: '二维码生成', category: 'life', icon: QrCode, component: QrCodeTool },
+  { id: 'password', name: '密码生成', category: 'life', icon: KeyRound, component: PasswordTool },
+  { id: 'date-calc', name: '时间计算', category: 'life', icon: CalendarDays, component: DateCalcTool },
+  { id: 'region-code', name: '行政编码/区号', category: 'life', icon: MapPin, component: RegionCodeTool },
 
   { id: 'cmd-lookup', name: '常用命令', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
   { id: 'downloads', name: '常用工具', category: 'soft', icon: FolderDown, component: DownloadsTool },
@@ -129,9 +136,11 @@ const TOOLS: ToolItem[] = [
 ]
 
 const TOOL_GROUPS = [
-  { id: 'dev', label: '技术工具' },
-  { id: 'media', label: '文档图片' },
-  { id: 'efficiency', label: '效率工具' },
+  { id: 'encode', label: '编码与格式' },
+  { id: 'network', label: '网络与系统' },
+  { id: 'text', label: '文本与转换' },
+  { id: 'file', label: '文件与图片' },
+  { id: 'life', label: '效率与实用' },
 ] as const
 
 type ThemeId = 'light' | 'dark' | 'one-dark' | 'nord' | 'tokyo-night'
