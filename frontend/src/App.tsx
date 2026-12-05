@@ -197,6 +197,8 @@ export default function App() {
       return []
     }
   })
+  const [favoritesExpanded, setFavoritesExpanded] = useState(false)
+  const [recentExpanded, setRecentExpanded] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchBoxRef = useRef<HTMLDivElement>(null)
 
@@ -276,14 +278,17 @@ export default function App() {
   }
 
   const favoriteTools = useMemo(
-    () => favoriteIds.map((id) => TOOLS.find((t) => t.id === id && !t.hidden)).filter((t): t is ToolItem => Boolean(t)).slice(0, 5),
+    () => favoriteIds.map((id) => TOOLS.find((t) => t.id === id && !t.hidden)).filter((t): t is ToolItem => Boolean(t)),
     [favoriteIds]
   )
 
   const recentTools = useMemo(
-    () => recentIds.map((id) => TOOLS.find((t) => t.id === id && !t.hidden)).filter((t): t is ToolItem => Boolean(t)).slice(0, 5),
+    () => recentIds.map((id) => TOOLS.find((t) => t.id === id && !t.hidden)).filter((t): t is ToolItem => Boolean(t)),
     [recentIds]
   )
+
+  const displayedFavorites = favoritesExpanded ? favoriteTools : favoriteTools.slice(0, 5)
+  const displayedRecent = recentExpanded ? recentTools : recentTools.slice(0, 5)
 
 const TOOL_KEYWORDS: Record<string, string> = {
   'json-yaml': 'json yaml 格式化 校验 转换',
@@ -695,13 +700,21 @@ const TOOL_KEYWORDS: Record<string, string> = {
                     <Star className="h-3.5 w-3.5 text-amber-500" />
                     <span>{t('我的收藏', 'Favorites', 'Favoriten')}</span>
                   </h2>
-                  <span className="text-[11px] text-neutral-400">
-                    {t('最多显示 5 个', 'Up to 5 items', 'Max. 5 Einträge')}
-                  </span>
+                  {favoriteTools.length > 5 && (
+                    <button
+                      type="button"
+                      onClick={() => setFavoritesExpanded((v) => !v)}
+                      className="text-[11px] font-medium text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                    >
+                      {favoritesExpanded
+                        ? t('收起', 'Collapse', 'Einklappen')
+                        : t(`展开全部 (${favoriteTools.length})`, `Show all (${favoriteTools.length})`, `Alle (${favoriteTools.length})`)}
+                    </button>
+                  )}
                 </div>
-                {favoriteTools.length > 0 ? (
+                {displayedFavorites.length > 0 ? (
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
-                    {favoriteTools.map((tool) => {
+                    {displayedFavorites.map((tool) => {
                       const Icon = tool.icon
                       return (
                         <div
@@ -743,13 +756,21 @@ const TOOL_KEYWORDS: Record<string, string> = {
                     <Clock className="h-3.5 w-3.5 text-blue-500" />
                     <span>{t('最近使用', 'Recently Used', 'Zuletzt verwendet')}</span>
                   </h2>
-                  <span className="text-[11px] text-neutral-400">
-                    {t('最多显示 5 个', 'Up to 5 items', 'Max. 5 Einträge')}
-                  </span>
+                  {recentTools.length > 5 && (
+                    <button
+                      type="button"
+                      onClick={() => setRecentExpanded((v) => !v)}
+                      className="text-[11px] font-medium text-neutral-500 transition hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100"
+                    >
+                      {recentExpanded
+                        ? t('收起', 'Collapse', 'Einklappen')
+                        : t(`展开全部 (${recentTools.length})`, `Show all (${recentTools.length})`, `Alle (${recentTools.length})`)}
+                    </button>
+                  )}
                 </div>
-                {recentTools.length > 0 ? (
+                {displayedRecent.length > 0 ? (
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
-                    {recentTools.map((tool) => {
+                    {displayedRecent.map((tool) => {
                       const Icon = tool.icon
                       const isFav = favoriteIds.includes(tool.id)
                       return (
