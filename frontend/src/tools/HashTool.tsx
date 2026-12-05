@@ -152,6 +152,8 @@ export function HashTool() {
   const [expectedHash, setExpectedHash] = useState('')
   const [fileName, setFileName] = useState<string | null>(null)
   const [fileBytes, setFileBytes] = useState<Uint8Array | null>(null)
+  const [fileError, setFileError] = useState<string | null>(null)
+  const [progress, setProgress] = useState<number | null>(null)
   const [results, setResults] = useState<HashResults>({ md5: '', sha1: '', sha256: '', sha384: '', sha512: '' })
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
@@ -192,10 +194,35 @@ export function HashTool() {
     return () => { cancelled = true }
   }, [input, fileBytes])
 
+  const MAX_FILE_SIZE = 4 * 1024 * 1024 * 1024 // 4 GB
+
   const handleFile = async (file: File) => {
-    const ab = await file.arrayBuffer()
-    setFileName(`${file.name} (${(file.size / 1024).toFixed(1)} KB)`)
-    setFileBytes(new Uint8Array(ab))
+    setFileError(null)
+    if (file.size > MAX_FILE_SIZE) {
+      setFileBytes(null)
+      setFileName(null)
+      setProgress(null)
+      setFileError(`文件 "${file.name}" 大小为 ${(file.size / 1024 / 1024 / 1024).toFixed(2)} GB，超过 4 GB 上限`)
+      return
+    }
+    const sizeLabel = file.size >= 1024 * 1024
+      ? `${(file.size / 1024 / 1024).toFixed(2)} MB`
+      : `${(file.size / 1024).toFixed(1)} KB`
+    setFileName(`${file.name} (${sizeLabel})`)
+    setProgress(0)
+
+    const chunkSize = 16 * 1024 * 1024 // 16 MB
+    const buffer = new Uint8Array(file.size)
+    let offset = 0
+    while (offset < file.size) {
+      const end = Math.min(offset + chunkSize, file.size)
+      const sliceBuf = await file.slice(offset, end).arrayBuffer()
+      buffer.set(new Uint8Array(sliceBuf), offset)
+      offset = end
+      setProgress(Math.round((offset / file.size) * 100))
+    }
+    setFileBytes(buffer)
+    setProgress(null)
   }
 
   const copy = (key: string, val: string) => {
@@ -239,7 +266,7 @@ export function HashTool() {
           </label>
           {fileBytes && (
             <button
-              onClick={() => { setFileBytes(null); setFileName(null) }}
+              onClick={() => { setFileBytes(null); setFileName(null); setFileError(null); setProgress(null) }}
               className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-rose-600 bg-rose-50 dark:bg-rose-900/20 rounded-lg"
             >
               <Trash2 className="w-3.5 h-3.5" />
@@ -250,9 +277,25 @@ export function HashTool() {
       }
     >
       <div className="space-y-4">
+        {fileError && (
+          <div className="p-3 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50/70 dark:bg-rose-950/30 text-xs text-rose-600 dark:text-rose-400">
+            {fileError}
+          </div>
+        )}
         {fileName ? (
-          <div className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/30 text-sm text-indigo-700 dark:text-indigo-300">
-            正在计算文件哈希：<span className="font-mono font-medium">{fileName}</span>
+          <div className="p-4 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50/50 dark:bg-indigo-950/30 text-sm text-indigo-700 dark:text-indigo-300 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span>{progress !== null ? '正在读取文件：' : '已加载文件：'}<span className="font-mono font-medium">{fileName}</span></span>
+              {progress !== null && <span className="font-mono text-xs">{progress}%</span>}
+            </div>
+            {progress !== null && (
+              <div className="w-full h-2 rounded-full bg-indigo-200/70 dark:bg-indigo-900/60 overflow-hidden">
+                <div
+                  className="h-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-150"
+                  style={{ width: `${progress}%` }}
+                />
+              </div>
+            )}
           </div>
         ) : (
           <textarea

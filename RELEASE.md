@@ -10,6 +10,7 @@
 - **全局水印配置与渲染**：新增 [WatermarkOverlay.tsx](file:///data/code/toolocal/frontend/src/components/WatermarkOverlay.tsx) 并在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中挂载全局水印；在 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理新增水印开关、文案、字体大小、透明度、旋转角度与颜色配置；在 [config.yaml](file:///data/code/toolocal/config.yaml) 与 [config.go](file:///data/code/toolocal/internal/config/config.go) 中新增 `watermark` 配置文件入口；后端 [sqlite.go](file:///data/code/toolocal/internal/db/sqlite.go)、[admin.go](file:///data/code/toolocal/internal/handler/admin.go) 与 [main.go](file:///data/code/toolocal/main.go) 新增 `site_settings` 水印配置持久化与公开读取接口，默认关闭。
 
 ### ⚡ Optimizations & Refactors
+- **Hash 文件大小限制与进度条**：在 [HashTool.tsx](file:///data/code/toolocal/frontend/src/tools/HashTool.tsx) 中增加 4 GB 文件大小上限校验与提示，并采用 16 MB 分片读取展示实时进度条。
 - **静态资源加速（分包 + Gzip + 强缓存）**：在 [vite.config.ts](file:///data/code/toolocal/frontend/vite.config.ts) 中配置 `manualChunks` 将大型第三方库拆分为独立 chunk；在 [main.go](file:///data/code/toolocal/main.go) 中为静态资源增加实时 Gzip 压缩与 `/assets/*` 长期强缓存（`max-age=31536000, immutable`），大幅提升 Cloudflare 等代理场景下的首屏加载速度。
 - **工具分类重构**：在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将工具重新划分为「编码与格式」「网络与系统」「文本与转换」「文件与图片」「效率与实用」五个分组，提升导航清晰度。
 
