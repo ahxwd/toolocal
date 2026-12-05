@@ -81,6 +81,7 @@ import BatchTimestampTool from './tools/BatchTimestampTool'
 import ImageCompressTool from './tools/ImageCompressTool'
 import MorseCodeTool from './tools/MorseCodeTool'
 import { RaidCalcTool } from './tools/RaidCalcTool'
+import { ImageRectCropTool } from './tools/ImageRectCropTool'
 import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
 import { useI18n, type Language } from './i18n'
 
@@ -132,6 +133,7 @@ const TOOLS: ToolItem[] = [
   // 文件与图片
   { id: 'img-b64', name: '图片 Base64 互转', nameEn: 'Image Base64', nameDe: 'Bild / Base64', category: 'file', icon: Image, component: ImageBase64Tool },
   { id: 'img-compress', name: '图片压缩', nameEn: 'Image Compress', nameDe: 'Bildkomprimierung', category: 'file', icon: Image, component: ImageCompressTool },
+  { id: 'img-rect-crop', name: '图片区域抠图 (Rect)', nameEn: 'Image Rect Crop', nameDe: 'Bildbereich-Zuschnitt', category: 'file', icon: Image, component: ImageRectCropTool },
   { id: 'fileshare', name: '直链分享', nameEn: 'Direct File Share', nameDe: 'Direkte Dateifreigabe', category: 'file', icon: UploadCloud, component: FileShareTool },
   { id: 'batch-rename', name: '文件批量重命名', nameEn: 'Batch Rename', nameDe: 'Stapel-Umbenennung', category: 'file', icon: FileEdit, component: BatchRenameTool },
   { id: 'zip-creator', name: 'ZIP 打包工具', nameEn: 'ZIP Creator', nameDe: 'ZIP-Archiv-Ersteller', category: 'file', icon: Archive, component: ZipCreatorTool },
@@ -306,6 +308,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
   'radix': '进制 二进制 十六进制 hex',
   'byte-unit': '字节 kb mb gb gib 带宽',
   'raid-calc': 'raid 0 1 5 6 10 阵列 磁盘 容量 计算 冗余 热备',
+  'img-rect-crop': '图片 抠图 裁剪 rect x y width height json 坐标 框选',
   'hash': 'hash md5 sha256 sha512 校验',
   'ip-calc': 'ip cidr 子网掩码 网段',
   'net-test': 'ping 端口 连通性 探测',
