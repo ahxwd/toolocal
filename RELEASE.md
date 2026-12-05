@@ -3,6 +3,7 @@
 ## v0.1.8 (2026-12-05)
 
 ### ✨ Features
+- **行政编码增加全国车牌号码简称**：在 [regions.ts](file:///data/code/toolocal/frontend/src/data/regions.ts) 中新增全国地级及以上行政区划车牌简称映射 `PLATE_CODE_MAP`；[RegionCodeTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegionCodeTool.tsx) 支持按车牌简称（如 `冀A`、`粤B`）检索、在卡片与表格视图中展示并一键复制车牌简称，以及在导出 CSV 中包含车牌简称列。
 - **浏览器 / 屏幕 / 图片分辨率检测工具**：新增 [BrowserScreenImageTool.tsx](file:///data/code/toolocal/frontend/src/tools/BrowserScreenImageTool.tsx) 并注册至 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx)，支持获取当前浏览器名称、版本号、渲染引擎、操作系统与完整 User-Agent，实时获取屏幕逻辑分辨率、物理像素估算、DPR、可用工作区与浏览器视口大小，以及本地多图上传/拖拽获取真实像素分辨率、宽高比与百万像素数。
 
 ## v0.1.7 (2026-12-05)

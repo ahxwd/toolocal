@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Search, Check, Copy, Download, LayoutGrid, Table2, MapPin } from 'lucide-react'
 import pcaCode from 'china-division/dist/pca-code.json'
 import { ToolCard, btnSecondary, inputCls, selectCls } from '../components/ToolLayout'
-import { REGION_DATA, RegionItem } from '../data/regions'
+import { REGION_DATA, RegionItem, PLATE_CODE_MAP } from '../data/regions'
 
 interface PcaNode {
   code: string
@@ -19,6 +19,7 @@ interface UnifiedRegion {
   level: RegionItem['level'] | '区县'
   areaCode: string
   zipCode: string
+  plateCode: string
 }
 
 const ALL_REGIONS: UnifiedRegion[] = (() => {
@@ -38,6 +39,7 @@ const ALL_REGIONS: UnifiedRegion[] = (() => {
     level: r.level,
     areaCode: r.areaCode,
     zipCode: r.zipCode,
+    plateCode: PLATE_CODE_MAP[r.code] || r.abbr,
   }))
 
   for (const prov of pcaCode as PcaNode[]) {
@@ -55,6 +57,7 @@ const ALL_REGIONS: UnifiedRegion[] = (() => {
           level: '区县',
           areaCode: parentPref?.areaCode || '-',
           zipCode: parentPref?.zipCode || '-',
+          plateCode: (parentPref && PLATE_CODE_MAP[parentPref.code]) || abbr || '-',
         })
       }
     }
@@ -101,6 +104,7 @@ export function RegionCodeTool() {
         item.city.toLowerCase().includes(q) ||
         item.province.toLowerCase().includes(q) ||
         item.abbr.includes(q) ||
+        item.plateCode.toLowerCase().includes(q) ||
         item.code.includes(q) ||
         item.areaCode.includes(q) ||
         areaNoZero.includes(q) ||
@@ -138,9 +142,9 @@ export function RegionCodeTool() {
   }
 
   const exportCsv = () => {
-    const header = '省份,城市,级别,简称,行政区划代码,电话区号,邮政编码\n'
+    const header = '省份,城市,级别,简称,车牌简称,行政区划代码,电话区号,邮政编码\n'
     const rows = filtered
-      .map((r) => `${r.province},${r.city},${r.level},${r.abbr},${r.code},${r.areaCode},${r.zipCode}`)
+      .map((r) => `${r.province},${r.city},${r.level},${r.abbr},${r.plateCode},${r.code},${r.areaCode},${r.zipCode}`)
       .join('\n')
     const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
@@ -304,6 +308,7 @@ export function RegionCodeTool() {
                     { k: `${item.code}-code`, label: '区划代码', val: item.code },
                     { k: `${item.code}-area`, label: '电话区号', val: item.areaCode },
                     { k: `${item.code}-zip`, label: '邮政编码', val: item.zipCode },
+                    { k: `${item.code}-plate`, label: '车牌简称', val: item.plateCode },
                   ].map((chip) => {
                     const isCopied = copiedKey === chip.k
                     return (
@@ -337,6 +342,7 @@ export function RegionCodeTool() {
                   <th className="px-3 py-2.5 font-medium">城市</th>
                   <th className="px-3 py-2.5 font-medium">级别</th>
                   <th className="px-3 py-2.5 font-medium">简称</th>
+                  <th className="px-3 py-2.5 font-medium">车牌简称</th>
                   <th className="px-3 py-2.5 font-medium">行政区划代码</th>
                   <th className="px-3 py-2.5 font-medium">电话区号</th>
                   <th className="px-3 py-2.5 font-medium">邮政编码</th>
@@ -354,6 +360,7 @@ export function RegionCodeTool() {
                     </td>
                     <td className="px-3 py-2 text-neutral-500 dark:text-neutral-400">{item.abbr}</td>
                     {[
+                      { k: `${item.code}-t-plate`, val: item.plateCode },
                       { k: `${item.code}-t-code`, val: item.code },
                       { k: `${item.code}-t-area`, val: item.areaCode },
                       { k: `${item.code}-t-zip`, val: item.zipCode },
