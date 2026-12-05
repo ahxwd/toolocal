@@ -2,6 +2,7 @@ package db
 
 import (
 	"database/sql"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -88,6 +89,10 @@ func NewStore(dataDir string) (*Store, error) {
 		desc TEXT DEFAULT '',
 		params TEXT DEFAULT '',
 		metrics TEXT DEFAULT ''
+	);
+	CREATE TABLE IF NOT EXISTS site_settings (
+		key TEXT PRIMARY KEY,
+		value TEXT NOT NULL
 	);
 	`
 	if _, err := sqlDB.Exec(schema); err != nil {
@@ -291,5 +296,58 @@ func (s *Store) UpdateCommand(c *CommandItem) error {
 
 func (s *Store) DeleteCommand(id int64) error {
 	_, err := s.db.Exec(`DELETE FROM commands WHERE id = ?`, id)
+	return err
+}
+
+type WatermarkConfig struct {
+	Enabled    bool    `json:"enabled"`
+	TextPrefix string  `json:"text_prefix"`
+	Opacity    float64 `json:"opacity"`
+	FontSize   int     `json:"font_size"`
+	ShowTime   bool    `json:"show_time"`
+}
+
+func DefaultWatermarkConfig() WatermarkConfig {
+	return WatermarkConfig{
+		Enabled:    true,
+		TextPrefix: "TooLocal",
+		Opacity:    0.08,
+		FontSize:   14,
+		ShowTime:   false,
+	}
+}
+
+func (s *Store) GetWatermarkConfig() WatermarkConfig {
+	cfg := DefaultWatermarkConfig()
+	var raw string
+	err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'watermark_config'`).Scan(&raw)
+	if err != nil || raw == "" {
+		return cfg
+	}
+	_ = json.Unmarshal([]byte(raw), &cfg)
+	if cfg.Opacity <= 0 || cfg.Opacity > 1 {
+		cfg.Opacity = 0.08
+	}
+	if cfg.FontSize < 10 || cfg.FontSize > 48 {
+		cfg.FontSize = 14
+	}
+	return cfg
+}
+
+func (s *Store) SaveWatermarkConfig(cfg WatermarkConfig) error {
+	if cfg.Opacity <= 0 || cfg.Opacity > 1 {
+		cfg.Opacity = 0.08
+	}
+	if cfg.FontSize < 10 || cfg.FontSize > 48 {
+		cfg.FontSize = 14
+	}
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(
+		`INSERT INTO site_settings (key, value) VALUES ('watermark_config', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+		string(data),
+	)
 	return err
 }

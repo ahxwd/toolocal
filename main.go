@@ -81,6 +81,8 @@ func main() {
 
 	adminMux := http.NewServeMux()
 	adminMux.HandleFunc("GET /api/admin/ping", adminHandler.Ping)
+	mux.HandleFunc("GET /api/watermark", adminHandler.GetWatermark)
+	adminMux.HandleFunc("PUT /api/admin/watermark", adminHandler.UpdateWatermark)
 	adminMux.HandleFunc("GET /api/admin/shares", adminHandler.ListShares)
 	adminMux.HandleFunc("DELETE /api/admin/shares/{code}", adminHandler.DeleteShare)
 	adminMux.HandleFunc("GET /api/admin/audit", adminHandler.ListAuditLogs)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2, RefreshCw, Eye, Plus, Upload, ShieldAlert } from 'lucide-react'
 import { ToolCard, CopyButton, StatusBanner, btnPrimary, btnSecondary, inputCls, selectCls, textareaCls } from '../components/ToolLayout'
+import { WatermarkConfig } from '../components/WatermarkOverlay'
 
 interface ShareItem {
   id: number
@@ -51,7 +52,15 @@ function formatSize(bytes: number): string {
 export function AdminTool() {
   const [allowed, setAllowed] = useState<boolean | null>(null)
   const [clientIp, setClientIp] = useState('')
-  const [tab, setTab] = useState<'shares' | 'commands' | 'downloads'>('shares')
+  const [tab, setTab] = useState<'shares' | 'commands' | 'downloads' | 'watermark'>('shares')
+  const [wmConfig, setWmConfig] = useState<WatermarkConfig>({
+    enabled: true,
+    text_prefix: 'TooLocal',
+    opacity: 0.08,
+    font_size: 14,
+    show_time: false,
+  })
+  const [wmSaving, setWmSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
@@ -116,11 +125,44 @@ export function AdminTool() {
     checkAccess()
   }, [])
 
+  const loadWatermark = async () => {
+    try {
+      const res = await fetch('api/watermark')
+      const data = await res.json()
+      if (data?.config) setWmConfig(data.config)
+    } catch {
+      // ignore
+    }
+  }
+
+  const saveWatermark = async () => {
+    setWmSaving(true)
+    setErr('')
+    setMsg('')
+    try {
+      const res = await fetch('api/admin/watermark', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(wmConfig),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || '保存水印配置失败')
+      if (data?.config) setWmConfig(data.config)
+      window.dispatchEvent(new Event('watermark-updated'))
+      setMsg('防泄漏水印配置已保存并实时生效')
+    } catch (e: any) {
+      setErr(e.message || '保存水印配置失败')
+    } finally {
+      setWmSaving(false)
+    }
+  }
+
   useEffect(() => {
     if (!allowed) return
     if (tab === 'shares') loadShares()
     else if (tab === 'commands') loadCommands()
     else if (tab === 'downloads') loadDownloads()
+    else if (tab === 'watermark') loadWatermark()
   }, [allowed, tab, auditCode])
 
   const cancelShare = async (code: string) => {
@@ -263,6 +305,7 @@ export function AdminTool() {
               { id: 'shares' as const, label: '直链分享与审计' },
               { id: 'commands' as const, label: '文档命令管理' },
               { id: 'downloads' as const, label: '软件目录管理' },
+              { id: 'watermark' as const, label: '防泄漏水印' },
             ].map((t) => (
               <button
                 key={t.id}
@@ -281,6 +324,8 @@ export function AdminTool() {
             onClick={() => {
               if (tab === 'shares') loadShares()
               else if (tab === 'commands') loadCommands()
+              else if (tab === 'downloads') loadDownloads()
+              else if (tab === 'watermark') loadWatermark()
               else loadDownloads()
             }}
             className={btnSecondary}
@@ -540,6 +585,90 @@ export function AdminTool() {
                 )
               })}
               {dlFiles.length === 0 && <div className="py-8 text-center text-xs text-neutral-400">软件目录下暂无文件</div>}
+            </div>
+          </div>
+        )}
+
+        {tab === 'watermark' && (
+          <div className="max-w-xl space-y-4 rounded-xl border border-neutral-200/70 bg-neutral-50/50 p-5 dark:border-neutral-800 dark:bg-neutral-900/40">
+            <div>
+              <h3 className="text-sm font-semibold">全站防泄漏水印配置</h3>
+              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                开启后，所有访问网站的页面将自动叠加包含当前访问者 IP 的斜向透明水印。
+              </p>
+            </div>
+
+            <label className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <span className="text-sm font-medium">启用全站防泄漏水印</span>
+              <input
+                type="checkbox"
+                checked={wmConfig.enabled}
+                onChange={(e) => setWmConfig({ ...wmConfig, enabled: e.target.checked })}
+                className="h-4 w-4 accent-indigo-600"
+              />
+            </label>
+
+            <div className="space-y-1.5">
+              <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                水印前缀文本（留空则仅显示访问者 IP）
+              </label>
+              <input
+                type="text"
+                value={wmConfig.text_prefix}
+                onChange={(e) => setWmConfig({ ...wmConfig, text_prefix: e.target.value })}
+                placeholder="例如：TooLocal 或 内部保密"
+                className={inputCls}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                  透明度 ({wmConfig.opacity.toFixed(2)})
+                </label>
+                <input
+                  type="range"
+                  min="0.02"
+                  max="0.30"
+                  step="0.01"
+                  value={wmConfig.opacity}
+                  onChange={(e) => setWmConfig({ ...wmConfig, opacity: parseFloat(e.target.value) })}
+                  className="w-full accent-indigo-600"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                  字体大小 ({wmConfig.font_size} px)
+                </label>
+                <input
+                  type="range"
+                  min="10"
+                  max="28"
+                  step="1"
+                  value={wmConfig.font_size}
+                  onChange={(e) => setWmConfig({ ...wmConfig, font_size: parseInt(e.target.value, 10) })}
+                  className="w-full accent-indigo-600"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+              <span className="text-sm font-medium">水印中附带当前时间</span>
+              <input
+                type="checkbox"
+                checked={wmConfig.show_time}
+                onChange={(e) => setWmConfig({ ...wmConfig, show_time: e.target.checked })}
+                className="h-4 w-4 accent-indigo-600"
+              />
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button type="button" onClick={loadWatermark} className={btnSecondary}>
+                重置
+              </button>
+              <button type="button" onClick={saveWatermark} disabled={wmSaving} className={btnPrimary}>
+                {wmSaving ? '保存中...' : '保存并应用'}
+              </button>
             </div>
           </div>
         )}

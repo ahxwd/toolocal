@@ -76,6 +76,7 @@ import { MarkdownHtmlTool } from './tools/MarkdownHtmlTool'
 import { BatchRenameTool } from './tools/BatchRenameTool'
 import { ZipCreatorTool } from './tools/ZipCreatorTool'
 import { BrowserScreenImageTool } from './tools/BrowserScreenImageTool'
+import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
 
 interface ToolItem {
   id: string
@@ -263,8 +264,30 @@ const TOOL_KEYWORDS: Record<string, string> = {
   const activeTool = TOOLS.find((t) => t.id === activeId)
   const ActiveComponent = activeTool?.component
 
+  const [watermark, setWatermark] = useState<{ config: WatermarkConfig; ip: string }>({
+    config: { enabled: false, text_prefix: 'TooLocal', opacity: 0.08, font_size: 14, show_time: false },
+    ip: '',
+  })
+
+  useEffect(() => {
+    const loadWatermark = () => {
+      fetch('api/watermark')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.config) {
+            setWatermark({ config: data.config, ip: data.ip || '' })
+          }
+        })
+        .catch(() => {})
+    }
+    loadWatermark()
+    window.addEventListener('watermark-updated', loadWatermark)
+    return () => window.removeEventListener('watermark-updated', loadWatermark)
+  }, [])
+
   return (
     <div className="theme-page min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">
+      <WatermarkOverlay config={watermark.config} ip={watermark.ip} />
       {/* Top Navbar */}
       <header className="theme-header sticky top-0 z-40 border-b border-neutral-200/50 bg-white/80 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-neutral-800/40 dark:bg-neutral-950/80">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-6">
@@ -272,11 +295,8 @@ const TOOL_KEYWORDS: Record<string, string> = {
           <div className="flex items-center gap-6">
             <button
               onClick={() => setActiveId('home')}
-              className="flex items-center gap-2 font-semibold tracking-tight text-neutral-950 dark:text-white"
+              className="flex items-center font-semibold tracking-tight text-neutral-950 dark:text-white"
             >
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-neutral-900 text-white dark:bg-white dark:text-neutral-900">
-                <Terminal className="h-4 w-4" />
-              </div>
               <span>TooLocal</span>
             </button>
 

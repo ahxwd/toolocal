@@ -262,3 +262,24 @@ func (h *AdminHandler) DeleteDownloadFile(w http.ResponseWriter, r *http.Request
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": relPath})
 }
+
+func (h *AdminHandler) GetWatermark(w http.ResponseWriter, r *http.Request) {
+	cfg := h.store.GetWatermarkConfig()
+	writeJSON(w, http.StatusOK, map[string]any{
+		"config": cfg,
+		"ip":     extractIP(r),
+	})
+}
+
+func (h *AdminHandler) UpdateWatermark(w http.ResponseWriter, r *http.Request) {
+	var cfg db.WatermarkConfig
+	if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "参数格式错误"})
+		return
+	}
+	if err := h.store.SaveWatermarkConfig(cfg); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存水印配置失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"config": h.store.GetWatermarkConfig()})
+}
