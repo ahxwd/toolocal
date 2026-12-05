@@ -10,13 +10,13 @@ export default defineConfig({
     cssTarget: ['firefox102', 'chrome100', 'safari15'],
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-icons': ['lucide-react'],
-          'vendor-xlsx': ['xlsx'],
-          'vendor-zip': ['jszip', '@zip.js/zip.js'],
-          'vendor-region': ['china-division'],
-          'vendor-tools': ['sql-formatter', 'marked', 'cron-parser', 'js-yaml'],
+        manualChunks(id) {
+          if (id.includes('node_modules/xlsx/')) {
+            return 'vendor-xlsx'
+          }
+          if (id.includes('node_modules/jszip/') || id.includes('node_modules/@zip.js/')) {
+            return 'vendor-zip'
+          }
         },
       },
     },
