@@ -133,7 +133,7 @@ const TOOLS: ToolItem[] = [
   // 文件与图片
   { id: 'img-b64', name: '图片 Base64 互转', nameEn: 'Image Base64', nameDe: 'Bild / Base64', category: 'file', icon: Image, component: ImageBase64Tool },
   { id: 'img-compress', name: '图片压缩', nameEn: 'Image Compress', nameDe: 'Bildkomprimierung', category: 'file', icon: Image, component: ImageCompressTool },
-  { id: 'img-rect-crop', name: '图片区域抠图 (Rect)', nameEn: 'Image Rect Crop', nameDe: 'Bildbereich-Zuschnitt', category: 'file', icon: Image, component: ImageRectCropTool },
+  { id: 'img-rect-crop', name: '图片区域抠图', nameEn: 'Image Rect Crop', nameDe: 'Bildbereich-Zuschnitt', category: 'file', icon: Image, component: ImageRectCropTool },
   { id: 'fileshare', name: '直链分享', nameEn: 'Direct File Share', nameDe: 'Direkte Dateifreigabe', category: 'file', icon: UploadCloud, component: FileShareTool },
   { id: 'batch-rename', name: '文件批量重命名', nameEn: 'Batch Rename', nameDe: 'Stapel-Umbenennung', category: 'file', icon: FileEdit, component: BatchRenameTool },
   { id: 'zip-creator', name: 'ZIP 打包工具', nameEn: 'ZIP Creator', nameDe: 'ZIP-Archiv-Ersteller', category: 'file', icon: Archive, component: ZipCreatorTool },

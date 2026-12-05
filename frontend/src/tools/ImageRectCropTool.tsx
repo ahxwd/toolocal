@@ -133,7 +133,7 @@ export function ImageRectCropTool() {
 
   return (
     <ToolCard
-      title={t('图片区域抠图 (Rect)', 'Image Rect Crop', 'Bildbereich-Zuschnitt (Rect)')}
+      title={t('图片区域抠图', 'Image Rect Crop', 'Bildbereich-Zuschnitt')}
       description={t(
         '上传图片并输入 rect (x, y, width, height) 数值或 JSON 对象，实时预览目标框并自动抠出导出',
         'Upload an image and enter rect (x, y, width, height) values or JSON to preview and crop the target box',
