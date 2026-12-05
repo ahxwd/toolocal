@@ -15,9 +15,9 @@ export function ImageRectCropTool() {
   const [imageUrl, setImageUrl] = useState<string>('')
   const [imageName, setImageName] = useState<string>('cropped.png')
   const [naturalSize, setNaturalSize] = useState<{ w: number; h: number } | null>(null)
-  const [rect, setRect] = useState<Rect>({ x: 0, y: 0, width: 200, height: 200 })
+  const [rect, setRect] = useState<Rect>({ x: 0, y: 0, width: 1, height: 1 })
   const [jsonInput, setJsonInput] = useState<string>(
-    JSON.stringify({ x: 0, y: 0, width: 200, height: 200 }, null, 2)
+    JSON.stringify({ x: 0, y: 0, width: 1, height: 1 }, null, 2)
   )
   const [jsonError, setJsonError] = useState<string>('')
   const [isDragging, setIsDragging] = useState(false)
@@ -42,8 +42,8 @@ export function ImageRectCropTool() {
       const initRect: Rect = {
         x: 0,
         y: 0,
-        width: Math.min(w, 300),
-        height: Math.min(h, 300),
+        width: 1,
+        height: 1,
       }
       setRect(initRect)
       setJsonInput(JSON.stringify(initRect, null, 2))
@@ -80,7 +80,7 @@ export function ImageRectCropTool() {
     }
   }
 
-  // 在 Canvas 上实时抠出目标区域
+  // 在 Canvas 上实时抠出目标区域（rect 为 0~1 归一化坐标）
   useEffect(() => {
     const canvas = canvasRef.current
     const img = imgRef.current
@@ -90,23 +90,35 @@ export function ImageRectCropTool() {
       ctx?.clearRect(0, 0, canvas.width, canvas.height)
       return
     }
-    const w = Math.max(1, Math.round(rect.width))
-    const h = Math.max(1, Math.round(rect.height))
+    const sx = rect.x * naturalSize.w
+    const sy = rect.y * naturalSize.h
+    const sw = rect.width * naturalSize.w
+    const sh = rect.height * naturalSize.h
+    const w = Math.max(1, Math.round(sw))
+    const h = Math.max(1, Math.round(sh))
     canvas.width = w
     canvas.height = h
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     ctx.clearRect(0, 0, w, h)
-    ctx.drawImage(img, rect.x, rect.y, rect.width, rect.height, 0, 0, w, h)
+    ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h)
   }, [rect, naturalSize])
 
   const overlayStyle = useMemo(() => {
     if (!naturalSize || naturalSize.w <= 0 || naturalSize.h <= 0) return null
     return {
-      left: `${(rect.x / naturalSize.w) * 100}%`,
-      top: `${(rect.y / naturalSize.h) * 100}%`,
-      width: `${(rect.width / naturalSize.w) * 100}%`,
-      height: `${(rect.height / naturalSize.h) * 100}%`,
+      left: `${rect.x * 100}%`,
+      top: `${rect.y * 100}%`,
+      width: `${rect.width * 100}%`,
+      height: `${rect.height * 100}%`,
+    }
+  }, [rect, naturalSize])
+
+  const cropPixelSize = useMemo(() => {
+    if (!naturalSize) return { w: 0, h: 0 }
+    return {
+      w: Math.max(0, Math.round(rect.width * naturalSize.w)),
+      h: Math.max(0, Math.round(rect.height * naturalSize.h)),
     }
   }, [rect, naturalSize])
 
@@ -182,12 +194,12 @@ export function ImageRectCropTool() {
         <div className="flex flex-col gap-3 rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-4 dark:border-neutral-800/60 dark:bg-neutral-900/30">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              {t('Rect 坐标参数 (px)', 'Rect Coordinates (px)', 'Rect-Koordinaten (px)')}
+              {t('Rect 归一化坐标 (0~1)', 'Normalized Rect (0~1)', 'Normalisiertes Rect (0~1)')}
             </span>
             {naturalSize && (
               <button
                 type="button"
-                onClick={() => updateRectFromFields({ x: 0, y: 0, width: naturalSize.w, height: naturalSize.h })}
+                onClick={() => updateRectFromFields({ x: 0, y: 0, width: 1, height: 1 })}
                 className={btnSecondary}
               >
                 {t('重置为全图', 'Reset Full', 'Zurücksetzen')}
@@ -200,6 +212,9 @@ export function ImageRectCropTool() {
                 <span className="font-mono font-semibold">{field}</span>
                 <input
                   type="number"
+                  min={0}
+                  max={1}
+                  step="any"
                   value={rect[field]}
                   onChange={(e) => updateRectFromFields({ [field]: Number(e.target.value) || 0 })}
                   className={inputCls}
@@ -249,7 +264,7 @@ export function ImageRectCropTool() {
               <div className="flex items-center gap-1.5 text-xs font-semibold text-neutral-500">
                 <Crop className="h-3.5 w-3.5 text-indigo-500" />
                 <span>
-                  {t('抠图结果', 'Cropped Result', 'Ergebnis')} ({Math.max(0, Math.round(rect.width))} × {Math.max(0, Math.round(rect.height))} px)
+                  {t('抠图结果', 'Cropped Result', 'Ergebnis')} ({cropPixelSize.w} × {cropPixelSize.h} px)
                 </span>
               </div>
               <button
