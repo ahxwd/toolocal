@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@zip.js/zip.js": "^2.25.1",
     "china-division": "^2.7.0",
     "cron-parser": "^4.9.0",
     "cronstrue": "^2.50.0",

@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
-import JSZip from 'jszip'
-import { Archive, FilePlus2, FolderInput, Trash2, X } from 'lucide-react'
+import { BlobReader, BlobWriter, ZipWriter } from '@zip.js/zip.js'
+import { Archive, Eye, EyeOff, FilePlus2, FolderInput, Lock, Trash2, X } from 'lucide-react'
 
 interface ZipEntry {
   id: string
@@ -18,10 +18,13 @@ export function ZipCreatorTool() {
   const [entries, setEntries] = useState<ZipEntry[]>([])
   const [zipName, setZipName] = useState('archive.zip')
   const [compressionLevel, setCompressionLevel] = useState<number>(6)
+  const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [useZipCrypto, setUseZipCrypto] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const [packing, setPacking] = useState(false)
   const [progress, setProgress] = useState(0)
-  const [lastResult, setLastResult] = useState<{ size: number; name: string } | null>(null)
+  const [lastResult, setLastResult] = useState<{ size: number; name: string; encrypted: boolean } | null>(null)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const folderInputRef = useRef<HTMLInputElement>(null)
@@ -58,22 +61,36 @@ export function ZipCreatorTool() {
     setPacking(true)
     setProgress(0)
     try {
-      const zip = new JSZip()
+      const hasPassword = password.length > 0
+      const blobWriter = new BlobWriter('application/zip')
+      const zipWriter = new ZipWriter(blobWriter, {
+        level: compressionLevel,
+        ...(hasPassword
+          ? {
+              password,
+              zipCrypto: useZipCrypto,
+            }
+          : {}),
+      })
+
+      const totalBytes = Math.max(1, totalSize)
+      let processedBytes = 0
+
       for (const item of entries) {
         const cleanPath = item.archivePath.replace(/^\/+/, '') || item.file.name
-        zip.file(cleanPath, item.file)
+        const fileSize = item.file.size
+        await zipWriter.add(cleanPath, new BlobReader(item.file), {
+          onprogress: async (current) => {
+            const pct = Math.min(99, Math.round(((processedBytes + current) / totalBytes) * 100))
+            setProgress(pct)
+          },
+        })
+        processedBytes += fileSize
+        setProgress(Math.min(99, Math.round((processedBytes / totalBytes) * 100)))
       }
 
-      const blob = await zip.generateAsync(
-        {
-          type: 'blob',
-          compression: compressionLevel === 0 ? 'STORE' : 'DEFLATE',
-          compressionOptions: compressionLevel === 0 ? undefined : { level: compressionLevel },
-        },
-        (meta) => {
-          setProgress(Math.round(meta.percent))
-        }
-      )
+      const blob = await zipWriter.close()
+      setProgress(100)
 
       const finalName = zipName.trim().endsWith('.zip') ? zipName.trim() : `${zipName.trim() || 'archive'}.zip`
       const url = URL.createObjectURL(blob)
@@ -82,7 +99,7 @@ export function ZipCreatorTool() {
       a.download = finalName
       a.click()
       URL.revokeObjectURL(url)
-      setLastResult({ size: blob.size, name: finalName })
+      setLastResult({ size: blob.size, name: finalName, encrypted: hasPassword })
     } finally {
       setPacking(false)
     }
@@ -94,7 +111,7 @@ export function ZipCreatorTool() {
         <div className="flex items-center gap-2">
           <Archive className="w-5 h-5 text-blue-600" />
           <h2 className="text-lg font-semibold text-slate-800">ZIP 打包工具</h2>
-          <span className="text-xs text-slate-500">（纯浏览器本地压缩，不上传文件）</span>
+          <span className="text-xs text-slate-500">（纯浏览器本地压缩与加密，不上传文件）</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -154,7 +171,7 @@ export function ZipCreatorTool() {
 
       {/* Settings & Action Bar */}
       <div className="flex flex-wrap items-end justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
-        <div className="flex flex-wrap items-center gap-4">
+        <div className="flex flex-wrap items-end gap-4">
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">输出文件名</label>
             <input
@@ -162,7 +179,7 @@ export function ZipCreatorTool() {
               value={zipName}
               onChange={(e) => setZipName(e.target.value)}
               placeholder="archive.zip"
-              className="w-48 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
+              className="w-44 px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
             />
           </div>
           <div>
@@ -178,6 +195,45 @@ export function ZipCreatorTool() {
               <option value={9}>9 - 极限压缩 (最慢)</option>
             </select>
           </div>
+          <div>
+            <label className="block text-xs font-medium text-slate-600 mb-1">
+              <span className="inline-flex items-center gap-1">
+                <Lock className="w-3 h-3" />
+                解压密码（可选）
+              </span>
+            </label>
+            <div className="relative flex items-center">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="留空则不加密"
+                autoComplete="new-password"
+                className="w-44 pl-2.5 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((v) => !v)}
+                className="absolute right-2 text-slate-400 hover:text-slate-600"
+                title={showPassword ? '隐藏密码' : '显示密码'}
+              >
+                {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+          </div>
+          {password.length > 0 && (
+            <div>
+              <label className="block text-xs font-medium text-slate-600 mb-1">加密算法</label>
+              <select
+                value={useZipCrypto ? 'zipcrypto' : 'aes'}
+                onChange={(e) => setUseZipCrypto(e.target.value === 'zipcrypto')}
+                className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
+              >
+                <option value="aes">AES-256（高强度，推荐）</option>
+                <option value="zipcrypto">ZipCrypto（兼容旧版解压工具）</option>
+              </select>
+            </div>
+          )}
         </div>
 
         <button
@@ -203,7 +259,9 @@ export function ZipCreatorTool() {
       {lastResult && (
         <div className="flex items-center justify-between px-3.5 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
           <span>
-            打包完成：<strong>{lastResult.name}</strong>（原始大小 {formatSize(totalSize)} → 压缩后 {formatSize(lastResult.size)}）
+            打包完成：<strong>{lastResult.name}</strong>
+            {lastResult.encrypted ? '（已加密）' : ''}
+            （原始大小 {formatSize(totalSize)} → 压缩后 {formatSize(lastResult.size)}）
           </span>
         </div>
       )}
@@ -231,7 +289,7 @@ export function ZipCreatorTool() {
           >
             <Archive className="w-10 h-10 mx-auto text-slate-400" />
             <p className="text-sm font-medium text-slate-700">拖拽文件到此处，或点击上方按钮添加文件 / 文件夹</p>
-            <p className="text-xs text-slate-400">支持保留文件夹目录结构，或直接在列表中修改压缩包内路径</p>
+            <p className="text-xs text-slate-400">支持保留文件夹目录结构、密码加密（AES-256 / ZipCrypto），或直接在列表中修改压缩包内路径</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
