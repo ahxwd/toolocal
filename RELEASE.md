@@ -9,53 +9,31 @@
   - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将语言切换按钮升级为下拉选择器，支持直接选择中文 / English / Deutsch。
   - 为 `frontend/src/tools/` 下 28 个工具组件的界面文案、占位符与提示信息补充德语翻译。
 
-## v0.1.10 (2026-12-05)
+### 🐞 Bug Fixes
+- **菜单栏与搜索下拉多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中顶部「工具」下拉菜单分组标题、工具名称、「文档」下拉项及搜索结果列表未随语言切换（始终显示中文）的问题。
+
+## v0.1.5 (2026-12-05)
 
 ### ✨ Features
 - **新增德语（Deutsch）多语言支持**：
   - 在 [i18n.tsx](file:///data/code/toolocal/frontend/src/i18n.tsx) 中扩展 `Language` 类型支持 `'de'`，`t(zh, en, de?)` 支持德语翻译并自动设置 `document.documentElement.lang`，`toggleLang` 支持在中文 / English / Deutsch 之间循环切换。
   - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 与 [ToolLayout.tsx](file:///data/code/toolocal/frontend/src/components/ToolLayout.tsx) 中为全部工具名称、分组标题、主题名称、导航按钮及通用提示补充了德语翻译。
-
-## v0.1.9 (2026-12-05)
-
-### ✨ Features
 - **新增三款实用工具**：
   - **时间戳批量转换**（[BatchTimestampTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchTimestampTool.tsx)）：支持多行时间戳与日期时间批量互转，自动识别秒/毫秒、切换本地/UTC 时区、一键复制与导出 CSV。
   - **图片压缩**（[ImageCompressTool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageCompressTool.tsx)）：纯前端 Canvas 批量压缩，支持 WebP/JPEG/PNG 输出、质量与最大宽度调节、体积对比及一键打包 ZIP 下载。
   - **摩斯电码编解码**（[MorseCodeTool.tsx](file:///data/code/toolocal/frontend/src/tools/MorseCodeTool.tsx)）：支持英文/数字/标点与摩斯电码互转，并支持 Web Audio 蜂鸣器音频播放。
 - **全局水印配置与渲染**：新增 [WatermarkOverlay.tsx](file:///data/code/toolocal/frontend/src/components/WatermarkOverlay.tsx) 并在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中挂载全局水印；在 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理新增水印开关、文案、字体大小、透明度、旋转角度与颜色配置；在 [config.yaml](file:///data/code/toolocal/config.yaml) 与 [config.go](file:///data/code/toolocal/internal/config/config.go) 中新增 `watermark` 配置文件入口；后端 [sqlite.go](file:///data/code/toolocal/internal/db/sqlite.go)、[admin.go](file:///data/code/toolocal/internal/handler/admin.go) 与 [main.go](file:///data/code/toolocal/main.go) 新增 `site_settings` 水印配置持久化与公开读取接口，默认关闭。
+- **行政编码扩充与车牌简称**：新增 [regions.ts](file:///data/code/toolocal/frontend/src/data/regions.ts) 收录全国地级及以上行政区划及车牌简称映射 `PLATE_CODE_MAP`；重构 [RegionCodeTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegionCodeTool.tsx) 支持 6 位编码与车牌简称检索、省份/级别筛选、卡片与紧凑表格双视图及 CSV 导出。
+- **浏览器 / 屏幕 / 图片分辨率检测工具**：新增 [BrowserScreenImageTool.tsx](file:///data/code/toolocal/frontend/src/tools/BrowserScreenImageTool.tsx) 并注册至 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx)，支持获取浏览器信息、屏幕逻辑/物理分辨率与 DPR、以及本地多图真实像素分辨率检测。
+- **Markdown 转 HTML / 批量重命名 / ZIP 打包工具**：新增 [MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx)、[BatchRenameTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchRenameTool.tsx) 与 [ZipCreatorTool.tsx](file:///data/code/toolocal/frontend/src/tools/ZipCreatorTool.tsx)。
+- **软件管理文件说明与全量工具使用说明**：[AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 与 [admin.go](file:///data/code/toolocal/internal/handler/admin.go) 支持文件说明维护；全站 20 余个工具底部统一补充使用说明。
+- **浏览器直连与高频工具增强**：移除服务端 `POST /api/proxy` 代理，优化 [ApiTesterTool.tsx](file:///data/code/toolocal/frontend/src/tools/ApiTesterTool.tsx) 与 [NetTestTool.tsx](file:///data/code/toolocal/frontend/src/tools/NetTestTool.tsx)；[FileShareTool.tsx](file:///data/code/toolocal/frontend/src/tools/FileShareTool.tsx) 新增分享二维码；[UuidTool.tsx](file:///data/code/toolocal/frontend/src/tools/UuidTool.tsx) 新增 UUID v7；[RegexTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegexTool.tsx) 新增命名捕获组与替换预览；[DownloadsTool.tsx](file:///data/code/toolocal/frontend/src/tools/DownloadsTool.tsx) 新增一键复制 `curl` 命令；[App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 支持 `pushState` 历史导航与 `⌘K` 关键词别名检索。
 
 ### ⚡ Optimizations & Refactors
-- **资源仓库重命名与类型筛选**：将「常用工具」重命名为「资源仓库（软件 / 脚本 / 小工具）」，在 [DownloadsTool.tsx](file:///data/code/toolocal/frontend/src/tools/DownloadsTool.tsx) 与 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中新增按文件类型筛选（脚本、压缩包、安装包、文档），方便同时管理常用软件与 Linux 运维脚本。
-- **Hash 文件大小限制与进度条**：在 [HashTool.tsx](file:///data/code/toolocal/frontend/src/tools/HashTool.tsx) 中增加 4 GB 文件大小上限校验与提示，并采用 16 MB 分片读取展示实时进度条。
-- **静态资源加速（分包 + Gzip + 强缓存）**：在 [vite.config.ts](file:///data/code/toolocal/frontend/vite.config.ts) 中配置 `manualChunks` 将大型第三方库拆分为独立 chunk；在 [main.go](file:///data/code/toolocal/main.go) 中为静态资源增加实时 Gzip 压缩与 `/assets/*` 长期强缓存（`max-age=31536000, immutable`），大幅提升 Cloudflare 等代理场景下的首屏加载速度。
-- **工具分类重构**：在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将工具重新划分为「编码与格式」「网络与系统」「文本与转换」「文件与图片」「效率与实用」五个分组，提升导航清晰度。
-
-## v0.1.8 (2026-12-05)
-
-### ✨ Features
-- **行政编码增加全国车牌号码简称**：在 [regions.ts](file:///data/code/toolocal/frontend/src/data/regions.ts) 中新增全国地级及以上行政区划车牌简称映射 `PLATE_CODE_MAP`；[RegionCodeTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegionCodeTool.tsx) 支持按车牌简称（如 `冀A`、`粤B`）检索、在卡片与表格视图中展示并一键复制车牌简称，以及在导出 CSV 中包含车牌简称列。
-- **浏览器 / 屏幕 / 图片分辨率检测工具**：新增 [BrowserScreenImageTool.tsx](file:///data/code/toolocal/frontend/src/tools/BrowserScreenImageTool.tsx) 并注册至 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx)，支持获取当前浏览器名称、版本号、渲染引擎、操作系统与完整 User-Agent，实时获取屏幕逻辑分辨率、物理像素估算、DPR、可用工作区与浏览器视口大小，以及本地多图上传/拖拽获取真实像素分辨率、宽高比与百万像素数。
-
-## v0.1.7 (2026-12-05)
-
-### ✨ Features
-- **软件管理文件说明与元数据同步**：[AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 软件目录管理支持上传时填写文件说明、列表展开/收起查看及在线编辑说明；[admin.go](file:///data/code/toolocal/internal/handler/admin.go) 上传与删除接口同步维护 `meta.json` 中的文件说明。
-- **全量工具底部使用说明补全**：参考 InBrowser.App 风格，为全站所有前端工具底部统一补充了简明的使用说明（包含“适合做什么”与“怎么用”），覆盖文本处理、编解码、网络探测、格式转换、文件打包与重命名等 20 余个工具页面。
-
-## v0.1.6 (2026-12-05)
-
-### ✨ Features
-- **Markdown 转 HTML 转换器**：新增 [MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx)，基于 `marked` 实现纯前端 Markdown 解析，支持 GFM 语法（表格/任务列表）、单换行转 `<br>`、HTML 源码与实时预览切换、导入 `.md` 文件及导出完整 HTML 文档。
-- **文件批量重命名**：新增 [BatchRenameTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchRenameTool.tsx)，支持拖拽/批量添加文件，提供查找替换（含正则与忽略大小写）、前缀/后缀、自动编号（起始/步长/补零位数）、大小写转换、扩展名处理、重名冲突检测，以及一键打包下载 ZIP。
-- **ZIP 打包工具**：新增 [ZipCreatorTool.tsx](file:///data/code/toolocal/frontend/src/tools/ZipCreatorTool.tsx)，基于 `jszip` 实现纯浏览器本地压缩，支持添加文件与文件夹（保留目录结构）、自定义压缩包内路径、压缩级别选择（0/1/6/9）与实时打包进度条。
-
-## v0.1.5 (2026-12-05)
-
-### ✨ Features
-- **全国地级市行政编码扩充与页面重构**：新增 [regions.ts](file:///data/code/toolocal/frontend/src/data/regions.ts) 收录全国地级及以上行政区划，重构 [RegionCodeTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegionCodeTool.tsx) 支持 6 位编码反查、省份/级别筛选、卡片与紧凑表格双视图及 CSV 导出。
-- **浏览器直连工具 Chrome 专项优化**：移除服务端 `POST /api/proxy` 代理，[ApiTesterTool.tsx](file:///data/code/toolocal/frontend/src/tools/ApiTesterTool.tsx) 新增 Mixed Content/禁用请求头诊断、`no-cors`/Credentials/超时取消控制与 `Ctrl+Enter` 快捷键；[NetTestTool.tsx](file:///data/code/toolocal/frontend/src/tools/NetTestTool.tsx) 新增 Chrome 受限端口预检、协议切换与状态筛选。
-- **直链分享与高频工具增强**：[FileShareTool.tsx](file:///data/code/toolocal/frontend/src/tools/FileShareTool.tsx) 新增分享二维码预览；[UuidTool.tsx](file:///data/code/toolocal/frontend/src/tools/UuidTool.tsx) 新增 UUID v7；[RegexTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegexTool.tsx) 新增命名捕获组与正则替换预览；[DownloadsTool.tsx](file:///data/code/toolocal/frontend/src/tools/DownloadsTool.tsx) 新增一键复制 `curl` 命令；[App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 支持 `pushState` 历史导航与 `⌘K` 关键词别名检索。
+- **资源仓库重命名与类型筛选**：将「常用工具」重命名为「资源仓库（软件 / 脚本 / 小工具）」，在 [DownloadsTool.tsx](file:///data/code/toolocal/frontend/src/tools/DownloadsTool.tsx) 与 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中新增按文件类型筛选（脚本、压缩包、安装包、文档）。
+- **Hash 文件大小限制与进度条**：在 [HashTool.tsx](file:///data/code/toolocal/frontend/src/tools/HashTool.tsx) 中增加 4 GB 文件大小上限校验与 16 MB 分片读取实时进度条。
+- **静态资源加速（分包 + Gzip + 强缓存）**：在 [vite.config.ts](file:///data/code/toolocal/frontend/vite.config.ts) 中配置 `manualChunks` 拆分第三方库；在 [main.go](file:///data/code/toolocal/main.go) 中为静态资源增加实时 Gzip 压缩与 `/assets/*` 长期强缓存（`max-age=31536000, immutable`）。
+- **工具分类重构**：在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将工具重新划分为「编码与格式」「网络与系统」「文本与转换」「文件与图片」「效率与实用」五个分组。
 
 ### 🐞 Bug Fixes
 - **直链提取码自定义长度与子路径修复**：移除 [files.go](file:///data/code/toolocal/internal/handler/files.go) 提取页 `maxlength="4"` 限制，前置过期与次数校验，改为相对路径 `d/{code}` 适配 `base_path` 反代。

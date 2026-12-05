@@ -346,7 +346,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                         const items = TOOLS.filter((t) => !t.hidden && t.category === grp.id)
                         return (
                           <div key={grp.id} className="flex flex-col gap-1">
-                            <div className="px-2 py-1 text-xs font-semibold text-neutral-400">{grp.label}</div>
+                            <div className="px-2 py-1 text-xs font-semibold text-neutral-400">{lang === 'de' ? grp.labelDe : lang === 'en' ? grp.labelEn : grp.label}</div>
                             {items.map((tool) => {
                               const Icon = tool.icon
                               const active = tool.id === activeId
@@ -364,7 +364,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                                   }`}
                                 >
                                   <Icon className="h-3.5 w-3.5 shrink-0" />
-                                  <span className="truncate">{tool.name}</span>
+                                  <span className="truncate">{lang === 'de' ? tool.nameDe : lang === 'en' ? tool.nameEn : tool.name}</span>
                                 </button>
                               )
                             })}
@@ -403,11 +403,11 @@ const TOOL_KEYWORDS: Record<string, string> = {
                   <div className="absolute left-0 top-full z-50 pt-1.5 w-48 max-w-[calc(100vw-2rem)]">
                     <div className="theme-surface flex max-h-[calc(100vh-4.5rem)] overflow-y-auto flex-col gap-1 rounded-xl border border-neutral-200/60 bg-white p-1.5 shadow-lg dark:border-neutral-800/60 dark:bg-neutral-900">
                       {[
-                        { id: 'linux' as const, label: 'Linux 常用命令' },
-                        { id: 'sql' as const, label: '关系型数据库 SQL' },
-                        { id: 'kafka' as const, label: 'Kafka 常用命令' },
-                        { id: 'es' as const, label: 'Elasticsearch API' },
-                        { id: 'k8s' as const, label: 'Kubernetes 命令' },
+                        { id: 'linux' as const, label: 'Linux 常用命令', labelEn: 'Linux Commands', labelDe: 'Linux-Befehle' },
+                        { id: 'sql' as const, label: '关系型数据库 SQL', labelEn: 'Relational SQL', labelDe: 'Relationale SQL' },
+                        { id: 'kafka' as const, label: 'Kafka 常用命令', labelEn: 'Kafka Commands', labelDe: 'Kafka-Befehle' },
+                        { id: 'es' as const, label: 'Elasticsearch API', labelEn: 'Elasticsearch API', labelDe: 'Elasticsearch API' },
+                        { id: 'k8s' as const, label: 'Kubernetes 命令', labelEn: 'Kubernetes Commands', labelDe: 'Kubernetes-Befehle' },
                       ].map((c) => (
                         <button
                           key={c.id}
@@ -422,7 +422,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                               : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
                           }`}
                         >
-                          {c.label}
+                          {lang === 'de' ? c.labelDe : lang === 'en' ? c.labelEn : c.label}
                         </button>
                       ))}
                     </div>
