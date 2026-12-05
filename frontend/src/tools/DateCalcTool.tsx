@@ -46,6 +46,8 @@ export function DateCalcTool() {
     const d2 = parseLocalDate(endDate)
     if (!d1 || !d2) return null
     const ms = d2.getTime() - d1.getTime()
+    const seconds = Math.round(ms / 1000)
+    const hours = Math.round(ms / (1000 * 60 * 60))
     const days = Math.round(ms / (1000 * 60 * 60 * 24))
     let workdays = 0
     if (Math.abs(days) <= 40000) {
@@ -57,7 +59,16 @@ export function DateCalcTool() {
         if (w !== 0 && w !== 6) workdays += step
       }
     }
-    return { days, workdays, hours: days * 24, weeks: (days / 7).toFixed(1) }
+    return {
+      ms,
+      seconds,
+      hours,
+      days,
+      workdays,
+      weeks: (days / 7).toFixed(1),
+      months: (days / 30.4375).toFixed(2),
+      years: (days / 365.25).toFixed(2),
+    }
   }, [startDate, endDate])
 
   const calcResult = useMemo(() => {
@@ -109,7 +120,33 @@ export function DateCalcTool() {
             {diffResult && (
               <div className="mt-2 rounded-lg bg-neutral-50 p-3 text-sm dark:bg-neutral-950">
                 <div>{t('相差天数：', 'Difference: ', 'Differenz: ')}<span className="font-mono font-bold text-lg">{diffResult.days}</span> {t('天', 'days', 'Tage')}</div>
-                <div className="mt-1 text-xs text-neutral-500">{t(`工作日：${diffResult.workdays} 天 · 约 ${diffResult.weeks} 周 / ${diffResult.hours} 小时`, `Workdays: ${diffResult.workdays} · ~${diffResult.weeks} weeks / ${diffResult.hours} hours`, `Arbeitstage: ${diffResult.workdays} · ~${diffResult.weeks} Wochen / ${diffResult.hours} Stunden`)}</div>
+                <div className="mt-1 text-xs text-neutral-500">{t(`工作日：${diffResult.workdays} 天 · 约 ${diffResult.weeks} 周`, `Workdays: ${diffResult.workdays} · ~${diffResult.weeks} weeks`, `Arbeitstage: ${diffResult.workdays} · ~${diffResult.weeks} Wochen`)}</div>
+                <div className="mt-2.5 grid grid-cols-2 gap-2 border-t border-neutral-200/70 pt-2.5 text-xs dark:border-neutral-800">
+                  <div className="rounded bg-white px-2.5 py-1.5 dark:bg-neutral-900">
+                    <span className="text-neutral-400">{t('毫秒', 'Milliseconds', 'Millisekunden')}: </span>
+                    <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">{diffResult.ms.toLocaleString()}</span>
+                  </div>
+                  <div className="rounded bg-white px-2.5 py-1.5 dark:bg-neutral-900">
+                    <span className="text-neutral-400">{t('秒', 'Seconds', 'Sekunden')}: </span>
+                    <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">{diffResult.seconds.toLocaleString()}</span>
+                  </div>
+                  <div className="rounded bg-white px-2.5 py-1.5 dark:bg-neutral-900">
+                    <span className="text-neutral-400">{t('小时', 'Hours', 'Stunden')}: </span>
+                    <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">{diffResult.hours.toLocaleString()}</span>
+                  </div>
+                  <div className="rounded bg-white px-2.5 py-1.5 dark:bg-neutral-900">
+                    <span className="text-neutral-400">{t('天', 'Days', 'Tage')}: </span>
+                    <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">{diffResult.days.toLocaleString()}</span>
+                  </div>
+                  <div className="rounded bg-white px-2.5 py-1.5 dark:bg-neutral-900">
+                    <span className="text-neutral-400">{t('约月', 'Months', 'Monate')}: </span>
+                    <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">{diffResult.months}</span>
+                  </div>
+                  <div className="rounded bg-white px-2.5 py-1.5 dark:bg-neutral-900">
+                    <span className="text-neutral-400">{t('约年', 'Years', 'Jahre')}: </span>
+                    <span className="font-mono font-semibold text-neutral-800 dark:text-neutral-200">{diffResult.years}</span>
+                  </div>
+                </div>
               </div>
             )}
           </div>
