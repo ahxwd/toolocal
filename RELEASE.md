@@ -1,5 +1,10 @@
 # Release Notes
 
+## v0.1.8 (2026-12-05)
+
+### ✨ Features
+- **浏览器 / 屏幕 / 图片分辨率检测工具**：新增 [BrowserScreenImageTool.tsx](file:///data/code/toolocal/frontend/src/tools/BrowserScreenImageTool.tsx) 并注册至 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx)，支持获取当前浏览器名称、版本号、渲染引擎、操作系统与完整 User-Agent，实时获取屏幕逻辑分辨率、物理像素估算、DPR、可用工作区与浏览器视口大小，以及本地多图上传/拖拽获取真实像素分辨率、宽高比与百万像素数。
+
 ## v0.1.7 (2026-12-05)
 
 ### ✨ Features

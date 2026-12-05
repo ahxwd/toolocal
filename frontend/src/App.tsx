@@ -41,6 +41,7 @@ import {
   HardDrive,
   MapPin,
   Settings,
+  Monitor,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -74,6 +75,7 @@ import { AdminTool } from './tools/AdminTool'
 import { MarkdownHtmlTool } from './tools/MarkdownHtmlTool'
 import { BatchRenameTool } from './tools/BatchRenameTool'
 import { ZipCreatorTool } from './tools/ZipCreatorTool'
+import { BrowserScreenImageTool } from './tools/BrowserScreenImageTool'
 
 interface ToolItem {
   id: string
@@ -100,6 +102,7 @@ const TOOLS: ToolItem[] = [
   { id: 'hash', name: 'Hash 哈希计算', category: 'dev', icon: Hash, component: HashTool },
   { id: 'ip-calc', name: 'IP 计算器/网段', category: 'dev', icon: Network, component: IpTool },
   { id: 'net-test', name: 'Ping / 端口测试', category: 'dev', icon: Activity, component: NetTestTool },
+  { id: 'browser-screen-image', name: '浏览器/屏幕/图片分辨率', category: 'dev', icon: Monitor, component: BrowserScreenImageTool },
 
   { id: 'img-b64', name: '图片 Base64 互转', category: 'media', icon: Image, component: ImageBase64Tool },
   { id: 'excel-csv', name: 'Excel 转 CSV', category: 'media', icon: FileSpreadsheet, component: ExcelCsvTool },
