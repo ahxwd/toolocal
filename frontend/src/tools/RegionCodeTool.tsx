@@ -6,8 +6,11 @@ import { REGION_DATA, RegionItem } from '../data/regions'
 export function RegionCodeTool() {
   const [query, setQuery] = useState('')
   const [province, setProvince] = useState('全部')
+  const [cityFilter, setCityFilter] = useState('全部')
   const [onlyCapital, setOnlyCapital] = useState(false)
   const [view, setView] = useState<'card' | 'table'>('card')
+  const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(24)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const provinces = useMemo(() => {
@@ -16,10 +19,16 @@ export function RegionCodeTool() {
     return ['全部', ...Array.from(set)]
   }, [])
 
+  const citiesInProvince = useMemo(() => {
+    if (province === '全部') return ['全部']
+    return ['全部', ...REGION_DATA.filter((r) => r.province === province).map((r) => r.city)]
+  }, [province])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
     return REGION_DATA.filter((item) => {
       if (province !== '全部' && item.province !== province) return false
+      if (cityFilter !== '全部' && item.city !== cityFilter) return false
       if (onlyCapital && item.level !== '直辖市' && item.level !== '省会') return false
       if (!q) return true
       const areaNoZero = item.areaCode.replace(/^0+/, '')
@@ -33,7 +42,14 @@ export function RegionCodeTool() {
         item.zipCode.includes(q)
       )
     })
-  }, [query, province, onlyCapital])
+  }, [query, province, cityFilter, onlyCapital])
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
+  const currentPage = Math.min(page, totalPages)
+  const paged = useMemo(() => {
+    const start = (currentPage - 1) * pageSize
+    return filtered.slice(start, start + pageSize)
+  }, [filtered, currentPage, pageSize])
 
   // 6 位行政区划代码智能反查（支持身份证前 6 位归属到地级市）
   const reverseLookup = useMemo(() => {
@@ -123,25 +139,36 @@ export function RegionCodeTool() {
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => { setQuery(e.target.value); setPage(1) }}
               placeholder="搜城市、省份、简称、6位编码(如 440305)、区号(755)或邮编..."
               className={`${inputCls} pl-9`}
             />
           </div>
           <select
             value={province}
-            onChange={(e) => setProvince(e.target.value)}
-            className={`${selectCls} min-w-[140px]`}
+            onChange={(e) => { setProvince(e.target.value); setCityFilter('全部'); setPage(1) }}
+            className={`${selectCls} min-w-[130px]`}
           >
             {provinces.map((p) => (
               <option key={p} value={p}>{p}</option>
+            ))}
+          </select>
+          <select
+            value={cityFilter}
+            onChange={(e) => { setCityFilter(e.target.value); setPage(1) }}
+            disabled={province === '全部'}
+            className={`${selectCls} min-w-[130px] disabled:opacity-50`}
+            title={province === '全部' ? '请先选择省份' : '筛选城市'}
+          >
+            {citiesInProvince.map((c) => (
+              <option key={c} value={c}>{c === '全部' ? '全部城市' : c}</option>
             ))}
           </select>
           <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer select-none">
             <input
               type="checkbox"
               checked={onlyCapital}
-              onChange={(e) => setOnlyCapital(e.target.checked)}
+              onChange={(e) => { setOnlyCapital(e.target.checked); setPage(1) }}
               className="rounded"
             />
             仅看直辖市/省会
@@ -180,7 +207,7 @@ export function RegionCodeTool() {
           </div>
         ) : view === 'card' ? (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {filtered.map((item) => (
+            {paged.map((item) => (
               <div
                 key={item.code}
                 className="theme-surface flex flex-col justify-between gap-3 rounded-xl border border-neutral-200/60 bg-white p-3.5 transition hover:border-neutral-300 dark:border-neutral-800/50 dark:bg-neutral-900/60 dark:hover:border-neutral-700"
@@ -243,7 +270,7 @@ export function RegionCodeTool() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-200/50 dark:divide-neutral-800/50">
-                {filtered.map((item) => (
+                {paged.map((item) => (
                   <tr key={item.code} className="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
                     <td className="px-3 py-2 text-neutral-600 dark:text-neutral-300">{item.province}</td>
                     <td className="px-3 py-2 font-medium">{item.city}</td>
@@ -274,6 +301,42 @@ export function RegionCodeTool() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {filtered.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-200/50 pt-3 text-xs text-neutral-500 dark:border-neutral-800/50 dark:text-neutral-400">
+            <div className="flex items-center gap-2">
+              <span>每页</span>
+              <select
+                value={pageSize}
+                onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1) }}
+                className={`${selectCls} h-8 px-2 text-xs`}
+              >
+                <option value={24}>24 条</option>
+                <option value={48}>48 条</option>
+                <option value={96}>96 条</option>
+              </select>
+              <span>第 {currentPage} / {totalPages} 页</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={currentPage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className={`${btnSecondary} h-8 px-2.5 text-xs`}
+              >
+                上一页
+              </button>
+              <button
+                type="button"
+                disabled={currentPage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className={`${btnSecondary} h-8 px-2.5 text-xs`}
+              >
+                下一页
+              </button>
+            </div>
           </div>
         )}
       </div>

@@ -107,6 +107,11 @@ textarea {
   touch-action: manipulation;
 }
 
+textarea {
+  field-sizing: content;
+  max-height: 65vh;
+}
+
 @media (max-width: 639px) {
   input,
   select,
