@@ -38,30 +38,61 @@ if [ -f "./config.yaml" ]; then
     echo "==> 已初始化配置文件 ${INSTALL_DIR}/config.yaml"
   elif command -v python3 >/dev/null 2>&1 && python3 -c "import yaml" >/dev/null 2>&1; then
     python3 - "${INSTALL_DIR}/config.yaml" "./config.yaml" <<'PYEOF'
-import sys, shutil, yaml
+import re, sys, shutil, yaml
 
 dst_path, src_path = sys.argv[1], sys.argv[2]
 with open(dst_path, "r", encoding="utf-8") as f:
-    dst = yaml.safe_load(f) or {}
+    dst_text = f.read()
 with open(src_path, "r", encoding="utf-8") as f:
-    src = yaml.safe_load(f) or {}
+    src_text = f.read()
 
-added = []
-def merge_missing(target, template, prefix=""):
-    for k, v in template.items():
-        key_path = f"{prefix}.{k}" if prefix else str(k)
-        if k not in target:
-            target[k] = v
-            added.append(key_path)
-        elif isinstance(target[k], dict) and isinstance(v, dict):
-            merge_missing(target[k], v, key_path)
+dst_data = yaml.safe_load(dst_text) or {}
 
-merge_missing(dst, src)
-if added:
+# 按顶层 key 拆分模板文件，保留每个参数上方的注释说明及下方缩进/注释示例
+blocks = []
+pending_comments = []
+cur_key = None
+cur_lines = []
+
+for line in src_text.splitlines():
+    m = re.match(r'^([A-Za-z0-9_]+):(?:\s|$)', line)
+    if m:
+        if cur_key is not None:
+            blocks.append((cur_key, "\n".join(cur_lines)))
+        cur_key = m.group(1)
+        cur_lines = pending_comments + [line]
+        pending_comments = []
+    elif cur_key is None:
+        # 文件头部注释保留忽略，仅收集紧邻下一个 key 的注释
+        if line.strip() == "":
+            pending_comments = []
+        elif line.lstrip().startswith("#"):
+            pending_comments.append(line)
+    else:
+        if line.strip() == "":
+            blocks.append((cur_key, "\n".join(cur_lines)))
+            cur_key = None
+            cur_lines = []
+        else:
+            cur_lines.append(line)
+
+if cur_key is not None:
+    blocks.append((cur_key, "\n".join(cur_lines)))
+
+added_keys = []
+append_blocks = []
+for key, block in blocks:
+    if key not in dst_data:
+        added_keys.append(key)
+        append_blocks.append(block)
+
+if append_blocks:
     shutil.copy2(dst_path, dst_path + ".bak")
+    sep = "\n\n" if dst_text.endswith("\n") else "\n\n"
+    new_text = dst_text.rstrip() + sep + "\n\n".join(append_blocks) + "\n"
     with open(dst_path, "w", encoding="utf-8") as f:
-        yaml.safe_dump(dst, f, allow_unicode=True, sort_keys=False, default_flow_style=False)
-    print(f"==> 已增量合并配置项到 {dst_path}: {', '.join(added)}（原配置已备份至 {dst_path}.bak）")
+        f.write(new_text)
+    print(f"==> 已增量追加配置项及参数说明到 {dst_path}: {', '.join(added_keys)}（原配置已备份至 {dst_path}.bak）")
 else:
     print(f"==> 配置文件 {dst_path} 无新增配置项，保持不变")
 PYEOF
