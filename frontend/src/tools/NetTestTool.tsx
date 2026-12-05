@@ -55,35 +55,58 @@ function expandTargets(raw: string): string[] {
   return Array.from(new Set(out))
 }
 
+// Chrome 网络栈内置禁止访问的危险端口（无法通过 fetch 探测）
+const CHROME_BAD_PORTS = new Set([21, 22, 23, 25, 110, 143, 445, 587, 993, 995])
+const HTTPS_PORTS = new Set([443, 8443, 6443, 9443])
+
 interface ProbeResult {
   target: string
   port?: number
-  status: 'pending' | 'reachable' | 'unreachable'
+  status: 'pending' | 'reachable' | 'unreachable' | 'blocked'
   rttMs: number
   detail: string
 }
 
-async function probeHost(target: string, port: number | undefined, timeoutMs: number, signal: AbortSignal): Promise<ProbeResult> {
+async function probeHost(
+  target: string,
+  port: number | undefined,
+  proto: 'auto' | 'http' | 'https',
+  timeoutMs: number,
+  signal: AbortSignal
+): Promise<ProbeResult> {
+  if (port && CHROME_BAD_PORTS.has(port)) {
+    return {
+      target,
+      port,
+      status: 'blocked',
+      rttMs: 0,
+      detail: `Chrome 安全策略禁止探测 ${port} 端口（请改用终端 nc -zv ${target} ${port}）`,
+    }
+  }
+
   const start = performance.now()
   const controller = new AbortController()
   const onAbort = () => controller.abort()
   signal.addEventListener('abort', onAbort)
   const timer = setTimeout(() => controller.abort(), timeoutMs)
 
-  const scheme = port === 443 || port === 8443 ? 'https' : 'http'
-  const url = port ? `${scheme}://${target}:${port}/` : `http://${target}/`
+  const scheme = proto === 'auto' ? (port && HTTPS_PORTS.has(port) ? 'https' : 'http') : proto
+  const url = port ? `${scheme}://${target}:${port}/` : `${scheme}://${target}/`
 
   try {
     await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: controller.signal })
     const rttMs = Math.round(performance.now() - start)
-    return { target, port, status: 'reachable', rttMs, detail: 'HTTP 响应正常' }
+    return { target, port, status: 'reachable', rttMs, detail: `${scheme.toUpperCase()} 响应正常` }
   } catch (err: any) {
     const rttMs = Math.round(performance.now() - start)
     if (signal.aborted) {
       return { target, port, status: 'unreachable', rttMs, detail: '已取消' }
     }
     if (err?.name === 'AbortError') {
-      return { target, port, status: 'unreachable', rttMs, detail: `超时 (>${timeoutMs}ms)` }
+      return { target, port, status: 'unreachable', rttMs, detail: `超时未响应 (>${timeoutMs}ms)` }
+    }
+    if (rttMs < Math.min(200, timeoutMs * 0.5)) {
+      return { target, port, status: 'unreachable', rttMs, detail: '快速拒绝 / 非 HTTP 协议或证书受限' }
     }
     return { target, port, status: 'unreachable', rttMs, detail: '连接失败 / 不可达' }
   } finally {
@@ -94,6 +117,8 @@ async function probeHost(target: string, port: number | undefined, timeoutMs: nu
 
 export function NetTestTool() {
   const [mode, setMode] = useState<'ping' | 'port'>('ping')
+  const [proto, setProto] = useState<'auto' | 'http' | 'https'>('auto')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'reachable' | 'unreachable'>('all')
   const [targetInput, setTargetInput] = useState('127.0.0.1, 192.168.1.1')
   const [portsInput, setPortsInput] = useState('80, 443, 8080, 3000')
   const [timeoutMs, setTimeoutMs] = useState(1200)
@@ -144,7 +169,7 @@ export function NetTestTool() {
         const job = jobs[idx]
         const label = job.port ? `${job.target}:${job.port}` : job.target
         appendLog(`正在探测 ${label} ...`)
-        const res = await probeHost(job.target, job.port, timeoutMs, ctrl.signal)
+        const res = await probeHost(job.target, job.port, proto, timeoutMs, ctrl.signal)
         appendLog(
           res.status === 'reachable'
             ? `✓ ${label} 可达 (${res.rttMs} ms) - ${res.detail}`
@@ -253,9 +278,25 @@ export function NetTestTool() {
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs text-neutral-500">
               <span>共 {results.length} 项，可达 {reachableCount} 项</span>
+              <div className="flex items-center gap-1">
+                {(['all', 'reachable', 'unreachable'] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setStatusFilter(f)}
+                    className={`rounded px-2 py-0.5 text-xs ${
+                      statusFilter === f ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+                    }`}
+                  >
+                    {f === 'all' ? '全部' : f === 'reachable' ? '仅可达' : '异常/拦截'}
+                  </button>
+                ))}
+              </div>
             </div>
             <div className="max-h-96 overflow-y-auto rounded-xl border border-neutral-200 dark:border-neutral-800 divide-y divide-neutral-100 dark:divide-neutral-800/60">
-              {results.map((r, i) => (
+              {results
+                .filter((r) => statusFilter === 'all' || (statusFilter === 'reachable' ? r.status === 'reachable' : r.status !== 'reachable'))
+                .map((r, i) => (
                 <div key={i} className="flex items-center justify-between px-3 py-2 text-xs font-mono">
                   <div className="flex items-center gap-2">
                     {r.status === 'pending' && <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-400" />}

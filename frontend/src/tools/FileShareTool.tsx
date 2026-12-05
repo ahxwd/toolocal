@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ShieldCheck, FileUp, FileText, Unlock } from 'lucide-react'
+import { QRCodeCanvas } from 'qrcode.react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls, textareaCls } from '../components/ToolLayout'
 
 interface UploadResult {
@@ -346,7 +347,7 @@ export function FileShareTool() {
     }
   }
 
-  const fullUrl = result ? `${window.location.origin}${result.url}` : ''
+  const fullUrl = result ? new URL(result.url, window.location.href).href : ''
 
   return (
     <ToolCard
@@ -482,7 +483,7 @@ export function FileShareTool() {
                   />
                   <span className="inline-flex items-center gap-1">
                     <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                    启用自定义提取码（后量子端到端加密）
+                    启用自定义提取码（客户端端到端加密）
                   </span>
                 </label>
                 {needExtractCode && (
@@ -520,18 +521,25 @@ export function FileShareTool() {
             {result && (
               <div className="theme-surface flex flex-col gap-3 rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-4 dark:border-emerald-900/40 dark:bg-emerald-950/20">
                 <div className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-                  分享直链已生成{needExtractCode ? '（已启用后量子端到端加密）' : ''}
+                  分享直链已生成{needExtractCode ? '（已启用客户端端到端加密）' : ''}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <input readOnly value={fullUrl} className={`${inputCls} flex-1 font-mono text-xs`} />
-                  <CopyButton text={fullUrl} label="复制链接" />
-                </div>
-                <div className="flex flex-wrap gap-4 text-xs text-neutral-600 dark:text-neutral-300">
-                  {result.extract_code && (
-                    <span>提取/解密密码: <strong className="font-mono">{result.extract_code}</strong></span>
-                  )}
-                  <span>最大下载次数: {result.max_downloads || '不限'}</span>
-                  <span>过期时间: {result.expires_at ? new Date(result.expires_at).toLocaleString('zh-CN', { hour12: false }) : '永久'}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <div className="flex-1 space-y-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input readOnly value={fullUrl} className={`${inputCls} flex-1 font-mono text-xs`} />
+                      <CopyButton text={fullUrl} label="复制链接" />
+                    </div>
+                    <div className="flex flex-wrap gap-4 text-xs text-neutral-600 dark:text-neutral-300">
+                      {result.extract_code && (
+                        <span>提取/解密密码: <strong className="font-mono">{result.extract_code}</strong></span>
+                      )}
+                      <span>最大下载次数: {result.max_downloads || '不限'}</span>
+                      <span>过期时间: {result.expires_at ? new Date(result.expires_at).toLocaleString('zh-CN', { hour12: false }) : '永久'}</span>
+                    </div>
+                  </div>
+                  <div className="shrink-0 self-start rounded-lg bg-white p-2 shadow-xs">
+                    <QRCodeCanvas value={fullUrl} size={76} />
+                  </div>
                 </div>
               </div>
             )}

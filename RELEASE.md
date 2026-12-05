@@ -1,5 +1,17 @@
 # Release Notes
 
+## v0.1.5 (2026-12-05)
+
+### ✨ Features
+- **全国地级市行政编码扩充与页面重构**：新增 [regions.ts](file:///data/code/toolocal/frontend/src/data/regions.ts) 收录全国地级及以上行政区划，重构 [RegionCodeTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegionCodeTool.tsx) 支持 6 位编码反查、省份/级别筛选、卡片与紧凑表格双视图及 CSV 导出。
+- **浏览器直连工具 Chrome 专项优化**：移除服务端 `POST /api/proxy` 代理，[ApiTesterTool.tsx](file:///data/code/toolocal/frontend/src/tools/ApiTesterTool.tsx) 新增 Mixed Content/禁用请求头诊断、`no-cors`/Credentials/超时取消控制与 `Ctrl+Enter` 快捷键；[NetTestTool.tsx](file:///data/code/toolocal/frontend/src/tools/NetTestTool.tsx) 新增 Chrome 受限端口预检、协议切换与状态筛选。
+- **直链分享与高频工具增强**：[FileShareTool.tsx](file:///data/code/toolocal/frontend/src/tools/FileShareTool.tsx) 新增分享二维码预览；[UuidTool.tsx](file:///data/code/toolocal/frontend/src/tools/UuidTool.tsx) 新增 UUID v7；[RegexTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegexTool.tsx) 新增命名捕获组与正则替换预览；[DownloadsTool.tsx](file:///data/code/toolocal/frontend/src/tools/DownloadsTool.tsx) 新增一键复制 `curl` 命令；[App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 支持 `pushState` 历史导航与 `⌘K` 关键词别名检索。
+
+### 🐞 Bug Fixes
+- **直链提取码自定义长度与子路径修复**：移除 [files.go](file:///data/code/toolocal/internal/handler/files.go) 提取页 `maxlength="4"` 限制，前置过期与次数校验，改为相对路径 `d/{code}` 适配 `base_path` 反代。
+- **非 HTTPS 内网环境兼容性修复**：[HashTool.tsx](file:///data/code/toolocal/frontend/src/tools/HashTool.tsx) 增加纯 JS SHA-256 降级与哈希比对；[UuidTool.tsx](file:///data/code/toolocal/frontend/src/tools/UuidTool.tsx) 增加 `crypto.getRandomValues` 降级。
+- **工具逻辑与时区修复**：修复 [DateCalcTool.tsx](file:///data/code/toolocal/frontend/src/tools/DateCalcTool.tsx) UTC/本地时区混算偏差、[CronTool.tsx](file:///data/code/toolocal/frontend/src/tools/CronTool.tsx) 年份报错与双向同步、[RegexTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegexTool.tsx) `g` 标志控制、[SqlTool.tsx](file:///data/code/toolocal/frontend/src/tools/SqlTool.tsx) 压缩破坏字符串问题及 [RadixTool.tsx](file:///data/code/toolocal/frontend/src/tools/RadixTool.tsx) 非法输入回弹。
+
 ## v0.1.4 (2026-12-04)
 
 ### ✨ Features

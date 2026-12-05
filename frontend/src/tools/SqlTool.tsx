@@ -1,17 +1,84 @@
 import { useState } from 'react'
 import { format } from 'sql-formatter'
-import { ToolCard, CopyButton, btnPrimary, btnSecondary, textareaCls } from '../components/ToolLayout'
+import { ToolCard, CopyButton, StatusBanner, btnPrimary, btnSecondary, selectCls, textareaCls } from '../components/ToolLayout'
+
+function minifySqlSafe(sql: string): string {
+  let out = ''
+  let i = 0
+  const n = sql.length
+  let lastSpace = false
+  while (i < n) {
+    const ch = sql[i]
+    // Quoted strings or identifiers
+    if (ch === "'" || ch === '"' || ch === '`') {
+      const quote = ch
+      out += ch
+      i++
+      while (i < n) {
+        out += sql[i]
+        if (sql[i] === '\\' && i + 1 < n) {
+          i++
+          out += sql[i]
+        } else if (sql[i] === quote) {
+          if (i + 1 < n && sql[i + 1] === quote) {
+            i++
+            out += sql[i]
+          } else {
+            i++
+            break
+          }
+        }
+        i++
+      }
+      lastSpace = false
+      continue
+    }
+    // Line comment
+    if (ch === '-' && i + 1 < n && sql[i + 1] === '-') {
+      while (i < n && sql[i] !== '\n') i++
+      if (!lastSpace && out.length > 0) {
+        out += ' '
+        lastSpace = true
+      }
+      continue
+    }
+    // Block comment
+    if (ch === '/' && i + 1 < n && sql[i + 1] === '*') {
+      i += 2
+      while (i + 1 < n && !(sql[i] === '*' && sql[i + 1] === '/')) i++
+      i += 2
+      if (!lastSpace && out.length > 0) {
+        out += ' '
+        lastSpace = true
+      }
+      continue
+    }
+    if (/\s/.test(ch)) {
+      if (!lastSpace && out.length > 0) {
+        out += ' '
+        lastSpace = true
+      }
+      i++
+      continue
+    }
+    out += ch
+    lastSpace = false
+    i++
+  }
+  return out.trim()
+}
 
 export function SqlTool() {
   const [input, setInput] = useState('SELECT id, name, created_at FROM users WHERE status = 1 ORDER BY id DESC LIMIT 10;')
-  const [dialect, setDialect] = useState<'sql' | 'mysql' | 'postgresql' | 'sqlite'>('mysql')
+  const [dialect, setDialect] = useState<'sql' | 'mysql' | 'postgresql' | 'sqlite' | 'plsql' | 'tsql' | 'hive'>('mysql')
+  const [keywordCase, setKeywordCase] = useState<'upper' | 'lower' | 'preserve'>('upper')
   const [output, setOutput] = useState('')
   const [error, setError] = useState('')
 
   const doFormat = () => {
     setError('')
     try {
-      setOutput(format(input, { language: dialect, keywordCase: 'upper' }))
+      setOutput(format(input, { language: dialect, keywordCase }))
     } catch (e: any) {
       setError(`格式化失败: ${e.message}`)
     }
@@ -20,14 +87,7 @@ export function SqlTool() {
   const doMinify = () => {
     setError('')
     try {
-      // Remove block comments and line comments outside quotes, then collapse whitespace
-      const stripped = input
-        .replace(/\/\*[\s\S]*?\*\//g, ' ')
-        .replace(/--[^\r\n]*/g, ' ')
-        .replace(/\s+/g, ' ')
-        .replace(/\s*([(),;])\s*/g, '$1')
-        .trim()
-      setOutput(stripped)
+      setOutput(minifySqlSafe(input))
     } catch (e: any) {
       setError(`压缩失败: ${e.message}`)
     }
@@ -36,29 +96,30 @@ export function SqlTool() {
   return (
     <ToolCard
       title="SQL 格式化"
-      description="支持 MySQL / PostgreSQL / SQLite / 标准 SQL 语法美化与关键字大写"
+      description="支持 MySQL / PostgreSQL / Oracle / SQL Server / SQLite / Hive 美化、安全压缩与关键字大小写"
       actions={
         <>
-          <select
-            value={dialect}
-            onChange={(e) => setDialect(e.target.value as any)}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-slate-800"
-          >
+          <select value={dialect} onChange={(e) => setDialect(e.target.value as any)} className={selectCls}>
             <option value="mysql">MySQL</option>
             <option value="postgresql">PostgreSQL</option>
             <option value="sqlite">SQLite</option>
+            <option value="plsql">Oracle (PL/SQL)</option>
+            <option value="tsql">SQL Server (T-SQL)</option>
+            <option value="hive">Hive</option>
             <option value="sql">Standard SQL</option>
+          </select>
+          <select value={keywordCase} onChange={(e) => setKeywordCase(e.target.value as any)} className={selectCls}>
+            <option value="upper">关键字大写</option>
+            <option value="lower">关键字小写</option>
+            <option value="preserve">保持原样</option>
           </select>
           <button onClick={doFormat} className={btnPrimary}>格式化 SQL</button>
           <button onClick={doMinify} className={btnSecondary}>压缩 SQL</button>
+          <button onClick={() => { setInput(''); setOutput(''); setError('') }} className={btnSecondary}>清空</button>
         </>
       }
     >
-      {error && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
+      <StatusBanner type="error" message={error} className="mb-4" />
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="flex flex-col gap-2">
           <div className="flex h-9 items-center justify-between">

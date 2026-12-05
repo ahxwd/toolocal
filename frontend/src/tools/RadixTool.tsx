@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
+import { ToolCard, CopyButton, StatusBanner, inputCls } from '../components/ToolLayout'
 
 export function RadixTool() {
   const [dec, setDec] = useState('255')
+  const [draft, setDraft] = useState<{ base: number; text: string } | null>(null)
   const [error, setError] = useState('')
 
   const parseBigIntBase = (str: string, base: number): bigint => {
@@ -21,7 +22,8 @@ export function RadixTool() {
   }
 
   const updateFrom = (val: string, base: number) => {
-    const clean = val.trim()
+    setDraft({ base, text: val })
+    const clean = val.trim().replace(/^0[xXbBoO]/, '')
     if (!clean) {
       setDec('')
       setError('')
@@ -37,6 +39,7 @@ export function RadixTool() {
   }
 
   const getVal = (base: number) => {
+    if (draft && draft.base === base) return draft.text
     if (!dec) return ''
     try {
       return BigInt(dec).toString(base).toUpperCase()
@@ -55,23 +58,21 @@ export function RadixTool() {
   ]
 
   return (
-    <ToolCard title="进制转换" description="支持 2 / 8 / 10 / 16 进制大整数实时同步转换">
-      {error && (
-        <div className="mb-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
-          {error}
-        </div>
-      )}
+    <ToolCard title="进制转换" description="支持 2 / 8 / 10 / 16 / 32 / 36 进制大整数实时同步转换">
+      <StatusBanner type="error" message={error} className="mb-4" />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {fields.map((f) => {
           const val = getVal(f.base)
           return (
-            <div key={f.base} className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div key={f.base} className="theme-surface rounded-xl border border-neutral-200/60 bg-white p-4 dark:border-neutral-800/50 dark:bg-neutral-900">
               <div className="mb-2 flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">{f.label}</span>
+                <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{f.label}</span>
                 <CopyButton text={val} />
               </div>
               <input
                 value={val}
+                onFocus={() => setDraft({ base: f.base, text: val })}
+                onBlur={() => setDraft(null)}
                 onChange={(e) => updateFrom(e.target.value, f.base)}
                 placeholder={`输入 ${f.base} 进制数...`}
                 className={`${inputCls} font-mono`}

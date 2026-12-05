@@ -87,3 +87,29 @@ export const textareaCls =
 
 export const inputCls =
   'theme-input h-10 sm:h-9 w-full rounded-lg border border-neutral-200/60 bg-neutral-50/70 px-3 text-sm text-neutral-900 outline-none transition focus:border-neutral-400 focus:bg-white focus:ring-2 focus:ring-neutral-900/10 dark:border-neutral-800/50 dark:bg-neutral-950/50 dark:text-neutral-100 dark:focus:border-neutral-600 dark:focus:bg-neutral-950'
+
+export const selectCls =
+  'theme-input h-10 sm:h-9 rounded-lg border border-neutral-200/60 bg-white px-3 text-sm text-neutral-800 outline-none transition focus:border-neutral-400 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-100'
+
+export function StatusBanner({
+  type,
+  message,
+  className = '',
+}: {
+  type: 'error' | 'success' | 'warning' | 'info'
+  message: string
+  className?: string
+}) {
+  if (!message) return null
+  const styles = {
+    error: 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300',
+    success: 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300',
+    warning: 'border-amber-200/70 bg-amber-50/70 text-amber-800 dark:border-amber-800/40 dark:bg-amber-950/30 dark:text-amber-300',
+    info: 'border-sky-200/70 bg-sky-50/70 text-sky-800 dark:border-sky-800/40 dark:bg-sky-950/30 dark:text-sky-300',
+  }[type]
+  return (
+    <div className={`rounded-lg border px-3.5 py-2.5 text-sm ${styles} ${className}`}>
+      {message}
+    </div>
+  )
+}

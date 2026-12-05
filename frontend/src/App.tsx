@@ -160,7 +160,7 @@ export default function App() {
   useEffect(() => {
     const targetHash = activeId === 'home' ? '' : `#${activeId}`
     if (window.location.hash !== targetHash) {
-      window.history.replaceState(null, '', targetHash || window.location.pathname + window.location.search)
+      window.history.pushState(null, '', targetHash || window.location.pathname + window.location.search)
     }
   }, [activeId])
 
@@ -196,10 +196,48 @@ export default function App() {
     localStorage.setItem('theme', theme)
   }, [theme])
 
+const TOOL_KEYWORDS: Record<string, string> = {
+  'json-yaml': 'json yaml 格式化 校验 转换',
+  'api-tester': 'http api curl postman 接口 调试',
+  'base64': 'base64 编码 解码 jwt',
+  'regex': 'regex 正则 匹配 替换',
+  'timestamp': 'unix 时间戳 日期 时区',
+  'uuid': 'uuid guid v4 v7 生成',
+  'url': 'url query 参数 编解码',
+  'cron': 'cron 定时任务 crontab',
+  'http': 'http 状态码 404 502',
+  'sql': 'sql mysql postgres oracle 格式化',
+  'radix': '进制 二进制 十六进制 hex',
+  'byte-unit': '字节 kb mb gb gib 带宽',
+  'hash': 'hash md5 sha256 sha512 校验',
+  'ip-calc': 'ip cidr 子网掩码 网段',
+  'net-test': 'ping 端口 连通性 探测',
+  'img-b64': '图片 base64 转换',
+  'excel-csv': 'excel xlsx csv 表格',
+  'qrcode': '二维码 qrcode 扫码',
+  'password': '密码 随机 口令 强度',
+  'wordcount': '字数 统计 字符 行数',
+  'dedup': '去重 列表 清洗',
+  'text-process': '文本 大小写 驼峰 替换 排序 空白',
+  'diff': 'diff 比对 差异 对比',
+  'date-calc': '日期 天数 工作日 计算',
+  'pinyin': '拼音 汉字 声调',
+  'full-half': '全角 半角 标点',
+  'region-code': '行政编码 区号 邮编 身份证 省市',
+  'fileshare': '直链 分享 文件 加密 提取码',
+  'cmd-lookup': '命令 linux sql kafka es k8s',
+  'downloads': '软件 下载 安装包 工具',
+}
+
   const searchResults = useMemo(() => {
     const q = search.trim().toLowerCase()
     if (!q) return []
-    return TOOLS.filter((t) => t.name.toLowerCase().includes(q) || t.id.includes(q))
+    return TOOLS.filter(
+      (t) =>
+        t.name.toLowerCase().includes(q) ||
+        t.id.includes(q) ||
+        (TOOL_KEYWORDS[t.id] || '').includes(q)
+    )
   }, [search])
 
   const activeTool = TOOLS.find((t) => t.id === activeId)

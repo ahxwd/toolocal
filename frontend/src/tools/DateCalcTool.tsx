@@ -1,15 +1,29 @@
 import { useMemo, useState } from 'react'
-import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
+import { ToolCard, CopyButton, inputCls, selectCls } from '../components/ToolLayout'
 
 const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六']
 
+function formatLocalDate(d: Date): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+function parseLocalDate(str: string): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim())
+  if (!m) return null
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
 export function DateCalcTool() {
-  const today = new Date().toISOString().slice(0, 10)
+  const today = formatLocalDate(new Date())
   const [startDate, setStartDate] = useState(today)
   const [endDate, setEndDate] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() + 30)
-    return d.toISOString().slice(0, 10)
+    return formatLocalDate(d)
   })
 
   const [baseDate, setBaseDate] = useState(today)
@@ -18,25 +32,27 @@ export function DateCalcTool() {
   const [unit, setUnit] = useState<'days' | 'weeks' | 'months' | 'years'>('days')
 
   const diffResult = useMemo(() => {
-    const d1 = new Date(startDate)
-    const d2 = new Date(endDate)
-    if (Number.isNaN(d1.getTime()) || Number.isNaN(d2.getTime())) return null
+    const d1 = parseLocalDate(startDate)
+    const d2 = parseLocalDate(endDate)
+    if (!d1 || !d2) return null
     const ms = d2.getTime() - d1.getTime()
     const days = Math.round(ms / (1000 * 60 * 60 * 24))
     let workdays = 0
-    const step = days >= 0 ? 1 : -1
-    const cur = new Date(d1)
-    for (let i = 0; i < Math.abs(days); i++) {
-      cur.setDate(cur.getDate() + step)
-      const w = cur.getDay()
-      if (w !== 0 && w !== 6) workdays += step
+    if (Math.abs(days) <= 40000) {
+      const step = days >= 0 ? 1 : -1
+      const cur = new Date(d1)
+      for (let i = 0; i < Math.abs(days); i++) {
+        cur.setDate(cur.getDate() + step)
+        const w = cur.getDay()
+        if (w !== 0 && w !== 6) workdays += step
+      }
     }
     return { days, workdays, hours: days * 24, weeks: (days / 7).toFixed(1) }
   }, [startDate, endDate])
 
   const calcResult = useMemo(() => {
-    const d = new Date(baseDate)
-    if (Number.isNaN(d.getTime())) return null
+    const d = parseLocalDate(baseDate)
+    if (!d) return null
     const sign = direction === 'add' ? 1 : -1
     const n = amount * sign
     if (unit === 'days') d.setDate(d.getDate() + n)
@@ -46,7 +62,7 @@ export function DateCalcTool() {
     const startOfYear = new Date(d.getFullYear(), 0, 1)
     const dayOfYear = Math.floor((d.getTime() - startOfYear.getTime()) / 86400000) + 1
     return {
-      date: d.toISOString().slice(0, 10),
+      date: formatLocalDate(d),
       weekday: WEEKDAYS[d.getDay()],
       dayOfYear,
     }

@@ -6,27 +6,44 @@ export function RegexTool() {
   const [flags, setFlags] = useState('g')
   const [text, setText] = useState('联系邮箱: admin@example.com, support@toolocal.local')
 
+  const [tab, setTab] = useState<'match' | 'replace'>('match')
+  const [replaceTpl, setReplaceTpl] = useState('$1 [at] $2')
+
   const result = useMemo(() => {
-    if (!pattern) return { matches: [], error: '' }
+    if (!pattern) return { matches: [], replaced: text, error: '' }
     try {
-      const re = new RegExp(pattern, flags.includes('g') ? flags : flags + 'g')
-      const matches: { match: string; index: number; groups: string[] }[] = []
-      let m: RegExpExecArray | null
-      let guard = 0
-      while ((m = re.exec(text)) !== null && guard < 500) {
-        guard++
-        matches.push({
-          match: m[0],
-          index: m.index,
-          groups: m.slice(1),
-        })
-        if (m[0].length === 0) re.lastIndex++
+      const re = new RegExp(pattern, flags)
+      const matches: { match: string; index: number; groups: string[]; named?: Record<string, string> }[] = []
+      if (flags.includes('g')) {
+        let m: RegExpExecArray | null
+        let guard = 0
+        while ((m = re.exec(text)) !== null && guard < 500) {
+          guard++
+          matches.push({
+            match: m[0],
+            index: m.index,
+            groups: m.slice(1),
+            named: m.groups,
+          })
+          if (m[0].length === 0) re.lastIndex++
+        }
+      } else {
+        const m = re.exec(text)
+        if (m) {
+          matches.push({
+            match: m[0],
+            index: m.index,
+            groups: m.slice(1),
+            named: m.groups,
+          })
+        }
       }
-      return { matches, error: '' }
+      const replaced = text.replace(new RegExp(pattern, flags), replaceTpl)
+      return { matches, replaced, error: '' }
     } catch (e: any) {
-      return { matches: [], error: e.message }
+      return { matches: [], replaced: text, error: e.message }
     }
-  }, [pattern, flags, text])
+  }, [pattern, flags, text, replaceTpl])
 
   const toggleFlag = (f: string) => {
     setFlags((prev) => (prev.includes(f) ? prev.replace(f, '') : prev + f))
@@ -76,7 +93,7 @@ export function RegexTool() {
             />
           </div>
           <div className="flex items-center gap-1.5">
-            {['g', 'i', 'm', 's'].map((f) => (
+            {['g', 'i', 'm', 's', 'u'].map((f) => (
               <button
                 key={f}
                 type="button"
@@ -84,7 +101,7 @@ export function RegexTool() {
                 className={`rounded-lg border px-2.5 py-1.5 font-mono text-xs font-semibold transition ${
                   flags.includes(f)
                     ? 'border-indigo-500 bg-indigo-50 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300'
-                    : 'border-slate-200 bg-white text-slate-500 dark:border-slate-700 dark:bg-slate-800'
+                    : 'theme-input border-neutral-200 bg-white text-neutral-500 dark:border-neutral-700 dark:bg-neutral-800'
                 }`}
               >
                 {f}
@@ -107,30 +124,66 @@ export function RegexTool() {
           className={textareaCls}
         />
 
-        <div className="theme-surface rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-3 text-sm font-medium text-slate-700 dark:text-slate-200">
-            匹配结果（共 {result.matches.length} 处）
+        <div className="theme-surface rounded-xl border border-neutral-200/60 bg-white p-4 dark:border-neutral-800/50 dark:bg-neutral-900">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">
+              <button
+                type="button"
+                onClick={() => setTab('match')}
+                className={`px-3 py-1 text-xs rounded-md font-medium transition-colors ${
+                  tab === 'match' ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm' : 'text-neutral-500 dark:text-neutral-400'
+                }`}
+              >
+                匹配结果（共 {result.matches.length} 处）
+              </button>
+              <button
+                type="button"
+                onClick={() => setTab('replace')}
+                className={`px-3 py-1 text-xs rounded-md font-medium transition-colors ${
+                  tab === 'replace' ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-sm' : 'text-neutral-500 dark:text-neutral-400'
+                }`}
+              >
+                正则替换预览
+              </button>
+            </div>
           </div>
-          {result.matches.length === 0 ? (
-            <p className="text-sm text-slate-400">暂无匹配项</p>
-          ) : (
-            <div className="flex flex-col gap-2 max-h-64 overflow-y-auto">
-              {result.matches.map((m, idx) => (
-                <div
-                  key={idx}
-                  className="theme-input flex flex-wrap items-center gap-2 rounded-lg bg-slate-50 px-3 py-2 font-mono text-xs dark:bg-slate-800/60"
-                >
-                  <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
-                    #{idx + 1} @{m.index}
-                  </span>
-                  <span className="font-semibold text-slate-900 dark:text-slate-100">{m.match}</span>
-                  {m.groups.length > 0 && (
-                    <span className="text-slate-500">
-                      分组: [{m.groups.map((g, i) => `$${i + 1}="${g ?? ''}"`).join(', ')}]
+          {tab === 'match' ? (
+            result.matches.length === 0 ? (
+              <p className="text-sm text-neutral-400">暂无匹配项</p>
+            ) : (
+              <div className="flex flex-col gap-2 max-h-64 overflow-y-auto">
+                {result.matches.map((m, idx) => (
+                  <div
+                    key={idx}
+                    className="theme-input flex flex-wrap items-center gap-2 rounded-lg bg-neutral-50 px-3 py-2 font-mono text-xs dark:bg-neutral-800/60"
+                  >
+                    <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-indigo-700 dark:bg-indigo-900/60 dark:text-indigo-300">
+                      #{idx + 1} @{m.index}
                     </span>
-                  )}
-                </div>
-              ))}
+                    <span className="font-semibold text-neutral-900 dark:text-neutral-100">{m.match}</span>
+                    {m.groups.length > 0 && (
+                      <span className="text-neutral-500">
+                        分组: [{m.groups.map((g, i) => `$${i + 1}="${g ?? ''}"`).join(', ')}]
+                      </span>
+                    )}
+                    {m.named && Object.keys(m.named).length > 0 && (
+                      <span className="text-emerald-600 dark:text-emerald-400">
+                        命名组: {JSON.stringify(m.named)}
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )
+          ) : (
+            <div className="space-y-3">
+              <input
+                value={replaceTpl}
+                onChange={(e) => setReplaceTpl(e.target.value)}
+                placeholder="输入替换模板（支持 $1, $2, $&, $<name>）..."
+                className={`${inputCls} font-mono`}
+              />
+              <textarea rows={5} readOnly value={result.replaced} className={textareaCls} />
             </div>
           )}
         </div>

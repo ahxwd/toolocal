@@ -363,7 +363,9 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
       return (
         item.title.toLowerCase().includes(q) ||
         item.cmd.toLowerCase().includes(q) ||
-        item.desc.toLowerCase().includes(q)
+        item.desc.toLowerCase().includes(q) ||
+        item.params.toLowerCase().includes(q) ||
+        item.metrics.toLowerCase().includes(q)
       )
     })
   }, [cat, query])

@@ -86,6 +86,58 @@ function bufferToHex(buf: ArrayBuffer): string {
     .join('')
 }
 
+// Pure JS SHA-256 fallback for non-HTTPS (HTTP intranet) environments where crypto.subtle is undefined
+const SHA256_K = new Uint32Array([
+  0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+  0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+  0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+  0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+  0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+  0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+  0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+  0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+])
+
+function sha256Fallback(data: Uint8Array): string {
+  const rotr = (x: number, n: number) => (x >>> n) | (x << (32 - n))
+  const len = data.length
+  const paddedLen = Math.ceil((len + 9) / 64) * 64
+  const buf = new Uint8Array(paddedLen)
+  buf.set(data)
+  buf[len] = 0x80
+  const bitLen = len * 8
+  const dv = new DataView(buf.buffer)
+  dv.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false)
+  dv.setUint32(paddedLen - 4, bitLen >>> 0, false)
+  const h = new Uint32Array([
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ])
+  const w = new Uint32Array(64)
+  for (let off = 0; off < paddedLen; off += 64) {
+    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(off + i * 4, false)
+    for (let i = 16; i < 64; i++) {
+      const s0 = rotr(w[i - 15], 7) ^ rotr(w[i - 15], 18) ^ (w[i - 15] >>> 3)
+      const s1 = rotr(w[i - 2], 17) ^ rotr(w[i - 2], 19) ^ (w[i - 2] >>> 10)
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0
+    }
+    let [a, b, c, d, e, f, g, hh] = h
+    for (let i = 0; i < 64; i++) {
+      const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)
+      const ch = (e & f) ^ (~e & g)
+      const temp1 = (hh + S1 + ch + SHA256_K[i] + w[i]) >>> 0
+      const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)
+      const maj = (a & b) ^ (a & c) ^ (b & c)
+      const temp2 = (S0 + maj) >>> 0
+      hh = g; g = f; f = e; e = (d + temp1) >>> 0
+      d = c; c = b; b = a; a = (temp1 + temp2) >>> 0
+    }
+    h[0] = (h[0] + a) >>> 0; h[1] = (h[1] + b) >>> 0; h[2] = (h[2] + c) >>> 0; h[3] = (h[3] + d) >>> 0
+    h[4] = (h[4] + e) >>> 0; h[5] = (h[5] + f) >>> 0; h[6] = (h[6] + g) >>> 0; h[7] = (h[7] + hh) >>> 0
+  }
+  return Array.from(h, (v) => v.toString(16).padStart(8, '0')).join('')
+}
+
 interface HashResults {
   md5: string
   sha1: string
@@ -97,6 +149,7 @@ interface HashResults {
 export function HashTool() {
   const [input, setInput] = useState('Hello, Toolocal!')
   const [upper, setUpper] = useState(false)
+  const [expectedHash, setExpectedHash] = useState('')
   const [fileName, setFileName] = useState<string | null>(null)
   const [fileBytes, setFileBytes] = useState<Uint8Array | null>(null)
   const [results, setResults] = useState<HashResults>({ md5: '', sha1: '', sha256: '', sha384: '', sha512: '' })
@@ -107,21 +160,32 @@ export function HashTool() {
     const compute = async () => {
       const bytes = fileBytes ?? new TextEncoder().encode(input)
       const md5 = md5Bytes(bytes)
-      const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
-      const [s1, s256, s384, s512] = await Promise.all([
-        crypto.subtle.digest('SHA-1', buf),
-        crypto.subtle.digest('SHA-256', buf),
-        crypto.subtle.digest('SHA-384', buf),
-        crypto.subtle.digest('SHA-512', buf),
-      ])
+      const hasSubtle = typeof crypto !== 'undefined' && typeof crypto.subtle !== 'undefined'
+      let sha1 = '(需 HTTPS 环境)'
+      let sha256 = ''
+      let sha384 = '(需 HTTPS 环境)'
+      let sha512 = '(需 HTTPS 环境)'
+      if (hasSubtle) {
+        try {
+          const buf = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+          const [s1, s256, s384, s512] = await Promise.all([
+            crypto.subtle.digest('SHA-1', buf),
+            crypto.subtle.digest('SHA-256', buf),
+            crypto.subtle.digest('SHA-384', buf),
+            crypto.subtle.digest('SHA-512', buf),
+          ])
+          sha1 = bufferToHex(s1)
+          sha256 = bufferToHex(s256)
+          sha384 = bufferToHex(s384)
+          sha512 = bufferToHex(s512)
+        } catch {
+          sha256 = sha256Fallback(bytes)
+        }
+      } else {
+        sha256 = sha256Fallback(bytes)
+      }
       if (!cancelled) {
-        setResults({
-          md5,
-          sha1: bufferToHex(s1),
-          sha256: bufferToHex(s256),
-          sha384: bufferToHex(s384),
-          sha512: bufferToHex(s512),
-        })
+        setResults({ md5, sha1, sha256, sha384, sha512 })
       }
     }
     compute()
@@ -154,17 +218,11 @@ export function HashTool() {
       description="纯浏览器本地计算 MD5、SHA-1、SHA-256、SHA-384、SHA-512（支持文本与文件）"
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setInput((v) => v)}
-            className={btnPrimary}
-          >
-            开始计算
-          </button>
-          <label className="flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+          <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer">
             <input type="checkbox" checked={upper} onChange={(e) => setUpper(e.target.checked)} className="rounded" />
             大写输出
           </label>
-          <label className="flex items-center gap-1 px-3 py-1.5 text-xs bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg cursor-pointer transition-colors">
+          <label className="theme-input flex items-center gap-1 px-3 py-1.5 text-xs bg-neutral-100 dark:bg-neutral-800 hover:bg-neutral-200 dark:hover:bg-neutral-700 rounded-lg cursor-pointer transition-colors">
             <Upload className="w-3.5 h-3.5" />
             选择文件
             <input
@@ -176,7 +234,7 @@ export function HashTool() {
           {fileBytes && (
             <button
               onClick={() => { setFileBytes(null); setFileName(null) }}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-red-600 bg-red-50 dark:bg-red-900/20 rounded-lg"
+              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-rose-600 bg-rose-50 dark:bg-rose-900/20 rounded-lg"
             >
               <Trash2 className="w-3.5 h-3.5" />
               清除文件
@@ -195,23 +253,44 @@ export function HashTool() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="输入要计算哈希的文本..."
-            className="w-full h-32 p-3 text-sm font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"
+            className="theme-input w-full h-32 p-3 text-sm font-mono bg-neutral-50/70 dark:bg-neutral-950/50 border border-neutral-200/60 dark:border-neutral-800/50 rounded-xl focus:outline-none focus:ring-2 focus:ring-neutral-900/10 resize-y"
           />
         )}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <input
+            value={expectedHash}
+            onChange={(e) => setExpectedHash(e.target.value)}
+            placeholder="可选：粘贴期望的哈希值进行比对校验..."
+            className="theme-input flex-1 min-w-[220px] h-9 px-3 text-xs font-mono rounded-lg border border-neutral-200/60 bg-neutral-50/70 dark:border-neutral-800/50 dark:bg-neutral-950/50"
+          />
+          {expectedHash.trim() && (
+            <span className={`text-xs font-medium px-2.5 py-1 rounded-lg ${
+              rows.some((r) => results[r.key].toLowerCase() === expectedHash.trim().toLowerCase())
+                ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+                : 'bg-rose-50 text-rose-700 dark:bg-rose-950/50 dark:text-rose-300'
+            }`}>
+              {rows.some((r) => results[r.key].toLowerCase() === expectedHash.trim().toLowerCase()) ? '✓ 校验一致' : '✗ 不匹配'}
+            </span>
+          )}
+        </div>
 
         <div className="space-y-2.5">
           {rows.map(({ key, label }) => {
             const val = upper ? results[key].toUpperCase() : results[key]
+            const isMatch = expectedHash.trim() && results[key].toLowerCase() === expectedHash.trim().toLowerCase()
             return (
               <div
                 key={key}
-                className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl"
+                className={`theme-surface flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-white dark:bg-neutral-900 border rounded-xl ${
+                  isMatch ? 'border-emerald-500 ring-1 ring-emerald-500/30' : 'border-neutral-200/60 dark:border-neutral-800/50'
+                }`}
               >
-                <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 w-36 shrink-0">{label}</span>
-                <code className="flex-1 text-xs font-mono break-all text-slate-800 dark:text-slate-200">{val}</code>
+                <span className="text-xs font-semibold text-neutral-500 dark:text-neutral-400 w-36 shrink-0">{label}</span>
+                <code className="flex-1 text-xs font-mono break-all text-neutral-800 dark:text-neutral-200">{val}</code>
                 <button
                   onClick={() => copy(key, results[key])}
-                  className="self-end sm:self-center flex items-center gap-1 px-2.5 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors shrink-0"
+                  className="self-end sm:self-center flex items-center gap-1 px-2.5 py-1 text-xs text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 rounded-lg transition-colors shrink-0"
                 >
                   {copiedKey === key ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
                   {copiedKey === key ? '已复制' : '复制'}

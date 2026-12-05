@@ -1,7 +1,36 @@
-import { useState } from 'react'
-import { ToolCard, CopyButton, btnPrimary, inputCls, textareaCls } from '../components/ToolLayout'
+import { useEffect, useState } from 'react'
+import { ToolCard, CopyButton, btnPrimary, inputCls, selectCls, textareaCls } from '../components/ToolLayout'
+
+function uuidv4Fallback(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID()
+  }
+  const b = new Uint8Array(16)
+  crypto.getRandomValues(b)
+  b[6] = (b[6] & 0x0f) | 0x40
+  b[8] = (b[8] & 0x3f) | 0x80
+  const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
+
+function uuidv7(): string {
+  const b = new Uint8Array(16)
+  crypto.getRandomValues(b)
+  const ms = BigInt(Date.now())
+  b[0] = Number((ms >> 40n) & 0xffn)
+  b[1] = Number((ms >> 32n) & 0xffn)
+  b[2] = Number((ms >> 24n) & 0xffn)
+  b[3] = Number((ms >> 16n) & 0xffn)
+  b[4] = Number((ms >> 8n) & 0xffn)
+  b[5] = Number(ms & 0xffn)
+  b[6] = (b[6] & 0x0f) | 0x70
+  b[8] = (b[8] & 0x3f) | 0x80
+  const hex = Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('')
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
+}
 
 export function UuidTool() {
+  const [version, setVersion] = useState<'v4' | 'v7'>('v4')
   const [count, setCount] = useState(5)
   const [length, setLength] = useState<number>(32)
   const [noDash, setNoDash] = useState(false)
@@ -21,15 +50,11 @@ export function UuidTool() {
     for (let i = 0; i < n; i++) {
       let id: string
       if (length === 32) {
-        id = crypto.randomUUID()
+        id = version === 'v7' ? uuidv7() : uuidv4Fallback()
         if (noDash) id = id.replace(/-/g, '')
       } else {
         const raw = randomHex(length)
-        if (noDash) {
-          id = raw
-        } else {
-          id = raw.match(/.{1,8}/g)?.join('-') ?? raw
-        }
+        id = noDash ? raw : (raw.match(/.{1,8}/g)?.join('-') ?? raw)
       }
       if (upper) id = id.toUpperCase()
       if (urn) id = `urn:uuid:${id}`
@@ -38,30 +63,45 @@ export function UuidTool() {
     setResult(list.join('\n'))
   }
 
+  useEffect(() => {
+    generate()
+  }, [version, count, length, noDash, upper, urn])
+
   return (
     <ToolCard
       title="UUID 生成器"
-      description="基于浏览器加密随机数生成标准 UUID v4，支持批量与格式定制"
+      description="基于浏览器加密随机数生成标准 UUID v4 / v7（时间有序），支持内网 HTTP 环境与批量定制"
       actions={
         <>
-          <button onClick={generate} className={btnPrimary}>生成 UUID</button>
+          <button onClick={generate} className={btnPrimary}>重新生成</button>
           <CopyButton text={result} label="全部复制" />
         </>
       }
     >
       <div className="mb-4 flex flex-wrap items-center gap-4">
         <label className="flex items-center gap-2 text-sm">
+          <span>版本:</span>
+          <select
+            value={version}
+            onChange={(e) => setVersion(e.target.value as 'v4' | 'v7')}
+            className={`${selectCls} w-32`}
+          >
+            <option value="v4">UUID v4 (随机)</option>
+            <option value="v7">UUID v7 (有序)</option>
+          </select>
+        </label>
+        <label className="flex items-center gap-2 text-sm">
           <span>长度:</span>
           <select
             value={length}
             onChange={(e) => setLength(Number(e.target.value))}
-            className={`${inputCls} w-28`}
+            className={`${selectCls} w-28`}
           >
-            <option value={8}>8 位</option>
-            <option value={16}>16 位</option>
-            <option value={32}>32 位 (默认)</option>
-            <option value={48}>48 位</option>
-            <option value={64}>64 位</option>
+            <option value={8}>8 位 Hex</option>
+            <option value={16}>16 位 Hex</option>
+            <option value={32}>32 位 (标准)</option>
+            <option value={48}>48 位 Hex</option>
+            <option value={64}>64 位 Hex</option>
           </select>
         </label>
         <label className="flex items-center gap-2 text-sm">

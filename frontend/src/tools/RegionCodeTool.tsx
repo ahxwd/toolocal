@@ -1,178 +1,281 @@
 import { useMemo, useState } from 'react'
-import { Search } from 'lucide-react'
-import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
-
-interface RegionItem {
-  code: string
-  province: string
-  city: string
-  abbr: string
-  areaCode: string
-  zipCode: string
-}
-
-const REGION_DATA: RegionItem[] = [
-  { code: '110000', province: '北京市', city: '北京市', abbr: '京', areaCode: '010', zipCode: '100000' },
-  { code: '120000', province: '天津市', city: '天津市', abbr: '津', areaCode: '022', zipCode: '300000' },
-  { code: '310000', province: '上海市', city: '上海市', abbr: '沪', areaCode: '021', zipCode: '200000' },
-  { code: '500000', province: '重庆市', city: '重庆市', abbr: '渝', areaCode: '023', zipCode: '400000' },
-
-  { code: '130100', province: '河北省', city: '石家庄市', abbr: '冀', areaCode: '0311', zipCode: '050000' },
-  { code: '130200', province: '河北省', city: '唐山市', abbr: '冀', areaCode: '0315', zipCode: '063000' },
-  { code: '130600', province: '河北省', city: '保定市', abbr: '冀', areaCode: '0312', zipCode: '071000' },
-  { code: '140100', province: '山西省', city: '太原市', abbr: '晋', areaCode: '0351', zipCode: '030000' },
-  { code: '150100', province: '内蒙古自治区', city: '呼和浩特市', abbr: '蒙', areaCode: '0471', zipCode: '010000' },
-  { code: '150200', province: '内蒙古自治区', city: '包头市', abbr: '蒙', areaCode: '0472', zipCode: '014000' },
-
-  { code: '210100', province: '辽宁省', city: '沈阳市', abbr: '辽', areaCode: '024', zipCode: '110000' },
-  { code: '210200', province: '辽宁省', city: '大连市', abbr: '辽', areaCode: '0411', zipCode: '116000' },
-  { code: '220100', province: '吉林省', city: '长春市', abbr: '吉', areaCode: '0431', zipCode: '130000' },
-  { code: '230100', province: '黑龙江省', city: '哈尔滨市', abbr: '黑', areaCode: '0451', zipCode: '150000' },
-
-  { code: '320100', province: '江苏省', city: '南京市', abbr: '苏', areaCode: '025', zipCode: '210000' },
-  { code: '320200', province: '江苏省', city: '无锡市', abbr: '苏', areaCode: '0510', zipCode: '214000' },
-  { code: '320400', province: '江苏省', city: '常州市', abbr: '苏', areaCode: '0519', zipCode: '213000' },
-  { code: '320500', province: '江苏省', city: '苏州市', abbr: '苏', areaCode: '0512', zipCode: '215000' },
-  { code: '320600', province: '江苏省', city: '南通市', abbr: '苏', areaCode: '0513', zipCode: '226000' },
-
-  { code: '330100', province: '浙江省', city: '杭州市', abbr: '浙', areaCode: '0571', zipCode: '310000' },
-  { code: '330200', province: '浙江省', city: '宁波市', abbr: '浙', areaCode: '0574', zipCode: '315000' },
-  { code: '330300', province: '浙江省', city: '温州市', abbr: '浙', areaCode: '0577', zipCode: '325000' },
-  { code: '330400', province: '浙江省', city: '嘉兴市', abbr: '浙', areaCode: '0573', zipCode: '314000' },
-  { code: '330600', province: '浙江省', city: '绍兴市', abbr: '浙', areaCode: '0575', zipCode: '312000' },
-
-  { code: '340100', province: '安徽省', city: '合肥市', abbr: '皖', areaCode: '0551', zipCode: '230000' },
-  { code: '340200', province: '安徽省', city: '芜湖市', abbr: '皖', areaCode: '0553', zipCode: '241000' },
-  { code: '350100', province: '福建省', city: '福州市', abbr: '闽', areaCode: '0591', zipCode: '350000' },
-  { code: '350200', province: '福建省', city: '厦门市', abbr: '闽', areaCode: '0592', zipCode: '361000' },
-  { code: '350500', province: '福建省', city: '泉州市', abbr: '闽', areaCode: '0595', zipCode: '362000' },
-  { code: '360100', province: '江西省', city: '南昌市', abbr: '赣', areaCode: '0791', zipCode: '330000' },
-
-  { code: '370100', province: '山东省', city: '济南市', abbr: '鲁', areaCode: '0531', zipCode: '250000' },
-  { code: '370200', province: '山东省', city: '青岛市', abbr: '鲁', areaCode: '0532', zipCode: '266000' },
-  { code: '370600', province: '山东省', city: '烟台市', abbr: '鲁', areaCode: '0535', zipCode: '264000' },
-  { code: '370700', province: '山东省', city: '潍坊市', abbr: '鲁', areaCode: '0536', zipCode: '261000' },
-
-  { code: '410100', province: '河南省', city: '郑州市', abbr: '豫', areaCode: '0371', zipCode: '450000' },
-  { code: '410300', province: '河南省', city: '洛阳市', abbr: '豫', areaCode: '0379', zipCode: '471000' },
-  { code: '420100', province: '湖北省', city: '武汉市', abbr: '鄂', areaCode: '027', zipCode: '430000' },
-  { code: '420500', province: '湖北省', city: '宜昌市', abbr: '鄂', areaCode: '0717', zipCode: '443000' },
-  { code: '430100', province: '湖南省', city: '长沙市', abbr: '湘', areaCode: '0731', zipCode: '410000' },
-
-  { code: '440100', province: '广东省', city: '广州市', abbr: '粤', areaCode: '020', zipCode: '510000' },
-  { code: '440300', province: '广东省', city: '深圳市', abbr: '粤', areaCode: '0755', zipCode: '518000' },
-  { code: '440400', province: '广东省', city: '珠海市', abbr: '粤', areaCode: '0756', zipCode: '519000' },
-  { code: '440600', province: '广东省', city: '佛山市', abbr: '粤', areaCode: '0757', zipCode: '528000' },
-  { code: '441900', province: '广东省', city: '东莞市', abbr: '粤', areaCode: '0769', zipCode: '523000' },
-  { code: '442000', province: '广东省', city: '中山市', abbr: '粤', areaCode: '0760', zipCode: '528400' },
-
-  { code: '450100', province: '广西壮族自治区', city: '南宁市', abbr: '桂', areaCode: '0771', zipCode: '530000' },
-  { code: '450300', province: '广西壮族自治区', city: '桂林市', abbr: '桂', areaCode: '0773', zipCode: '541000' },
-  { code: '460100', province: '海南省', city: '海口市', abbr: '琼', areaCode: '0898', zipCode: '570100' },
-  { code: '460200', province: '海南省', city: '三亚市', abbr: '琼', areaCode: '0898', zipCode: '572000' },
-
-  { code: '510100', province: '四川省', city: '成都市', abbr: '川', areaCode: '028', zipCode: '610000' },
-  { code: '510700', province: '四川省', city: '绵阳市', abbr: '川', areaCode: '0816', zipCode: '621000' },
-  { code: '520100', province: '贵州省', city: '贵阳市', abbr: '贵', areaCode: '0851', zipCode: '550000' },
-  { code: '530100', province: '云南省', city: '昆明市', abbr: '云', areaCode: '0871', zipCode: '650000' },
-  { code: '540100', province: '西藏自治区', city: '拉萨市', abbr: '藏', areaCode: '0891', zipCode: '850000' },
-
-  { code: '610100', province: '陕西省', city: '西安市', abbr: '陕', areaCode: '029', zipCode: '710000' },
-  { code: '620100', province: '甘肃省', city: '兰州市', abbr: '甘', areaCode: '0931', zipCode: '730000' },
-  { code: '630100', province: '青海省', city: '西宁市', abbr: '青', areaCode: '0971', zipCode: '810000' },
-  { code: '640100', province: '宁夏回族自治区', city: '银川市', abbr: '宁', areaCode: '0951', zipCode: '750000' },
-  { code: '650100', province: '新疆维吾尔自治区', city: '乌鲁木齐市', abbr: '新', areaCode: '0991', zipCode: '830000' },
-
-  { code: '810000', province: '香港特别行政区', city: '香港', abbr: '港', areaCode: '+852', zipCode: '999077' },
-  { code: '820000', province: '澳门特别行政区', city: '澳门', abbr: '澳', areaCode: '+853', zipCode: '999078' },
-  { code: '710000', province: '台湾省', city: '台北市', abbr: '台', areaCode: '+886', zipCode: '100' },
-]
+import { Search, Check, Copy, Download, LayoutGrid, Table2, MapPin } from 'lucide-react'
+import { ToolCard, btnSecondary, inputCls, selectCls } from '../components/ToolLayout'
+import { REGION_DATA, RegionItem } from '../data/regions'
 
 export function RegionCodeTool() {
   const [query, setQuery] = useState('')
+  const [province, setProvince] = useState('全部')
+  const [onlyCapital, setOnlyCapital] = useState(false)
+  const [view, setView] = useState<'card' | 'table'>('card')
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+
+  const provinces = useMemo(() => {
+    const set = new Set<string>()
+    for (const item of REGION_DATA) set.add(item.province)
+    return ['全部', ...Array.from(set)]
+  }, [])
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    if (!q) return REGION_DATA
-    return REGION_DATA.filter(
-      (item) =>
+    return REGION_DATA.filter((item) => {
+      if (province !== '全部' && item.province !== province) return false
+      if (onlyCapital && item.level !== '直辖市' && item.level !== '省会') return false
+      if (!q) return true
+      const areaNoZero = item.areaCode.replace(/^0+/, '')
+      return (
         item.city.toLowerCase().includes(q) ||
         item.province.toLowerCase().includes(q) ||
         item.abbr.includes(q) ||
         item.code.includes(q) ||
         item.areaCode.includes(q) ||
+        areaNoZero.includes(q) ||
         item.zipCode.includes(q)
-    )
+      )
+    })
+  }, [query, province, onlyCapital])
+
+  // 6 位行政区划代码智能反查（支持身份证前 6 位归属到地级市）
+  const reverseLookup = useMemo(() => {
+    const q = query.trim()
+    if (!/^\d{6}$/.test(q)) return null
+    const exact = REGION_DATA.find((r) => r.code === q)
+    if (exact) return { exact, pref: exact, suffix: '00' }
+    const prefCode = q.slice(0, 4) + '00'
+    const pref = REGION_DATA.find((r) => r.code === prefCode)
+    if (pref) return { exact: null, pref, suffix: q.slice(4) }
+    const provPrefix = q.slice(0, 2)
+    const prov = REGION_DATA.find((r) => r.code.startsWith(provPrefix))
+    if (prov) return { exact: null, pref: null, provName: prov.province, suffix: q.slice(2) }
+    return null
   }, [query])
+
+  const copyVal = (key: string, val: string) => {
+    navigator.clipboard.writeText(val)
+    setCopiedKey(key)
+    setTimeout(() => setCopiedKey(null), 1400)
+  }
+
+  const exportCsv = () => {
+    const header = '省份,城市,级别,简称,行政区划代码,电话区号,邮政编码\n'
+    const rows = filtered
+      .map((r) => `${r.province},${r.city},${r.level},${r.abbr},${r.code},${r.areaCode},${r.zipCode}`)
+      .join('\n')
+    const blob = new Blob(['\uFEFF' + header + rows], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `region-codes-${province === '全部' ? 'all' : province}.csv`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const levelBadge = (level: RegionItem['level']) => {
+    if (level === '直辖市' || level === '省会') {
+      return 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'
+    }
+    if (level === '港澳台') {
+      return 'bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300'
+    }
+    return 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+  }
 
   return (
     <ToolCard
       title="行政编码 / 区号查询"
-      description="离线查询中国省市行政区划代码、电话区号、邮政编码及省级简称"
-    >
-      <div className="mb-4 flex items-center gap-3">
-        <div className="relative flex-1 max-w-md">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
-          <input
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="输入城市、省份、简称、行政代码(如 440300)或区号(如 0755)..."
-            className={`${inputCls} pl-9`}
-          />
+      description={`离线查询全国 ${REGION_DATA.length} 个地级及以上行政区划代码、电话区号、邮政编码及省级简称`}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">
+            <button
+              type="button"
+              onClick={() => setView('card')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md font-medium transition ${
+                view === 'card' ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-xs' : 'text-neutral-500 dark:text-neutral-400'
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              卡片
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('table')}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 text-xs rounded-md font-medium transition ${
+                view === 'table' ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-xs' : 'text-neutral-500 dark:text-neutral-400'
+              }`}
+            >
+              <Table2 className="h-3.5 w-3.5" />
+              表格
+            </button>
+          </div>
+          <button type="button" onClick={exportCsv} disabled={filtered.length === 0} className={btnSecondary}>
+            <Download className="h-3.5 w-3.5" />
+            导出 CSV
+          </button>
         </div>
-        <span className="text-xs text-neutral-500 dark:text-neutral-400">
-          共 {filtered.length} 条记录
-        </span>
-      </div>
-
-      <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/70">
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs text-neutral-500 dark:bg-slate-800/60 dark:text-neutral-400">
-            <tr>
-              <th className="px-3 py-2.5 font-medium">省份</th>
-              <th className="px-3 py-2.5 font-medium">城市</th>
-              <th className="px-3 py-2.5 font-medium">简称</th>
-              <th className="px-3 py-2.5 font-medium">行政区划代码</th>
-              <th className="px-3 py-2.5 font-medium">电话区号</th>
-              <th className="px-3 py-2.5 font-medium">邮政编码</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-200 dark:divide-slate-700/60">
-            {filtered.map((item) => (
-              <tr key={item.code} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/40">
-                <td className="px-3 py-2 text-neutral-600 dark:text-neutral-300">{item.province}</td>
-                <td className="px-3 py-2 font-medium">{item.city}</td>
-                <td className="px-3 py-2 text-neutral-500 dark:text-neutral-400">{item.abbr}</td>
-                <td className="px-3 py-2 font-mono">
-                  <div className="flex items-center gap-1.5">
-                    <span>{item.code}</span>
-                    <CopyButton text={item.code} />
-                  </div>
-                </td>
-                <td className="px-3 py-2 font-mono">
-                  <div className="flex items-center gap-1.5">
-                    <span>{item.areaCode}</span>
-                    <CopyButton text={item.areaCode} />
-                  </div>
-                </td>
-                <td className="px-3 py-2 font-mono">
-                  <div className="flex items-center gap-1.5">
-                    <span>{item.zipCode}</span>
-                    <CopyButton text={item.zipCode} />
-                  </div>
-                </td>
-              </tr>
+      }
+    >
+      <div className="flex flex-col gap-4">
+        {/* 筛选控制栏 */}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="relative flex-1 min-w-[220px]">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400" />
+            <input
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="搜城市、省份、简称、6位编码(如 440305)、区号(755)或邮编..."
+              className={`${inputCls} pl-9`}
+            />
+          </div>
+          <select
+            value={province}
+            onChange={(e) => setProvince(e.target.value)}
+            className={`${selectCls} min-w-[140px]`}
+          >
+            {provinces.map((p) => (
+              <option key={p} value={p}>{p}</option>
             ))}
-            {filtered.length === 0 && (
-              <tr>
-                <td colSpan={6} className="px-3 py-8 text-center text-sm text-neutral-400">
-                  未找到匹配的行政区划或区号信息
-                </td>
-              </tr>
+          </select>
+          <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={onlyCapital}
+              onChange={(e) => setOnlyCapital(e.target.checked)}
+              className="rounded"
+            />
+            仅看直辖市/省会
+          </label>
+          <span className="ml-auto text-xs text-neutral-500 dark:text-neutral-400">
+            共 {filtered.length} 条
+          </span>
+        </div>
+
+        {/* 6 位编码智能反查条 */}
+        {reverseLookup && (
+          <div className="theme-surface flex flex-wrap items-center gap-2 rounded-xl border border-indigo-200/70 bg-indigo-50/50 px-3.5 py-2.5 text-xs text-indigo-800 dark:border-indigo-900/50 dark:bg-indigo-950/30 dark:text-indigo-200">
+            <MapPin className="h-4 w-4 shrink-0 text-indigo-500" />
+            {reverseLookup.exact ? (
+              <span>
+                编码 <strong className="font-mono">{query.trim()}</strong> 精确匹配：
+                <strong>{reverseLookup.exact.province} · {reverseLookup.exact.city}</strong>（区号 {reverseLookup.exact.areaCode}，邮编 {reverseLookup.exact.zipCode}）
+              </span>
+            ) : reverseLookup.pref ? (
+              <span>
+                编码 <strong className="font-mono">{query.trim()}</strong> 归属地级市：
+                <strong>{reverseLookup.pref.province} · {reverseLookup.pref.city}</strong>（{reverseLookup.pref.code}），末两位 <code className="font-mono font-semibold">{reverseLookup.suffix}</code> 为下辖区/县代码
+              </span>
+            ) : (
+              <span>
+                编码 <strong className="font-mono">{query.trim()}</strong> 归属省级：
+                <strong>{reverseLookup.provName}</strong>
+              </span>
             )}
-          </tbody>
-        </table>
+          </div>
+        )}
+
+        {filtered.length === 0 ? (
+          <div className="flex h-36 items-center justify-center rounded-xl border border-dashed border-neutral-200/60 text-sm text-neutral-400 dark:border-neutral-800/50">
+            未找到匹配的行政区划或区号信息
+          </div>
+        ) : view === 'card' ? (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {filtered.map((item) => (
+              <div
+                key={item.code}
+                className="theme-surface flex flex-col justify-between gap-3 rounded-xl border border-neutral-200/60 bg-white p-3.5 transition hover:border-neutral-300 dark:border-neutral-800/50 dark:bg-neutral-900/60 dark:hover:border-neutral-700"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-base font-semibold text-neutral-900 dark:text-neutral-100">{item.city}</span>
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${levelBadge(item.level)}`}>
+                        {item.level}
+                      </span>
+                    </div>
+                    <div className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                      {item.province} · {item.abbr}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5 pt-1">
+                  {[
+                    { k: `${item.code}-code`, label: '区划代码', val: item.code },
+                    { k: `${item.code}-area`, label: '电话区号', val: item.areaCode },
+                    { k: `${item.code}-zip`, label: '邮政编码', val: item.zipCode },
+                  ].map((chip) => {
+                    const isCopied = copiedKey === chip.k
+                    return (
+                      <button
+                        key={chip.k}
+                        type="button"
+                        onClick={() => copyVal(chip.k, chip.val)}
+                        title={`点击复制 ${chip.val}`}
+                        className="theme-input flex flex-col items-start rounded-lg border border-neutral-200/50 bg-neutral-50/70 px-2 py-1.5 text-left transition hover:border-neutral-300 dark:border-neutral-800/50 dark:bg-neutral-950/50"
+                      >
+                        <span className="flex w-full items-center justify-between text-[10px] text-neutral-400">
+                          <span>{chip.label}</span>
+                          {isCopied ? <Check className="h-2.5 w-2.5 text-emerald-500" /> : <Copy className="h-2.5 w-2.5 opacity-60" />}
+                        </span>
+                        <span className="mt-0.5 font-mono text-xs font-semibold text-neutral-800 dark:text-neutral-200">
+                          {isCopied ? '已复制' : chip.val}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="max-h-[560px] overflow-auto rounded-xl border border-neutral-200/60 dark:border-neutral-800/50">
+            <table className="w-full text-left text-xs sm:text-sm">
+              <thead className="theme-surface sticky top-0 z-10 bg-neutral-50 text-xs text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
+                <tr>
+                  <th className="px-3 py-2.5 font-medium">省份</th>
+                  <th className="px-3 py-2.5 font-medium">城市</th>
+                  <th className="px-3 py-2.5 font-medium">级别</th>
+                  <th className="px-3 py-2.5 font-medium">简称</th>
+                  <th className="px-3 py-2.5 font-medium">行政区划代码</th>
+                  <th className="px-3 py-2.5 font-medium">电话区号</th>
+                  <th className="px-3 py-2.5 font-medium">邮政编码</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-200/50 dark:divide-neutral-800/50">
+                {filtered.map((item) => (
+                  <tr key={item.code} className="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
+                    <td className="px-3 py-2 text-neutral-600 dark:text-neutral-300">{item.province}</td>
+                    <td className="px-3 py-2 font-medium">{item.city}</td>
+                    <td className="px-3 py-2">
+                      <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${levelBadge(item.level)}`}>
+                        {item.level}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2 text-neutral-500 dark:text-neutral-400">{item.abbr}</td>
+                    {[
+                      { k: `${item.code}-t-code`, val: item.code },
+                      { k: `${item.code}-t-area`, val: item.areaCode },
+                      { k: `${item.code}-t-zip`, val: item.zipCode },
+                    ].map((cell) => (
+                      <td key={cell.k} className="px-3 py-2 font-mono">
+                        <button
+                          type="button"
+                          onClick={() => copyVal(cell.k, cell.val)}
+                          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 hover:bg-neutral-200/60 dark:hover:bg-neutral-700/60"
+                          title="点击复制"
+                        >
+                          <span>{cell.val}</span>
+                          {copiedKey === cell.k ? <Check className="h-3 w-3 text-emerald-500" /> : <Copy className="h-3 w-3 opacity-40" />}
+                        </button>
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </div>
     </ToolCard>
   )

@@ -19,8 +19,7 @@ toolocal/
 │   ├── middleware/accesslog.go # 静默外部访问日志中间件
 │   └── handler/
 │       ├── files.go            # 直链分享上传（含 IP 白名单与审计日志）与下载
-│       ├── downloads.go        # 常用工具目录扫描与下载
-│       └── proxy.go            # 可选服务端 HTTP 代理接口
+│       └── downloads.go        # 常用工具目录扫描与下载
 └── frontend/
     └── src/
         ├── App.tsx             # 顶部三菜单导航（工具/文档/软件）、全量首页卡片、主题切换

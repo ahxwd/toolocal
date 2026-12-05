@@ -1,10 +1,19 @@
-import { useState } from 'react'
-import { Send, Plus, Trash2, Sparkles } from 'lucide-react'
-import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls, textareaCls } from '../components/ToolLayout'
+import { useRef, useState } from 'react'
+import { Send, Plus, Trash2, Sparkles, Square } from 'lucide-react'
+import { ToolCard, CopyButton, StatusBanner, btnPrimary, btnSecondary, inputCls, selectCls, textareaCls } from '../components/ToolLayout'
 
-type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH'
+type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH' | 'HEAD' | 'OPTIONS'
 type AuthType = 'none' | 'bearer' | 'basic' | 'apikey'
 type BodyType = 'none' | 'json' | 'form' | 'multipart' | 'raw'
+
+const FORBIDDEN_HEADERS = new Set([
+  'host', 'user-agent', 'referer', 'origin', 'cookie', 'content-length', 'connection', 'accept-encoding',
+])
+
+function isLoopbackHost(host: string): boolean {
+  const h = host.split('/')[0].split(':')[0].toLowerCase()
+  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]'
+}
 
 export function ApiTesterTool() {
   const [method, setMethod] = useState<HttpMethod>('POST')
@@ -18,6 +27,10 @@ export function ApiTesterTool() {
   const [apiKeyVal, setApiKeyVal] = useState('')
   const [apiKeyIn, setApiKeyIn] = useState<'header' | 'query'>('header')
 
+  const [fetchMode, setFetchMode] = useState<'cors' | 'no-cors'>('cors')
+  const [credentials, setCredentials] = useState<'omit' | 'same-origin' | 'include'>('omit')
+  const [timeoutMs, setTimeoutMs] = useState(15000)
+
   const [headersText, setHeadersText] = useState('')
   const [bodyType, setBodyType] = useState<BodyType>('json')
   const [bodyText, setBodyText] = useState('{\n  "name": "toolocal",\n  "active": true\n}')
@@ -30,6 +43,7 @@ export function ApiTesterTool() {
   const [respHeaders, setRespHeaders] = useState('')
   const [respBody, setRespBody] = useState('')
   const [error, setError] = useState('')
+  const abortRef = useRef<AbortController | null>(null)
 
   const formatJsonBody = (minify = false) => {
     try {
@@ -43,23 +57,29 @@ export function ApiTesterTool() {
 
   const buildCurl = () => {
     const cleanHost = url.trim().replace(/^https?:\/\//i, '')
-    const parts = [`curl -X ${method} '${scheme}${cleanHost}'`]
-    if (authType === 'bearer' && token.trim()) parts.push(`-H 'Authorization: Bearer ${token.trim()}'`)
-    else if (authType === 'basic' && (username || password)) parts.push(`-u '${username}:${password}'`)
-    else if (authType === 'apikey' && apiKeyName.trim() && apiKeyVal.trim() && apiKeyIn === 'header') {
-      parts.push(`-H '${apiKeyName.trim()}: ${apiKeyVal.trim()}'`)
+    let targetUrl = `${scheme}${cleanHost}`
+    if (authType === 'apikey' && apiKeyName.trim() && apiKeyVal.trim() && apiKeyIn === 'query') {
+      const sep = targetUrl.includes('?') ? '&' : '?'
+      targetUrl += `${sep}${encodeURIComponent(apiKeyName.trim())}=${encodeURIComponent(apiKeyVal.trim())}`
     }
-    headersText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((l) => parts.push(`-H '${l}'`))
-    if (method !== 'GET' && bodyType !== 'none') {
-      if (bodyType === 'json') parts.push(`-H 'Content-Type: application/json' -d '${bodyText.replace(/'/g, "\\'")}'`)
+    const esc = (s: string) => s.replace(/'/g, "'\\''")
+    const parts = [`curl -X ${method} '${esc(targetUrl)}'`]
+    if (authType === 'bearer' && token.trim()) parts.push(`-H 'Authorization: Bearer ${esc(token.trim())}'`)
+    else if (authType === 'basic' && (username || password)) parts.push(`-u '${esc(username)}:${esc(password)}'`)
+    else if (authType === 'apikey' && apiKeyName.trim() && apiKeyVal.trim() && apiKeyIn === 'header') {
+      parts.push(`-H '${esc(apiKeyName.trim())}: ${esc(apiKeyVal.trim())}'`)
+    }
+    headersText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean).forEach((l) => parts.push(`-H '${esc(l)}'`))
+    if (method !== 'GET' && method !== 'HEAD' && bodyType !== 'none') {
+      if (bodyType === 'json') parts.push(`-H 'Content-Type: application/json' -d '${esc(bodyText)}'`)
       else if (bodyType === 'form') {
         const p = new URLSearchParams()
         formRows.forEach((r) => { if (r.key.trim()) p.append(r.key.trim(), r.value) })
-        parts.push(`-d '${p.toString()}'`)
+        parts.push(`-d '${esc(p.toString())}'`)
       } else if (bodyType === 'multipart') {
-        formRows.forEach((r) => { if (r.key.trim()) parts.push(`-F '${r.key.trim()}=${r.value}'`) })
+        formRows.forEach((r) => { if (r.key.trim()) parts.push(`-F '${esc(r.key.trim())}=${esc(r.value)}'`) })
       } else {
-        parts.push(`-d '${bodyText.replace(/'/g, "\\'")}'`)
+        parts.push(`-d '${esc(bodyText)}'`)
       }
     }
     return parts.join(' \\\n  ')
@@ -80,13 +100,19 @@ export function ApiTesterTool() {
     const cleanHost = url.trim().replace(/^https?:\/\//i, '')
     let targetUrl = `${scheme}${cleanHost}`
     const headers: Record<string, string> = {}
+    const blockedHeaders: string[] = []
     headersText
       .split(/\r?\n/)
       .map((l) => l.trim())
       .filter(Boolean)
       .forEach((line) => {
         const idx = line.indexOf(':')
-        if (idx > 0) headers[line.slice(0, idx).trim()] = line.slice(idx + 1).trim()
+        if (idx > 0) {
+          const k = line.slice(0, idx).trim()
+          const v = line.slice(idx + 1).trim()
+          if (FORBIDDEN_HEADERS.has(k.toLowerCase())) blockedHeaders.push(k)
+          headers[k] = v
+        }
       })
 
     if (authType === 'bearer' && token.trim()) {
@@ -102,8 +128,12 @@ export function ApiTesterTool() {
       }
     }
 
-    const init: RequestInit = { method, headers }
-    if (method !== 'GET' && bodyType !== 'none') {
+    const ctrl = new AbortController()
+    abortRef.current = ctrl
+    const timer = setTimeout(() => ctrl.abort('timeout'), timeoutMs)
+
+    const init: RequestInit = { method, headers, mode: fetchMode, credentials, signal: ctrl.signal }
+    if (method !== 'GET' && method !== 'HEAD' && bodyType !== 'none') {
       if (bodyType === 'json') {
         if (!headers['Content-Type']) headers['Content-Type'] = 'application/json'
         init.body = bodyText
@@ -129,20 +159,36 @@ export function ApiTesterTool() {
     try {
       const res = await fetch(targetUrl, init)
       setDuration(Math.round(performance.now() - start))
-      setStatus(`${res.status} ${res.statusText}`)
-      const hLines: string[] = []
-      res.headers.forEach((v, k) => hLines.push(`${k}: ${v}`))
-      setRespHeaders(hLines.join('\n'))
-      const raw = await res.text()
-      try {
-        setRespBody(JSON.stringify(JSON.parse(raw), null, 2))
-      } catch {
-        setRespBody(raw)
+      if (res.type === 'opaque') {
+        setStatus('Opaque (no-cors 可达)')
+        setRespBody('目标已响应，但处于 no-cors 模式，Chrome 限制读取响应正文与状态码。')
+      } else {
+        setStatus(`${res.status} ${res.statusText}`)
+        const hLines: string[] = []
+        res.headers.forEach((v, k) => hLines.push(`${k}: ${v}`))
+        setRespHeaders(hLines.join('\n'))
+        const raw = await res.text()
+        try {
+          setRespBody(JSON.stringify(JSON.parse(raw), null, 2))
+        } catch {
+          setRespBody(raw)
+        }
+      }
+      if (blockedHeaders.length > 0) {
+        setError(`提示：Chrome 禁止脚本修改以下受限请求头，已由浏览器忽略：${blockedHeaders.join(', ')}`)
       }
     } catch (e: any) {
       setDuration(Math.round(performance.now() - start))
-      setError(`请求失败: ${e.message}（由浏览器本地发起，若目标未开启 CORS 跨域则会被浏览器拦截）`)
+      if (ctrl.signal.aborted) {
+        setError(ctrl.signal.reason === 'timeout' ? `请求超时（>${timeoutMs}ms）` : '请求已手动取消')
+      } else if (window.location.protocol === 'https:' && scheme === 'http://' && !isLoopbackHost(cleanHost)) {
+        setError('Chrome 混合内容拦截：HTTPS 页面禁止直接请求内网 HTTP 接口。请改用 HTTP 访问本工具，或在 Chrome 地址栏「网站设置 → 不安全内容」中设为允许。')
+      } else {
+        setError(`请求失败: ${e.message}（若目标未开启 CORS 跨域头 Access-Control-Allow-Origin 或 Chrome 私有网络访问 PNA 被拒，可切换 no-cors 模式验证连通性或复制 cURL 在终端执行）`)
+      }
     } finally {
+      clearTimeout(timer)
+      abortRef.current = null
       setLoading(false)
     }
   }
@@ -163,16 +209,16 @@ export function ApiTesterTool() {
           <select
             value={method}
             onChange={(e) => setMethod(e.target.value as HttpMethod)}
-            className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 font-mono text-sm font-semibold dark:border-neutral-700 dark:bg-neutral-800"
+            className={`${selectCls} font-mono font-semibold`}
           >
-            {['GET', 'POST', 'PUT', 'DELETE', 'PATCH'].map((m) => (
+            {['GET', 'POST', 'PUT', 'DELETE', 'PATCH', 'HEAD', 'OPTIONS'].map((m) => (
               <option key={m} value={m}>{m}</option>
             ))}
           </select>
           <select
             value={scheme}
             onChange={(e) => setScheme(e.target.value as 'http://' | 'https://')}
-            className="h-9 rounded-lg border border-neutral-200/60 bg-neutral-50 px-2.5 font-mono text-sm dark:border-neutral-700/50 dark:bg-neutral-800"
+            className={`${selectCls} font-mono`}
           >
             <option value="http://">http://</option>
             <option value="https://">https://</option>
@@ -180,14 +226,53 @@ export function ApiTesterTool() {
           <input
             value={url}
             onChange={(e) => setUrl(e.target.value)}
+            onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') sendRequest() }}
             placeholder="ip:port/url"
             className={`${inputCls} flex-1 min-w-[220px] font-mono`}
           />
-          <button onClick={sendRequest} disabled={loading} className={btnPrimary}>
-            <Send className="h-3.5 w-3.5" />
-            {loading ? '发送中...' : '发送请求'}
-          </button>
+          {!loading ? (
+            <button onClick={sendRequest} className={btnPrimary}>
+              <Send className="h-3.5 w-3.5" />
+              发送请求
+            </button>
+          ) : (
+            <button onClick={() => abortRef.current?.abort('manual')} className={btnSecondary}>
+              <Square className="h-3.5 w-3.5 text-rose-500" />
+              取消
+            </button>
+          )}
           <CopyButton text={buildCurl()} label="复制 cURL" />
+        </div>
+
+        {/* Chrome 直连策略 */}
+        <div className="flex flex-wrap items-center gap-3 text-xs text-neutral-500 dark:text-neutral-400">
+          <label className="flex items-center gap-1.5">
+            <span>模式:</span>
+            <select value={fetchMode} onChange={(e) => setFetchMode(e.target.value as any)} className={`${selectCls} h-8 text-xs`}>
+              <option value="cors">CORS (读取完整响应)</option>
+              <option value="no-cors">no-cors (仅测可达性)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5">
+            <span>Credentials:</span>
+            <select value={credentials} onChange={(e) => setCredentials(e.target.value as any)} className={`${selectCls} h-8 text-xs`}>
+              <option value="omit">omit (不带 Cookie)</option>
+              <option value="same-origin">same-origin</option>
+              <option value="include">include (携带 Cookie)</option>
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5">
+            <span>超时 (ms):</span>
+            <input
+              type="number"
+              min={1000}
+              max={60000}
+              step={1000}
+              value={timeoutMs}
+              onChange={(e) => setTimeoutMs(Number(e.target.value) || 15000)}
+              className={`${inputCls} h-8 w-24 font-mono text-xs`}
+            />
+          </label>
         </div>
 
         {/* Auth */}

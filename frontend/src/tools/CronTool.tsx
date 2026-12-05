@@ -21,7 +21,18 @@ export function CronTool() {
   const [day, setDay] = useState('*')
   const [month, setMonth] = useState('*')
   const [week, setWeek] = useState('*')
-  const [year, setYear] = useState('')
+
+  const syncFieldsFromExpr = (nextExpr: string) => {
+    setExpr(nextExpr)
+    const parts = nextExpr.trim().split(/\s+/)
+    if (parts.length === 5) {
+      setIncludeSec(false)
+      setMin(parts[0]); setHour(parts[1]); setDay(parts[2]); setMonth(parts[3]); setWeek(parts[4])
+    } else if (parts.length === 6) {
+      setIncludeSec(true)
+      setSec(parts[0]); setMin(parts[1]); setHour(parts[2]); setDay(parts[3]); setMonth(parts[4]); setWeek(parts[5])
+    }
+  }
 
   const buildFromFields = (
     s = sec,
@@ -30,11 +41,9 @@ export function CronTool() {
     d = day,
     mo = month,
     w = week,
-    y = year,
     withSec = includeSec
   ) => {
     const parts = withSec ? [s || '0', m || '*', h || '*', d || '*', mo || '*', w || '*'] : [m || '*', h || '*', d || '*', mo || '*', w || '*']
-    if (y.trim()) parts.push(y.trim())
     setExpr(parts.join(' '))
   }
 
@@ -43,8 +52,8 @@ export function CronTool() {
       const desc = cronstrue.toString(expr, { locale: 'zh_CN' })
       const interval = parser.parseExpression(expr)
       const nextRuns: string[] = []
-      for (let i = 0; i < 3; i++) {
-        nextRuns.push(interval.next().toDate().toLocaleString('zh-CN', { hour12: false }))
+      for (let i = 0; i < 5; i++) {
+        nextRuns.push(interval.next().toDate().toLocaleString('zh-CN', { hour12: false, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }))
       }
       return { desc, nextRuns, error: '' }
     } catch (e: any) {
@@ -61,7 +70,7 @@ export function CronTool() {
             <label className="text-xs font-medium text-neutral-500">Cron 表达式</label>
             <input
               value={expr}
-              onChange={(e) => setExpr(e.target.value)}
+              onChange={(e) => syncFieldsFromExpr(e.target.value)}
               placeholder="例如: 0 */2 * * *"
               className={`${inputCls} font-mono text-base`}
             />
@@ -81,7 +90,7 @@ export function CronTool() {
               </div>
             </div>
             <div className="border-t border-neutral-200/50 pt-3 dark:border-neutral-800/40">
-              <div className="mb-1.5 text-xs font-medium text-neutral-500">最近 3 次执行时间</div>
+              <div className="mb-1.5 text-xs font-medium text-neutral-500">最近 5 次执行时间</div>
               {parsed.error ? (
                 <div className="text-xs text-neutral-400">请输入有效的 Cron 表达式</div>
               ) : (
@@ -98,7 +107,7 @@ export function CronTool() {
         {/* 字段转 Cron 表达式 */}
         <div className="theme-surface rounded-xl border border-neutral-200/50 bg-neutral-50/50 p-4 dark:border-neutral-800/40 dark:bg-neutral-900/40">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-neutral-500">字段生成表达式（年/月/日/时/分/秒）</span>
+            <span className="text-xs font-medium text-neutral-500">字段生成表达式（分/时/日/月/周，支持秒位）</span>
             <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer">
               <input
                 type="checkbox"
@@ -106,20 +115,20 @@ export function CronTool() {
                 onChange={(e) => {
                   const next = e.target.checked
                   setIncludeSec(next)
-                  buildFromFields(sec, min, hour, day, month, week, year, next)
+                  buildFromFields(sec, min, hour, day, month, week, next)
                 }}
                 className="rounded"
               />
-              包含秒位 (6/7位)
+              包含秒位 (6位)
             </label>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5">
             {includeSec && (
               <div>
                 <label className="block text-[11px] text-neutral-500 mb-1">秒 (0-59)</label>
                 <input
                   value={sec}
-                  onChange={(e) => { setSec(e.target.value); buildFromFields(e.target.value, min, hour, day, month, week, year) }}
+                  onChange={(e) => { setSec(e.target.value); buildFromFields(e.target.value, min, hour, day, month, week) }}
                   className={`${inputCls} font-mono text-xs`}
                   placeholder="0"
                 />
@@ -129,7 +138,7 @@ export function CronTool() {
               <label className="block text-[11px] text-neutral-500 mb-1">分 (0-59)</label>
               <input
                 value={min}
-                onChange={(e) => { setMin(e.target.value); buildFromFields(sec, e.target.value, hour, day, month, week, year) }}
+                onChange={(e) => { setMin(e.target.value); buildFromFields(sec, e.target.value, hour, day, month, week) }}
                 className={`${inputCls} font-mono text-xs`}
                 placeholder="*"
               />
@@ -138,7 +147,7 @@ export function CronTool() {
               <label className="block text-[11px] text-neutral-500 mb-1">时 (0-23)</label>
               <input
                 value={hour}
-                onChange={(e) => { setHour(e.target.value); buildFromFields(sec, min, e.target.value, day, month, week, year) }}
+                onChange={(e) => { setHour(e.target.value); buildFromFields(sec, min, e.target.value, day, month, week) }}
                 className={`${inputCls} font-mono text-xs`}
                 placeholder="*"
               />
@@ -147,7 +156,7 @@ export function CronTool() {
               <label className="block text-[11px] text-neutral-500 mb-1">日 (1-31)</label>
               <input
                 value={day}
-                onChange={(e) => { setDay(e.target.value); buildFromFields(sec, min, hour, e.target.value, month, week, year) }}
+                onChange={(e) => { setDay(e.target.value); buildFromFields(sec, min, hour, e.target.value, month, week) }}
                 className={`${inputCls} font-mono text-xs`}
                 placeholder="*"
               />
@@ -156,7 +165,7 @@ export function CronTool() {
               <label className="block text-[11px] text-neutral-500 mb-1">月 (1-12)</label>
               <input
                 value={month}
-                onChange={(e) => { setMonth(e.target.value); buildFromFields(sec, min, hour, day, e.target.value, week, year) }}
+                onChange={(e) => { setMonth(e.target.value); buildFromFields(sec, min, hour, day, e.target.value, week) }}
                 className={`${inputCls} font-mono text-xs`}
                 placeholder="*"
               />
@@ -165,18 +174,9 @@ export function CronTool() {
               <label className="block text-[11px] text-neutral-500 mb-1">周 (0-6)</label>
               <input
                 value={week}
-                onChange={(e) => { setWeek(e.target.value); buildFromFields(sec, min, hour, day, month, e.target.value, year) }}
+                onChange={(e) => { setWeek(e.target.value); buildFromFields(sec, min, hour, day, month, e.target.value) }}
                 className={`${inputCls} font-mono text-xs`}
                 placeholder="*"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] text-neutral-500 mb-1">年 (可选)</label>
-              <input
-                value={year}
-                onChange={(e) => { setYear(e.target.value); buildFromFields(sec, min, hour, day, month, week, e.target.value) }}
-                className={`${inputCls} font-mono text-xs`}
-                placeholder="留空忽略"
               />
             </div>
           </div>
@@ -190,7 +190,7 @@ export function CronTool() {
               <button
                 key={p.expr}
                 type="button"
-                onClick={() => setExpr(p.expr)}
+                onClick={() => syncFieldsFromExpr(p.expr)}
                 className={`${btnSecondary} h-8 px-2.5 text-xs`}
               >
                 <span className="font-mono font-semibold">{p.expr}</span>

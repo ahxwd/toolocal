@@ -32,15 +32,21 @@ export function DownloadsTool() {
   const [query, setQuery] = useState('')
   const [selectedCat, setSelectedCat] = useState<string>('全部')
   const [loading, setLoading] = useState(false)
+  const [loadError, setLoadError] = useState('')
+  const [copiedCurl, setCopiedCurl] = useState<string | null>(null)
 
   const load = async () => {
     setLoading(true)
+    setLoadError('')
     try {
       const res = await fetch('api/downloads')
+      if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = await res.json()
       setItems(data.items || [])
       setCategories(data.categories || [])
       setDir(data.dir || '')
+    } catch (e: any) {
+      setLoadError(`加载工具列表失败: ${e.message}`)
     } finally {
       setLoading(false)
     }
@@ -179,10 +185,25 @@ export function DownloadsTool() {
                             </div>
                           </div>
                         </div>
-                        <a href={item.url} download={item.name} className={btnPrimary}>
-                          <Download className="h-3.5 w-3.5" />
-                          下载
-                        </a>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const absUrl = new URL(item.url, window.location.href).href
+                              navigator.clipboard.writeText(`curl -L -o "${item.name}" "${absUrl}"`)
+                              setCopiedCurl(item.relPath)
+                              setTimeout(() => setCopiedCurl(null), 1500)
+                            }}
+                            className={btnSecondary}
+                            title="复制终端 curl 下载命令"
+                          >
+                            {copiedCurl === item.relPath ? '已复制 curl' : '复制 curl'}
+                          </button>
+                          <a href={item.url} download={item.name} className={btnPrimary}>
+                            <Download className="h-3.5 w-3.5" />
+                            下载
+                          </a>
+                        </div>
                       </div>
                     ))}
                   </div>

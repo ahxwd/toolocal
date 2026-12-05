@@ -76,7 +76,6 @@ func main() {
 	mux.HandleFunc("GET /d/{code}", fileHandler.Download)
 	mux.HandleFunc("GET /api/downloads", downloadsHandler.List)
 	mux.HandleFunc("GET /downloads/{path...}", downloadsHandler.Download)
-	mux.HandleFunc("POST /api/proxy", handler.ProxyRequest)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))

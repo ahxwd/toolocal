@@ -145,7 +145,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 		expiresAt = &t
 	}
 
-	code := randomShortCode(h.codeLen)        // 8 chars
+	code := randomShortCode(h.codeLen)
 	storageName := randomHex(16) // 32 chars
 	dstPath := filepath.Join(h.uploadDir, storageName)
 
@@ -197,7 +197,7 @@ func (h *FileHandler) Upload(w http.ResponseWriter, r *http.Request) {
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"code":          fs.Code,
-		"url":           fmt.Sprintf("/d/%s", fs.Code),
+		"url":           fmt.Sprintf("d/%s", fs.Code),
 		"original_name": fs.OriginalName,
 		"size":          fs.Size,
 		"max_downloads": fs.MaxDownloads,
@@ -223,6 +223,15 @@ func (h *FileHandler) Download(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if meta.ExpiresAt != nil && time.Now().After(*meta.ExpiresAt) {
+		http.Error(w, "该分享链接已过期失效", http.StatusGone)
+		return
+	}
+	if meta.MaxDownloads > 0 && meta.DownloadCount >= meta.MaxDownloads {
+		http.Error(w, "该分享链接已达到最大下载次数", http.StatusGone)
+		return
+	}
+
 	if meta.ExtractCode != "" {
 		provided := r.URL.Query().Get("code")
 		if provided != meta.ExtractCode {
@@ -238,8 +247,8 @@ func (h *FileHandler) Download(w http.ResponseWriter, r *http.Request) {
 <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#fafafa;font-family:system-ui,sans-serif;color:#171717;">
   <form method="GET" style="background:#fff;border:1px solid #e5e5e5;border-radius:12px;padding:28px;width:320px;box-shadow:0 1px 3px rgba(0,0,0,.05);">
     <h2 style="margin:0 0 6px;font-size:18px;">需要提取码</h2>
-    <p style="margin:0 0 16px;font-size:13px;color:#737373;">请输入 4 位提取码以下载文件</p>
-    <input name="code" maxlength="4" required autofocus placeholder="4位提取码" style="width:100%%;box-sizing:border-box;padding:10px 12px;border:1px solid #d4d4d4;border-radius:8px;font-size:16px;letter-spacing:4px;text-align:center;outline:none;">
+    <p style="margin:0 0 16px;font-size:13px;color:#737373;">请输入提取码以下载文件</p>
+    <input name="code" maxlength="128" required autofocus placeholder="输入提取码" style="width:100%%;box-sizing:border-box;padding:10px 12px;border:1px solid #d4d4d4;border-radius:8px;font-size:16px;letter-spacing:2px;text-align:center;outline:none;">
     %s
     <button type="submit" style="margin-top:14px;width:100%%;padding:10px;border:0;border-radius:8px;background:#171717;color:#fff;font-size:14px;font-weight:500;cursor:pointer;">验证并下载</button>
   </form>
