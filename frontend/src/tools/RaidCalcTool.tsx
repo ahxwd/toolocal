@@ -241,10 +241,27 @@ export function RaidCalcTool() {
               <option value="GB">GB</option>
             </select>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {[1, 2, 4, 8, 12, 16, 20].map((s) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-neutral-400">SSD:</span>
+            {[240, 480, 960, 1920, 3840].map((s) => (
               <button
-                key={s}
+                key={`ssd-${s}`}
+                type="button"
+                onClick={() => {
+                  setUnit('GB')
+                  setDiskSize(s)
+                }}
+                className="rounded border border-neutral-200/70 px-2 py-0.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800/60 dark:text-neutral-400 dark:hover:bg-neutral-800/60"
+              >
+                {s}G
+              </button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[11px] text-neutral-400">SATA:</span>
+            {[4, 8, 16].map((s) => (
+              <button
+                key={`sata-${s}`}
                 type="button"
                 onClick={() => {
                   setUnit('TB')
@@ -252,7 +269,7 @@ export function RaidCalcTool() {
                 }}
                 className="rounded border border-neutral-200/70 px-2 py-0.5 text-xs text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800/60 dark:text-neutral-400 dark:hover:bg-neutral-800/60"
               >
-                {s}TB
+                {s}T
               </button>
             ))}
           </div>
