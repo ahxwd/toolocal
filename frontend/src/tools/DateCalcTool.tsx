@@ -19,8 +19,18 @@ function formatLocalDate(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
+function formatLocalDateTime(d: Date): string {
+  const pad = (n: number, len = 2) => String(n).padStart(len, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
+}
+
 function parseLocalDate(str: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str.trim())
+  const trimmed = str.trim()
+  if (trimmed.includes('T')) {
+    const d = new Date(trimmed)
+    return Number.isNaN(d.getTime()) ? null : d
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed)
   if (!m) return null
   const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
   return Number.isNaN(d.getTime()) ? null : d
@@ -29,11 +39,11 @@ function parseLocalDate(str: string): Date | null {
 export function DateCalcTool() {
   const { t } = useI18n()
   const today = formatLocalDate(new Date())
-  const [startDate, setStartDate] = useState(today)
+  const [startDate, setStartDate] = useState(() => formatLocalDateTime(new Date()))
   const [endDate, setEndDate] = useState(() => {
     const d = new Date()
     d.setDate(d.getDate() + 30)
-    return formatLocalDate(d)
+    return formatLocalDateTime(d)
   })
 
   const [baseDate, setBaseDate] = useState(today)
@@ -110,12 +120,12 @@ export function DateCalcTool() {
           <h3 className="mb-4 text-sm font-semibold">{t('1. 日期差计算', '1. Date Difference', '1. Datumsdifferenz')}</h3>
           <div className="flex flex-col gap-3">
             <label className="flex flex-col gap-1 text-xs text-neutral-500">
-              <span>{t('开始日期', 'Start Date', 'Startdatum')}</span>
-              <input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
+              <span>{t('开始时间', 'Start Time', 'Startzeit')}</span>
+              <input type="datetime-local" step="0.001" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
             </label>
             <label className="flex flex-col gap-1 text-xs text-neutral-500">
-              <span>{t('结束日期', 'End Date', 'Enddatum')}</span>
-              <input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} />
+              <span>{t('结束时间', 'End Time', 'Enddatum')}</span>
+              <input type="datetime-local" step="0.001" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} />
             </label>
             {diffResult && (
               <div className="mt-2 rounded-lg bg-neutral-50 p-3 text-sm dark:bg-neutral-950">
