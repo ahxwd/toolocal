@@ -6,6 +6,8 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
   build: {
+    target: ['es2020', 'firefox102', 'chrome100', 'safari15'],
+    cssTarget: ['firefox102', 'chrome100', 'safari15'],
     rollupOptions: {
       output: {
         manualChunks: {
