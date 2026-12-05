@@ -21,7 +21,16 @@ export function QrCodeTool() {
   }
 
   return (
-    <ToolCard title="二维码生成" description="将文本或链接实时生成高清二维码并支持下载">
+    <ToolCard
+      title="二维码生成"
+      description="将文本或链接实时生成高清二维码并支持下载"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：将网址、Wi-Fi 信息、短文本或内网服务地址快速生成二维码，方便手机扫码访问。</p>
+          <p>• <strong>怎么用</strong>：在左侧输入框填写文本或 URL，右侧会实时生成对应二维码，点击下载按钮即可保存为 PNG 图片。</p>
+        </div>
+      }
+    >
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <div className="flex flex-col gap-3">
           <textarea

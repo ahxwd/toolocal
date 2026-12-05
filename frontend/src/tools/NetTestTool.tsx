@@ -112,6 +112,12 @@ done
     <ToolCard
       title="Ping / 端口探测命令生成"
       description="生成在访问者本机/内网终端直接执行的 Ping 与 TCP 端口探测命令，并支持生成无提取码脚本直链"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：排查内网服务连通性、防火墙端口是否放行时，快速生成适配 Linux/macOS/Windows 的探测命令或一键脚本。</p>
+          <p>• <strong>怎么用</strong>：填写目标主机与端口列表，选择操作系统类型即可生成探测命令；也可生成临时脚本直链在目标机器上直接拉取执行。</p>
+        </div>
+      }
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">

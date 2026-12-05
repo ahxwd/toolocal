@@ -387,7 +387,16 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
   }
 
   return (
-    <ToolCard title="常用命令" description="速查 Kafka、Elasticsearch、Kubernetes 与 Linux 高频运维查询命令（只读无删改）">
+    <ToolCard
+      title="常用命令"
+      description="速查 Kafka、Elasticsearch、Kubernetes 与 Linux 高频运维查询命令（只读无删改）"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：在日常运维、排查故障或新环境部署时，快速检索 Kafka、ES、K8s、Linux 等只读查询命令，避免记忆模糊或误操作。</p>
+          <p>• <strong>怎么用</strong>：点击顶部标签切换组件分类，或直接在搜索框输入关键词过滤，点击命令右侧复制按钮即可粘贴到终端执行。</p>
+        </div>
+      }
+    >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">

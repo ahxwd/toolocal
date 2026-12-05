@@ -58,7 +58,16 @@ export function RadixTool() {
   ]
 
   return (
-    <ToolCard title="进制转换" description="支持 2 / 8 / 10 / 16 / 32 / 36 进制大整数实时同步转换">
+    <ToolCard
+      title="进制转换"
+      description="支持 2 / 8 / 10 / 16 / 32 / 36 进制大整数实时同步转换"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：在二进制、八进制、十进制、十六进制及高进制（32/36 进制）之间进行无精度损失的大整数换算。</p>
+          <p>• <strong>怎么用</strong>：在任意进制输入框中填入合法数字，其余进制卡片将同步实时计算并展示对应结果。</p>
+        </div>
+      }
+    >
       <StatusBanner type="error" message={error} className="mb-4" />
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {fields.map((f) => {

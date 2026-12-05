@@ -165,6 +165,12 @@ export function RegionCodeTool() {
     <ToolCard
       title="行政编码 / 区号查询"
       description={`离线查询全国 ${ALL_REGIONS.length} 个省市区县行政区划代码、电话区号及省级简称`}
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：离线核对全国省市区县的 6 位行政区划代码（身份证前六位）、长途电话区号及省级简称。</p>
+          <p>• <strong>怎么用</strong>：在搜索框输入地名、6 位行政编码或电话区号即可实时模糊匹配，点击结果项可快速复制对应编码。</p>
+        </div>
+      }
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">

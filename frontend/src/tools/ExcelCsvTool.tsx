@@ -32,6 +32,12 @@ export function ExcelCsvTool() {
     <ToolCard
       title="Excel 转 CSV"
       description="纯前端解析 .xlsx / .xls 文件（默认第一个工作表）并导出 UTF-8 BOM 编码的 CSV"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：将 Excel 表格快速转换为通用 CSV 格式，方便导入数据库、脚本处理或避免直接用 Excel 打开时出现中文乱码。</p>
+          <p>• <strong>怎么用</strong>：拖拽或点击选择 <code>.xlsx</code> / <code>.xls</code> 文件，浏览器本地解析后即可预览数据并一键导出为 UTF-8 BOM 编码的 CSV 文件。</p>
+        </div>
+      }
       actions={
         <>
           <CopyButton text={csv} label="复制 CSV" />

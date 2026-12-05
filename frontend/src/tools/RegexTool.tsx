@@ -60,6 +60,12 @@ export function RegexTool() {
     <ToolCard
       title="正则表达式测试"
       description="实时匹配测试、捕获组提取与标志位切换"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：编写和调试表单校验、日志提取、文本清洗所需的正则表达式，直观验证匹配范围与捕获组结果。</p>
+          <p>• <strong>怎么用</strong>：在顶部输入正则表达式并按需切换 <code>g / i / m</code> 等标志位，在下方输入测试文本即可实时高亮匹配项并列出捕获组。</p>
+        </div>
+      }
       actions={
         <div className="flex flex-wrap items-center gap-1.5">
           {PRESETS.map((p) => (

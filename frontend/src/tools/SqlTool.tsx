@@ -97,6 +97,12 @@ export function SqlTool() {
     <ToolCard
       title="SQL 格式化"
       description="支持 MySQL / PostgreSQL / Oracle / SQL Server / SQLite / Hive 美化、安全压缩与关键字大小写"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：将日志或代码中的单行复杂 SQL 语句格式化为易读缩进结构，或将多行 SQL 安全压缩为单行以便脚本/命令行传参。</p>
+          <p>• <strong>怎么用</strong>：选择对应数据库方言与关键字大小写规则，在左侧粘贴 SQL 即可自动格式化，点击“压缩”可转为紧凑单行。</p>
+        </div>
+      }
       actions={
         <>
           <select value={dialect} onChange={(e) => setDialect(e.target.value as any)} className={selectCls}>

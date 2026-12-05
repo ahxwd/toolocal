@@ -23,7 +23,16 @@ export function ImageBase64Tool() {
     : ''
 
   return (
-    <ToolCard title="图片与 Base64 互转" description="纯本地处理：图片文件转 Base64 编码，或将 Base64 字符串还原为图片预览下载">
+    <ToolCard
+      title="图片与 Base64 互转"
+      description="纯本地处理：图片文件转 Base64 编码，或将 Base64 字符串还原为图片预览下载"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：将小图标、Logo 转为 Data URI 内嵌到 CSS/HTML 中，或将接口返回的 Base64 图片字符串还原为可视图片。</p>
+          <p>• <strong>怎么用</strong>：左侧选择本地图片即可生成 Base64 编码；右侧粘贴 Base64 字符串（支持带或不带 <code>data:image/...</code> 前缀）即可实时预览并下载图片。</p>
+        </div>
+      }
+    >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h3 className="text-sm font-semibold">1. 图片转 Base64</h3>

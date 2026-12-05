@@ -216,6 +216,12 @@ export function HashTool() {
     <ToolCard
       title="Hash 哈希计算"
       description="纯浏览器本地计算 MD5、SHA-1、SHA-256、SHA-384、SHA-512（支持文本与文件）"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：校验下载文件的完整性（防篡改），或生成文本/密码的常见摘要值用于接口签名调试。</p>
+          <p>• <strong>怎么用</strong>：在输入框填写文本，或直接拖入本地文件，工具将在浏览器本地同步计算出 MD5 及多种 SHA 系列哈希值（支持大小写切换）。</p>
+        </div>
+      }
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300 cursor-pointer">

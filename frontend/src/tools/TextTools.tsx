@@ -14,7 +14,16 @@ export function WordCountTool() {
   }, [text])
 
   return (
-    <ToolCard title="字数统计" description="实时统计字符数、中文字数、词数与行数">
+    <ToolCard
+      title="字数统计"
+      description="实时统计字符数、中文字数、词数与行数"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：撰稿、翻译或接口字段长度校验时，快速统计文本的总字符数、中文字数、英文词数与行数。</p>
+          <p>• <strong>怎么用</strong>：在下方文本框粘贴或输入内容，顶部统计卡片将实时更新各项字数指标。</p>
+        </div>
+      }
+    >
       <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
           { label: '总字符数', val: stats.chars },
@@ -57,6 +66,12 @@ export function DedupTool() {
     <ToolCard
       title="文本去重"
       description="按行去除重复文本，保持原有顺序"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：清洗日志、名单、配置项或导出的 ID 列表，快速去除重复行并保留首次出现的顺序。</p>
+          <p>• <strong>怎么用</strong>：在左侧粘贴多行文本，右侧将实时输出去重后的结果并显示去重前后行数对比。</p>
+        </div>
+      }
       actions={
         <>
           <button onClick={() => deduplicate(true)} className={btnPrimary}>去重（忽略首尾空格/空行）</button>
@@ -196,6 +211,12 @@ export function TextProcessTool() {
     <ToolCard
       title="文本处理工具箱"
       description="大小写/驼峰转换、普通/正则批量替换、空白字符可视化、排序与去重"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：一站式完成变量命名格式转换（驼峰/下划线）、批量正则替换、排查隐藏空白字符以及多行排序去重。</p>
+          <p>• <strong>怎么用</strong>：在顶部切换所需处理模式，在输入区粘贴文本并配置对应规则，即可实时生成处理结果并一键复制。</p>
+        </div>
+      }
       actions={
         <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
           {[

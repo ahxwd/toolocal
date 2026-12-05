@@ -353,6 +353,12 @@ export function FileShareTool() {
     <ToolCard
       title="直链分享"
       description="支持文件与文本内网直链分享，可自定义提取码并采用客户端端到端加密防抓包"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：在内网或团队成员之间安全、快速地临时传输文件、配置片段或敏感文本，无需第三方网盘。</p>
+          <p>• <strong>怎么用</strong>：选择上传文件或输入文本，按需设置提取码、有效期和最大下载次数，生成直链后发送给接收方即可下载。</p>
+        </div>
+      }
     >
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap gap-1.5">

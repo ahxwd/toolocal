@@ -62,7 +62,16 @@ export function CronTool() {
   }, [expr])
 
   return (
-    <ToolCard title="Cron 表达式解析" description="解析 5 位或 6 位 Cron 表达式的中文含义并预测最近 3 次执行时间">
+    <ToolCard
+      title="Cron 表达式解析"
+      description="解析 5 位或 6 位 Cron 表达式的中文含义并预测最近 3 次执行时间"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：编写或核对 Linux Crontab、Spring/Quartz 等定时任务表达式，避免因字段写错导致任务执行频率异常。</p>
+          <p>• <strong>怎么用</strong>：输入 5 位（分 时 日 月 周）或 6 位（秒 分 时 日 月 周）Cron 表达式，或点击常用模板，即可实时查看中文含义与未来 3 次触发时间。</p>
+        </div>
+      }
+    >
       <div className="flex flex-col gap-5">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {/* 左侧：表达式输入 */}

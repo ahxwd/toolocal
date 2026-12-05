@@ -273,6 +273,16 @@ export function MarkdownHtmlTool() {
           )}
         </div>
       </div>
+
+      <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
+        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          使用说明与样例
+        </div>
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：将 Markdown 文档实时渲染为排版美观的富文本预览，或导出为可直接发布到博客、邮件、静态站点的 HTML 代码。</p>
+          <p>• <strong>怎么用</strong>：在左侧编辑或粘贴 Markdown，按需勾选 GFM 表格与换行选项，右侧可切换“实时预览”或“HTML 源码”并一键复制/下载。</p>
+        </div>
+      </div>
     </div>
   )
 }

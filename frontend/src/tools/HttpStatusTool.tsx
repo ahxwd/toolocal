@@ -35,7 +35,16 @@ export function HttpStatusTool() {
   }, [q])
 
   return (
-    <ToolCard title="HTTP 状态码查询" description="快速检索常用 HTTP 状态码及其含义">
+    <ToolCard
+      title="HTTP 状态码查询"
+      description="快速检索常用 HTTP 状态码及其含义"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：接口联调或日志排查时，快速确认 2xx/3xx/4xx/5xx 状态码的准确含义与常见触发原因。</p>
+          <p>• <strong>怎么用</strong>：在搜索框输入状态码数字（如 <code>403</code>、<code>502</code>）或英文/中文关键词即可实时过滤查看。</p>
+        </div>
+      }
+    >
       <div className="mb-4 max-w-sm">
         <input
           value={q}

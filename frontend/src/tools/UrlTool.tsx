@@ -46,6 +46,12 @@ export function UrlTool() {
     <ToolCard
       title="URL 编解码"
       description="支持 encodeURIComponent / encodeURI 转换及 Query 参数解析"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：对包含中文、空格或特殊符号的 URL 参数进行安全编码/解码，以及拆解长链接中的 Query 参数键值对。</p>
+          <p>• <strong>怎么用</strong>：粘贴 URL 或文本，选择 <code>encodeURIComponent</code>（编码参数值）或 <code>encodeURI</code>（保留协议与路径符号）即可一键编解码并查看参数表。</p>
+        </div>
+      }
       actions={
         <>
           <select

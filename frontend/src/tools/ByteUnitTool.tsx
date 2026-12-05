@@ -62,6 +62,12 @@ export function ByteUnitTool() {
     <ToolCard
       title="字节单位转换"
       description="支持 B、KB/MB/GB/TB (1000进制)、KiB/MiB/GiB/TiB (1024进制) 及 bit 带宽单位实时互转"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：在磁盘容量（1000 进制）、内存/文件系统大小（1024 进制）以及网络带宽（bit/bps）之间进行精确换算。</p>
+          <p>• <strong>怎么用</strong>：在任意单位输入框中填入数值，其余所有单位的结果会同步实时计算并展示。</p>
+        </div>
+      }
     >
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <input

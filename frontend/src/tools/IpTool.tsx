@@ -149,6 +149,12 @@ export function IpTool() {
     <ToolCard
       title="IP 计算器与网段生成"
       description="IPv4 子网掩码计算、CIDR 解析以及批量生成 IP 段列表"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：规划内网子网、核对 CIDR 网段的可用 IP 范围与广播地址，或批量生成连续 IP 列表用于白名单配置。</p>
+          <p>• <strong>怎么用</strong>：在“子网计算”模式输入 IP/掩码或 CIDR（如 <code>192.168.1.0/24</code>）即可查看详细网段信息；切换“网段生成”可按起止 IP 批量导出列表。</p>
+        </div>
+      }
       actions={
         <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
           <button

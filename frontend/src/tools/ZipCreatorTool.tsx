@@ -331,6 +331,16 @@ export function ZipCreatorTool() {
           </div>
         )}
       </div>
+
+      <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
+        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          使用说明与样例
+        </div>
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：在浏览器本地将多个文件或整个文件夹打包为 ZIP 压缩包，并支持设置解压密码，全程不上传服务器。</p>
+          <p>• <strong>怎么用</strong>：点击选择文件或文件夹（或直接拖入），按需设置压缩文件名与密码，点击“生成并下载 ZIP”即可导出。</p>
+        </div>
+      </div>
     </div>
   )
 }

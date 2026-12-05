@@ -15,6 +15,12 @@ export function PinyinTool() {
     <ToolCard
       title="拼音转换"
       description="将汉字转换为拼音，支持带声调、数字声调与无声调模式"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：生成中文姓名、地名或文章的拼音标注，用于拼音排序、账号命名或学习注音。</p>
+          <p>• <strong>怎么用</strong>：在顶部选择声调格式（带声调、数字声调或无声调），在输入框填入汉字即可实时获得拼音结果并一键复制。</p>
+        </div>
+      }
       actions={
         <select
           value={toneType}

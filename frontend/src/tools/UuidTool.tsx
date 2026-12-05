@@ -71,6 +71,12 @@ export function UuidTool() {
     <ToolCard
       title="UUID 生成器"
       description="基于浏览器加密随机数生成标准 UUID v4 / v7（时间有序），支持内网 HTTP 环境与批量定制"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：快速生成数据库主键、分布式链路追踪 ID、测试数据唯一标识符（支持时间有序的 v7 与纯随机的 v4）。</p>
+          <p>• <strong>怎么用</strong>：选择 UUID 版本、生成数量、是否去除连字符及大小写格式，点击“重新生成”即可批量获取并一键复制。</p>
+        </div>
+      }
       actions={
         <>
           <button onClick={generate} className={btnPrimary}>重新生成</button>

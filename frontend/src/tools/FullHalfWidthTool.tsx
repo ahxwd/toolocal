@@ -72,6 +72,12 @@ export function FullHalfWidthTool() {
     <ToolCard
       title="全半角转换"
       description="支持全角字符与半角字符相互转换，可按字母数字、标点符号、空格分别控制"
+      guide={
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：清洗从文档、网页或聊天记录中复制的混排文本，统一全角/半角数字、字母、标点与空格格式。</p>
+          <p>• <strong>怎么用</strong>：在输入框粘贴需要处理的文本，勾选需要转换的字符范围，点击“转半角”或“转全角”后复制结果即可。</p>
+        </div>
+      }
       actions={
         <div className="flex flex-wrap items-center gap-2">
           <select

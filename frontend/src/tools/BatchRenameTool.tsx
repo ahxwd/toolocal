@@ -426,6 +426,16 @@ export function BatchRenameTool() {
           </div>
         )}
       </div>
+
+      <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
+        <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+          使用说明与样例
+        </div>
+        <div className="space-y-1">
+          <p>• <strong>适合做什么</strong>：对大量本地图片、文档或素材文件进行批量重命名（支持查找替换、正则、加前后缀、自动编号及大小写转换）。</p>
+          <p>• <strong>怎么用</strong>：添加本地文件后配置重命名规则，下方列表会实时预览新文件名，确认无误后点击打包下载或导出重命名脚本。</p>
+        </div>
+      </div>
     </div>
   )
 }
