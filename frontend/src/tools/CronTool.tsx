@@ -52,7 +52,7 @@ export function CronTool() {
       const desc = cronstrue.toString(expr, { locale: 'zh_CN' })
       const interval = parser.parseExpression(expr)
       const nextRuns: string[] = []
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < 3; i++) {
         nextRuns.push(interval.next().toDate().toLocaleString('zh-CN', { hour12: false, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' }))
       }
       return { desc, nextRuns, error: '' }
@@ -99,7 +99,7 @@ export function CronTool() {
               </div>
             </div>
             <div className="border-t border-neutral-200/50 pt-3 dark:border-neutral-800/40">
-              <div className="mb-1.5 text-xs font-medium text-neutral-500">最近 5 次执行时间</div>
+              <div className="mb-1.5 text-xs font-medium text-neutral-500">最近 3 次执行时间</div>
               {parsed.error ? (
                 <div className="text-xs text-neutral-400">请输入有效的 Cron 表达式</div>
               ) : (
