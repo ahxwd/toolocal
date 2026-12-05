@@ -29,19 +29,22 @@ function extractByPath(node: unknown, parts: string[]): unknown[] {
   return []
 }
 
-function extractRecursive(node: unknown, targetKey: string): unknown[] {
+function extractRecursive(node: unknown, targetKey: string, fuzzy: boolean): unknown[] {
   if (node === null || node === undefined) return []
   if (Array.isArray(node)) {
-    return node.flatMap((item) => extractRecursive(item, targetKey))
+    return node.flatMap((item) => extractRecursive(item, targetKey, fuzzy))
   }
   if (typeof node === 'object') {
     const obj = node as Record<string, unknown>
     const results: unknown[] = []
+    const lowerTarget = targetKey.toLowerCase()
     for (const [k, v] of Object.entries(obj)) {
-      if (k === targetKey) {
+      const matched = fuzzy ? k.toLowerCase().includes(lowerTarget) : k === targetKey
+      if (matched) {
         results.push(v)
-      } else {
-        results.push(...extractRecursive(v, targetKey))
+      }
+      if (typeof v === 'object' && v !== null) {
+        results.push(...extractRecursive(v, targetKey, fuzzy))
       }
     }
     return results
@@ -52,8 +55,8 @@ function extractRecursive(node: unknown, targetKey: string): unknown[] {
 export function JsonKeyExtractTool() {
   const { t } = useI18n()
   const [jsonText, setJsonText] = useState('')
-  const [keyPath, setKeyPath] = useState('data.items.user.name')
-  const [recursive, setRecursive] = useState(false)
+  const [keyPath, setKeyPath] = useState('name')
+  const [fuzzy, setFuzzy] = useState(false)
   const [dedup, setDedup] = useState(false)
   const [ignoreEmpty, setIgnoreEmpty] = useState(true)
 
@@ -69,9 +72,9 @@ export function JsonKeyExtractTool() {
     const trimmedKey = keyPath.trim()
     if (!trimmedKey) return { output: '', count: 0, error: '' }
 
-    const rawValues = recursive
-      ? extractRecursive(parsed, trimmedKey)
-      : extractByPath(parsed, trimmedKey.split('.').filter(Boolean))
+    const rawValues = trimmedKey.includes('.')
+      ? extractByPath(parsed, trimmedKey.split('.').filter(Boolean))
+      : extractRecursive(parsed, trimmedKey, fuzzy)
 
     let lines = rawValues
       .filter((v) => {
@@ -85,7 +88,7 @@ export function JsonKeyExtractTool() {
     }
 
     return { output: lines.join('\n'), count: lines.length, error: '' }
-  }, [dedup, ignoreEmpty, jsonText, keyPath, recursive, t])
+  }, [dedup, fuzzy, ignoreEmpty, jsonText, keyPath, t])
 
   return (
     <ToolCard
@@ -102,12 +105,12 @@ export function JsonKeyExtractTool() {
             type="text"
             value={keyPath}
             onChange={(e) => setKeyPath(e.target.value)}
-            placeholder={t('输入要提取的 key，如 id 或 data.items.user.name', 'Enter key or path, e.g. id or data.items.user.name', 'Schlüssel oder Pfad eingeben')}
+            placeholder={t('输入关键字（如 rowkey、url、time、uuid）或路径（如 data.items.name）', 'Enter keyword (e.g. rowkey, url, time, uuid) or dot-path', 'Schlüsselwort oder Pfad eingeben')}
             className={`${inputCls} max-w-md font-mono text-xs`}
           />
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
-            <input type="checkbox" checked={recursive} onChange={(e) => setRecursive(e.target.checked)} />
-            <span>{t('递归匹配同名 Key', 'Recursive key match', 'Rekursiv suchen')}</span>
+            <input type="checkbox" checked={fuzzy} onChange={(e) => setFuzzy(e.target.checked)} />
+            <span>{t('模糊匹配关键字', 'Fuzzy match', 'Unscharfe Suche')}</span>
           </label>
           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-300">
             <input type="checkbox" checked={dedup} onChange={(e) => setDedup(e.target.checked)} />
@@ -124,7 +127,7 @@ export function JsonKeyExtractTool() {
             type="button"
             onClick={() => {
               setJsonText(SAMPLE_JSON)
-              setKeyPath('data.items.user.name')
+              setKeyPath('name')
             }}
             className={btnSecondary}
           >
@@ -137,6 +140,20 @@ export function JsonKeyExtractTool() {
             </button>
           )}
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <span className="text-neutral-400">{t('常用关键字:', 'Quick keys:', 'Schnellwahl:')}</span>
+        {['id', 'rowkey', 'url', 'time', 'uuid', 'name'].map((k) => (
+          <button
+            key={k}
+            type="button"
+            onClick={() => setKeyPath(k)}
+            className="rounded border border-neutral-200/70 px-2 py-0.5 font-mono text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800/60 dark:text-neutral-400 dark:hover:bg-neutral-800/60"
+          >
+            {k}
+          </button>
+        ))}
       </div>
 
       {error && (
