@@ -375,6 +375,21 @@ const TOOL_KEYWORDS: Record<string, string> = {
             </button>
 
             <nav className="hidden md:flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setActiveId('home')
+                  setOpenCat(null)
+                }}
+                className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+                  activeId === 'home'
+                    ? 'bg-neutral-100 text-neutral-950 dark:bg-neutral-800 dark:text-white'
+                    : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
+                }`}
+              >
+                <span>{t('首页', 'Home', 'Startseite')}</span>
+              </button>
+
               {/* 工具菜单（含 技术工具、文档图片、效率工具） */}
               <div
                 className="relative"
