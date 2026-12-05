@@ -65,3 +65,16 @@ share_log:
   retention_days: 90
   # 单个审计日志文件最大大小（单位 MB），达到后自动 gzip 压缩归档
   max_size_mb: 100
+
+# 全局页面水印配置（默认关闭，也可在「系统管理 -> 水印设置」中动态调整）：
+watermark:
+  # 是否开启全局水印 (true / false)
+  enabled: false
+  # 水印前缀文案（与访问者 IP 拼接展示）
+  text_prefix: "TooLocal"
+  # 水印透明度 (0.01 ~ 1.0)
+  opacity: 0.08
+  # 水印字体大小 (10 ~ 48 px)
+  font_size: 14
+  # 是否在水印中附带当前时间 (true / false)
+  show_time: false

@@ -334,6 +334,15 @@ func (s *Store) GetWatermarkConfig() WatermarkConfig {
 	return cfg
 }
 
+func (s *Store) InitWatermarkConfigIfEmpty(cfg WatermarkConfig) {
+	var raw string
+	err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'watermark_config'`).Scan(&raw)
+	if err == nil && raw != "" {
+		return
+	}
+	_ = s.SaveWatermarkConfig(cfg)
+}
+
 func (s *Store) SaveWatermarkConfig(cfg WatermarkConfig) error {
 	if cfg.Opacity <= 0 || cfg.Opacity > 1 {
 		cfg.Opacity = 0.08

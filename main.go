@@ -60,6 +60,14 @@ func main() {
 	}
 	defer store.Close()
 
+	store.InitWatermarkConfigIfEmpty(db.WatermarkConfig{
+		Enabled:    cfg.Watermark.Enabled,
+		TextPrefix: cfg.Watermark.TextPrefix,
+		Opacity:    cfg.Watermark.Opacity,
+		FontSize:   cfg.Watermark.FontSize,
+		ShowTime:   cfg.Watermark.ShowTime,
+	})
+
 	var shareLogger *logger.RotatingLogger
 	if cfg.ShareLog.Enabled {
 		shareLogger = logger.NewRotatingLogger(cfg.ShareLog.File, cfg.ShareLog.MaxSizeMB, cfg.ShareLog.RetentionDays)

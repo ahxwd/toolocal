@@ -14,17 +14,26 @@ type LogConfig struct {
 	MaxSizeMB     int    `json:"max_size_mb"`
 }
 
+type WatermarkConfig struct {
+	Enabled    bool    `json:"enabled"`
+	TextPrefix string  `json:"text_prefix"`
+	Opacity    float64 `json:"opacity"`
+	FontSize   int     `json:"font_size"`
+	ShowTime   bool    `json:"show_time"`
+}
+
 type Config struct {
-	Port               int       `json:"port"`
-	BasePath           string    `json:"base_path"`
-	DownloadsDir       string    `json:"downloads_dir"`
-	ShareCodeLength    int       `json:"share_code_length"`
-	ShareKDFIterations int       `json:"share_kdf_iterations"`
-	UploadAllowIPs     []string  `json:"upload_allow_ips"`
-	AllowIPs           []string  `json:"allow_ips"`
-	AdminAllowIPs      []string  `json:"admin_allow_ips"`
-	AccessLog          LogConfig `json:"access_log"`
-	ShareLog           LogConfig `json:"share_log"`
+	Port               int             `json:"port"`
+	BasePath           string          `json:"base_path"`
+	DownloadsDir       string          `json:"downloads_dir"`
+	ShareCodeLength    int             `json:"share_code_length"`
+	ShareKDFIterations int             `json:"share_kdf_iterations"`
+	UploadAllowIPs     []string        `json:"upload_allow_ips"`
+	AllowIPs           []string        `json:"allow_ips"`
+	AdminAllowIPs      []string        `json:"admin_allow_ips"`
+	AccessLog          LogConfig       `json:"access_log"`
+	ShareLog           LogConfig       `json:"share_log"`
+	Watermark          WatermarkConfig `json:"watermark"`
 }
 
 func Default() *Config {
@@ -47,6 +56,13 @@ func Default() *Config {
 			File:          "./logs/share.log",
 			RetentionDays: 90,
 			MaxSizeMB:     100,
+		},
+		Watermark: WatermarkConfig{
+			Enabled:    false,
+			TextPrefix: "TooLocal",
+			Opacity:    0.08,
+			FontSize:   14,
+			ShowTime:   false,
 		},
 	}
 }
@@ -127,6 +143,8 @@ func Load(path string) *Config {
 			applyLogField(&cfg.AccessLog, key, val)
 		case "share_log":
 			applyLogField(&cfg.ShareLog, key, val)
+		case "watermark":
+			applyWatermarkField(&cfg.Watermark, key, val)
 		}
 	}
 	return cfg
@@ -161,5 +179,24 @@ func applyLogField(lc *LogConfig, key, val string) {
 		if n, err := strconv.Atoi(val); err == nil && n > 0 {
 			lc.MaxSizeMB = n
 		}
+	}
+}
+
+func applyWatermarkField(wc *WatermarkConfig, key, val string) {
+	switch key {
+	case "enabled":
+		wc.Enabled = val == "true"
+	case "text_prefix":
+		wc.TextPrefix = val
+	case "opacity":
+		if f, err := strconv.ParseFloat(val, 64); err == nil && f > 0 && f <= 1 {
+			wc.Opacity = f
+		}
+	case "font_size":
+		if n, err := strconv.Atoi(val); err == nil && n >= 10 && n <= 48 {
+			wc.FontSize = n
+		}
+	case "show_time":
+		wc.ShowTime = val == "true"
 	}
 }
