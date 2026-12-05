@@ -42,6 +42,7 @@ import {
   MapPin,
   Settings,
   Monitor,
+  Star,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -180,6 +181,22 @@ export default function App() {
   const [openCat, setOpenCat] = useState<string | null>(null)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [theme, setTheme] = useState<ThemeId>(() => (localStorage.getItem('theme') as ThemeId) || 'light')
+  const [favoriteIds, setFavoriteIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('toolocal_favorites')
+      return raw ? (JSON.parse(raw) as string[]) : []
+    } catch {
+      return []
+    }
+  })
+  const [recentIds, setRecentIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem('toolocal_recent')
+      return raw ? (JSON.parse(raw) as string[]) : []
+    } catch {
+      return []
+    }
+  })
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchBoxRef = useRef<HTMLDivElement>(null)
 
@@ -234,6 +251,39 @@ export default function App() {
     document.documentElement.setAttribute('data-theme', theme)
     localStorage.setItem('theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    localStorage.setItem('toolocal_favorites', JSON.stringify(favoriteIds))
+  }, [favoriteIds])
+
+  useEffect(() => {
+    localStorage.setItem('toolocal_recent', JSON.stringify(recentIds))
+  }, [recentIds])
+
+  useEffect(() => {
+    if (activeId === 'home') return
+    const exists = TOOLS.some((tool) => tool.id === activeId && !tool.hidden)
+    if (!exists) return
+    setRecentIds((prev) => [activeId, ...prev.filter((id) => id !== activeId)].slice(0, 20))
+  }, [activeId])
+
+  const toggleFavorite = (id: string) => {
+    setFavoriteIds((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [id, ...prev]))
+  }
+
+  const removeRecent = (id: string) => {
+    setRecentIds((prev) => prev.filter((item) => item !== id))
+  }
+
+  const favoriteTools = useMemo(
+    () => favoriteIds.map((id) => TOOLS.find((t) => t.id === id && !t.hidden)).filter((t): t is ToolItem => Boolean(t)).slice(0, 5),
+    [favoriteIds]
+  )
+
+  const recentTools = useMemo(
+    () => recentIds.map((id) => TOOLS.find((t) => t.id === id && !t.hidden)).filter((t): t is ToolItem => Boolean(t)).slice(0, 5),
+    [recentIds]
+  )
 
 const TOOL_KEYWORDS: Record<string, string> = {
   'json-yaml': 'json yaml 格式化 校验 转换',
@@ -606,7 +656,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
       {/* Main Content */}
       <main className="mx-auto max-w-6xl px-3 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
         {activeId !== 'home' && (
-          <div className="mb-3">
+          <div className="mb-3 flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => setActiveId('home')}
@@ -615,6 +665,20 @@ const TOOL_KEYWORDS: Record<string, string> = {
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>{t('返回全部工具', 'Back to All Tools', 'Zurück zu allen Tools')}</span>
             </button>
+            {TOOLS.some((t) => t.id === activeId && !t.hidden) && (
+              <button
+                type="button"
+                onClick={() => toggleFavorite(activeId)}
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-medium transition ${
+                  favoriteIds.includes(activeId)
+                    ? 'border-amber-300/70 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-300'
+                    : 'border-neutral-200/70 bg-white/80 text-neutral-600 hover:bg-neutral-100 dark:border-neutral-800/60 dark:bg-neutral-900/50 dark:text-neutral-300 dark:hover:bg-neutral-800/60'
+                }`}
+              >
+                <Star className={`h-3.5 w-3.5 ${favoriteIds.includes(activeId) ? 'fill-current' : ''}`} />
+                <span>{favoriteIds.includes(activeId) ? t('已收藏', 'Favorited', 'Favorit') : t('加入收藏', 'Add Favorite', 'Favorisieren')}</span>
+              </button>
+            )}
           </div>
         )}
         {activeId === 'cmd-lookup' ? (
@@ -623,6 +687,118 @@ const TOOL_KEYWORDS: Record<string, string> = {
           <ActiveComponent />
         ) : (
           <div className="flex flex-col gap-6">
+            {/* 首页顶部：收藏 + 最近使用（各最多显示 5 个） */}
+            <div className="flex flex-col gap-4 rounded-2xl border border-neutral-200/60 bg-white/60 p-4 dark:border-neutral-800/50 dark:bg-neutral-900/30">
+              <section className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    <Star className="h-3.5 w-3.5 text-amber-500" />
+                    <span>{t('我的收藏', 'Favorites', 'Favoriten')}</span>
+                  </h2>
+                  <span className="text-[11px] text-neutral-400">
+                    {t('最多显示 5 个', 'Up to 5 items', 'Max. 5 Einträge')}
+                  </span>
+                </div>
+                {favoriteTools.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+                    {favoriteTools.map((tool) => {
+                      const Icon = tool.icon
+                      return (
+                        <div
+                          key={tool.id}
+                          className="group theme-surface relative flex min-h-[44px] items-center rounded-xl border border-neutral-200/60 bg-white/95 transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/50 dark:bg-neutral-900/60 dark:hover:bg-neutral-800/70"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setActiveId(tool.id)}
+                            className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium text-neutral-800 active:scale-[0.98] dark:text-neutral-200"
+                          >
+                            <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                            <span className="truncate">{lang === 'de' ? tool.nameDe : lang === 'en' ? tool.nameEn : tool.name}</span>
+                          </button>
+                          <button
+                            type="button"
+                            title={t('取消收藏', 'Remove favorite', 'Favorit entfernen')}
+                            onClick={() => toggleFavorite(tool.id)}
+                            className="mr-1.5 rounded-md p-1 text-amber-500 transition hover:bg-amber-500/10"
+                          >
+                            <Star className="h-3.5 w-3.5 fill-current" />
+                          </button>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-neutral-400 dark:text-neutral-500">
+                    {t('暂无收藏，点击下方任意工具、文档或软件卡片右侧星标即可加入收藏', 'No favorites yet. Click the star icon on any item below to add.', 'Noch keine Favoriten. Klicken Sie auf das Stern-Symbol unten.')}
+                  </p>
+                )}
+              </section>
+
+              <div className="h-px bg-neutral-200/60 dark:bg-neutral-800/60" />
+
+              <section className="flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <h2 className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    <Clock className="h-3.5 w-3.5 text-blue-500" />
+                    <span>{t('最近使用', 'Recently Used', 'Zuletzt verwendet')}</span>
+                  </h2>
+                  <span className="text-[11px] text-neutral-400">
+                    {t('最多显示 5 个', 'Up to 5 items', 'Max. 5 Einträge')}
+                  </span>
+                </div>
+                {recentTools.length > 0 ? (
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-5">
+                    {recentTools.map((tool) => {
+                      const Icon = tool.icon
+                      const isFav = favoriteIds.includes(tool.id)
+                      return (
+                        <div
+                          key={tool.id}
+                          className="group theme-surface relative flex min-h-[44px] items-center rounded-xl border border-neutral-200/60 bg-white/95 transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/50 dark:bg-neutral-900/60 dark:hover:bg-neutral-800/70"
+                        >
+                          <button
+                            type="button"
+                            onClick={() => setActiveId(tool.id)}
+                            className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left text-sm font-medium text-neutral-800 active:scale-[0.98] dark:text-neutral-200"
+                          >
+                            <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                            <span className="truncate">{lang === 'de' ? tool.nameDe : lang === 'en' ? tool.nameEn : tool.name}</span>
+                          </button>
+                          <div className="mr-1 flex items-center gap-0.5">
+                            <button
+                              type="button"
+                              title={isFav ? t('取消收藏', 'Remove favorite', 'Favorit entfernen') : t('加入收藏', 'Add favorite', 'Favorisieren')}
+                              onClick={() => toggleFavorite(tool.id)}
+                              className={`rounded-md p-1 transition ${
+                                isFav
+                                  ? 'text-amber-500 hover:bg-amber-500/10'
+                                  : 'text-neutral-300 opacity-0 group-hover:opacity-100 hover:text-amber-500 dark:text-neutral-600'
+                              }`}
+                            >
+                              <Star className={`h-3.5 w-3.5 ${isFav ? 'fill-current' : ''}`} />
+                            </button>
+                            <button
+                              type="button"
+                              title={t('从最近使用中移除', 'Remove from recent', 'Aus Verlauf entfernen')}
+                              onClick={() => removeRecent(tool.id)}
+                              className="rounded-md p-1 text-neutral-400 opacity-0 transition group-hover:opacity-100 hover:bg-neutral-200/60 hover:text-neutral-700 dark:hover:bg-neutral-700/60 dark:hover:text-neutral-200"
+                            >
+                              <X className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <p className="text-xs text-neutral-400 dark:text-neutral-500">
+                    {t('暂无最近使用记录，打开任意工具、文档或软件后会自动记录', 'No recent items yet. Open any tool, doc, or software to record.', 'Noch keine Einträge.')}
+                  </p>
+                )}
+              </section>
+            </div>
+
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
                 {t('全部工具导航', 'All Tools', 'Alle Tools')}
@@ -645,15 +821,32 @@ const TOOL_KEYWORDS: Record<string, string> = {
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                     {items.map((tool) => {
                       const Icon = tool.icon
+                      const isFav = favoriteIds.includes(tool.id)
                       return (
-                        <button
+                        <div
                           key={tool.id}
-                          onClick={() => setActiveId(tool.id)}
-                          className="theme-surface flex min-h-[44px] items-center gap-2.5 rounded-xl border border-neutral-200/50 bg-white/90 px-3 sm:px-3.5 py-2.5 sm:py-3 text-left text-sm font-medium text-neutral-800 transition active:scale-[0.98] hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/40 dark:bg-neutral-900/50 dark:text-neutral-200 dark:hover:bg-neutral-800/60"
+                          className="group theme-surface relative flex min-h-[44px] items-center rounded-xl border border-neutral-200/50 bg-white/90 transition hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/40 dark:bg-neutral-900/50 dark:hover:bg-neutral-800/60"
                         >
-                          <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
-                          <span className="truncate">{lang === 'de' ? tool.nameDe : lang === 'en' ? tool.nameEn : tool.name}</span>
-                        </button>
+                          <button
+                            onClick={() => setActiveId(tool.id)}
+                            className="flex min-w-0 flex-1 items-center gap-2.5 px-3 sm:px-3.5 py-2.5 sm:py-3 text-left text-sm font-medium text-neutral-800 active:scale-[0.98] dark:text-neutral-200"
+                          >
+                            <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
+                            <span className="truncate">{lang === 'de' ? tool.nameDe : lang === 'en' ? tool.nameEn : tool.name}</span>
+                          </button>
+                          <button
+                            type="button"
+                            title={isFav ? t('取消收藏', 'Remove favorite', 'Favorit entfernen') : t('加入收藏', 'Add favorite', 'Favorisieren')}
+                            onClick={() => toggleFavorite(tool.id)}
+                            className={`mr-2 rounded-md p-1 transition ${
+                              isFav
+                                ? 'text-amber-500 hover:bg-amber-500/10'
+                                : 'text-neutral-300 opacity-0 group-hover:opacity-100 hover:text-amber-500 dark:text-neutral-600'
+                            }`}
+                          >
+                            <Star className={`h-3.5 w-3.5 ${isFav ? 'fill-current' : ''}`} />
+                          </button>
+                        </div>
                       )
                     })}
                   </div>
