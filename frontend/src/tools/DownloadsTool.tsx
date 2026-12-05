@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, RefreshCw, FolderDown, FolderOpen } from 'lucide-react'
+import { Download, RefreshCw, FolderDown, FolderOpen, Link2 } from 'lucide-react'
 import { ToolCard, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
 
@@ -37,6 +37,7 @@ export function DownloadsTool() {
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [copiedCurl, setCopiedCurl] = useState<string | null>(null)
+  const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -228,7 +229,21 @@ export function DownloadsTool() {
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const absUrl = new URL(item.url, window.location.href).href
+                              navigator.clipboard.writeText(absUrl)
+                              setCopiedUrl(item.relPath)
+                              setTimeout(() => setCopiedUrl(null), 1500)
+                            }}
+                            className={btnSecondary}
+                            title={t('复制资源直链，方便 curl / wget 下载', 'Copy direct link for curl / wget', 'Direktlink für curl / wget kopieren')}
+                          >
+                            <Link2 className="h-3.5 w-3.5" />
+                            {copiedUrl === item.relPath ? t('已复制直链', 'Copied Link', 'Link kopiert') : t('复制直链', 'Copy Link', 'Link kopieren')}
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
