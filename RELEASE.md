@@ -1,5 +1,14 @@
 # Release Notes
 
+> **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
+
+## Unreleased
+
+### ✨ Features
+- **全量工具组件德语（Deutsch）翻译与语言选择器**：
+  - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将语言切换按钮升级为下拉选择器，支持直接选择中文 / English / Deutsch。
+  - 为 `frontend/src/tools/` 下 28 个工具组件的界面文案、占位符与提示信息补充德语翻译。
+
 ## v0.1.10 (2026-12-05)
 
 ### ✨ Features
