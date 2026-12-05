@@ -91,6 +91,17 @@ async function probeHost(
   const timer = setTimeout(() => controller.abort(), timeoutMs)
 
   const scheme = proto === 'auto' ? (port && HTTPS_PORTS.has(port) ? 'https' : 'http') : proto
+  const isLoopback = target === 'localhost' || target === '127.0.0.1' || target === '[::1]'
+  if (window.location.protocol === 'https:' && scheme === 'http' && !isLoopback) {
+    return {
+      target,
+      port,
+      status: 'blocked',
+      rttMs: 0,
+      detail: 'Chrome 混合内容拦截（HTTPS 页面禁止探测 HTTP 内网地址，请改用 HTTP 访问本工具）',
+    }
+  }
+
   const url = port ? `${scheme}://${target}:${port}/` : `${scheme}://${target}/`
 
   try {
@@ -106,7 +117,15 @@ async function probeHost(
       return { target, port, status: 'unreachable', rttMs, detail: `超时未响应 (>${timeoutMs}ms)` }
     }
     if (rttMs < Math.min(200, timeoutMs * 0.5)) {
-      return { target, port, status: 'unreachable', rttMs, detail: '快速拒绝 / 非 HTTP 协议或证书受限' }
+      return {
+        target,
+        port,
+        status: 'unreachable',
+        rttMs,
+        detail: port
+          ? '快速拒绝 / 非 HTTP 协议或证书受限'
+          : '80 端口未开放（浏览器不支持原生 ICMP，请切换「端口探测」或使用终端 ping）',
+      }
     }
     return { target, port, status: 'unreachable', rttMs, detail: '连接失败 / 不可达' }
   } finally {
