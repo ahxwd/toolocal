@@ -23,6 +23,25 @@ type FileShare struct {
 	CreatedAt     time.Time  `json:"created_at"`
 }
 
+type ShareAccessLog struct {
+	ID        int64     `json:"id"`
+	Code      string    `json:"code"`
+	IP        string    `json:"ip"`
+	UA        string    `json:"ua"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+type CommandItem struct {
+	ID      int64  `json:"id"`
+	Cat     string `json:"cat"`
+	Title   string `json:"title"`
+	Cmd     string `json:"cmd"`
+	Desc    string `json:"desc"`
+	Params  string `json:"params"`
+	Metrics string `json:"metrics"`
+}
+
 type Store struct {
 	db *sql.DB
 }
@@ -52,6 +71,24 @@ func NewStore(dataDir string) (*Store, error) {
 	);
 	CREATE INDEX IF NOT EXISTS idx_file_shares_code ON file_shares(code);
 	CREATE INDEX IF NOT EXISTS idx_file_shares_expires_at ON file_shares(expires_at);
+	CREATE TABLE IF NOT EXISTS share_access_logs (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		code TEXT NOT NULL,
+		ip TEXT NOT NULL,
+		ua TEXT DEFAULT '',
+		status TEXT NOT NULL,
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
+	CREATE INDEX IF NOT EXISTS idx_share_access_logs_code ON share_access_logs(code);
+	CREATE TABLE IF NOT EXISTS commands (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		cat TEXT NOT NULL,
+		title TEXT NOT NULL,
+		cmd TEXT NOT NULL,
+		desc TEXT DEFAULT '',
+		params TEXT DEFAULT '',
+		metrics TEXT DEFAULT ''
+	);
 	`
 	if _, err := sqlDB.Exec(schema); err != nil {
 		return nil, fmt.Errorf("init schema: %w", err)
@@ -155,5 +192,104 @@ func (s *Store) ListExpiredOrExhausted() ([]FileShare, error) {
 
 func (s *Store) DeleteByID(id int64) error {
 	_, err := s.db.Exec(`DELETE FROM file_shares WHERE id = ?`, id)
+	return err
+}
+
+func (s *Store) ListFileShares() ([]FileShare, error) {
+	rows, err := s.db.Query(`
+		SELECT id, code, original_name, storage_name, size, max_downloads, download_count, extract_code, expires_at, created_at
+		FROM file_shares ORDER BY created_at DESC LIMIT 500
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := make([]FileShare, 0)
+	for rows.Next() {
+		var fs FileShare
+		if err := rows.Scan(&fs.ID, &fs.Code, &fs.OriginalName, &fs.StorageName, &fs.Size, &fs.MaxDownloads, &fs.DownloadCount, &fs.ExtractCode, &fs.ExpiresAt, &fs.CreatedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, fs)
+	}
+	return list, nil
+}
+
+func (s *Store) DeleteFileShareByCode(code string) (*FileShare, error) {
+	fs, err := s.GetFileShareByCode(code)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.db.Exec(`DELETE FROM file_shares WHERE code = ?`, code); err != nil {
+		return nil, err
+	}
+	return fs, nil
+}
+
+func (s *Store) RecordShareAccess(code, ip, ua, status string) {
+	_, _ = s.db.Exec(`INSERT INTO share_access_logs (code, ip, ua, status) VALUES (?, ?, ?, ?)`, code, ip, ua, status)
+}
+
+func (s *Store) ListShareAccessLogs(code string, limit int) ([]ShareAccessLog, error) {
+	if limit <= 0 {
+		limit = 200
+	}
+	var rows *sql.Rows
+	var err error
+	if code != "" {
+		rows, err = s.db.Query(`SELECT id, code, ip, ua, status, created_at FROM share_access_logs WHERE code = ? ORDER BY created_at DESC LIMIT ?`, code, limit)
+	} else {
+		rows, err = s.db.Query(`SELECT id, code, ip, ua, status, created_at FROM share_access_logs ORDER BY created_at DESC LIMIT ?`, limit)
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := make([]ShareAccessLog, 0)
+	for rows.Next() {
+		var l ShareAccessLog
+		if err := rows.Scan(&l.ID, &l.Code, &l.IP, &l.UA, &l.Status, &l.CreatedAt); err != nil {
+			return nil, err
+		}
+		list = append(list, l)
+	}
+	return list, nil
+}
+
+func (s *Store) ListCommands() ([]CommandItem, error) {
+	rows, err := s.db.Query(`SELECT id, cat, title, cmd, desc, params, metrics FROM commands ORDER BY id ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	list := make([]CommandItem, 0)
+	for rows.Next() {
+		var c CommandItem
+		if err := rows.Scan(&c.ID, &c.Cat, &c.Title, &c.Cmd, &c.Desc, &c.Params, &c.Metrics); err != nil {
+			return nil, err
+		}
+		list = append(list, c)
+	}
+	return list, nil
+}
+
+func (s *Store) CreateCommand(c *CommandItem) error {
+	res, err := s.db.Exec(`INSERT INTO commands (cat, title, cmd, desc, params, metrics) VALUES (?, ?, ?, ?, ?, ?)`,
+		c.Cat, c.Title, c.Cmd, c.Desc, c.Params, c.Metrics)
+	if err != nil {
+		return err
+	}
+	c.ID, _ = res.LastInsertId()
+	return nil
+}
+
+func (s *Store) UpdateCommand(c *CommandItem) error {
+	_, err := s.db.Exec(`UPDATE commands SET cat = ?, title = ?, cmd = ?, desc = ?, params = ?, metrics = ? WHERE id = ?`,
+		c.Cat, c.Title, c.Cmd, c.Desc, c.Params, c.Metrics, c.ID)
+	return err
+}
+
+func (s *Store) DeleteCommand(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM commands WHERE id = ?`, id)
 	return err
 }

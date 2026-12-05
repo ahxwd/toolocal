@@ -22,6 +22,7 @@ type Config struct {
 	ShareKDFIterations int       `json:"share_kdf_iterations"`
 	UploadAllowIPs     []string  `json:"upload_allow_ips"`
 	AllowIPs           []string  `json:"allow_ips"`
+	AdminAllowIPs      []string  `json:"admin_allow_ips"`
 	AccessLog          LogConfig `json:"access_log"`
 	ShareLog           LogConfig `json:"share_log"`
 }
@@ -34,6 +35,7 @@ func Default() *Config {
 		ShareKDFIterations: 10000,
 		UploadAllowIPs:     []string{},
 		AllowIPs:           []string{},
+		AdminAllowIPs:      []string{},
 		AccessLog: LogConfig{
 			Enabled:       true,
 			File:          "./logs/access.log",
@@ -70,14 +72,17 @@ func Load(path string) *Config {
 		}
 
 		isIndented := strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")
-		if strings.HasPrefix(trimmed, "- ") && (section == "upload_allow_ips" || section == "allow_ips") {
+		if strings.HasPrefix(trimmed, "- ") && (section == "upload_allow_ips" || section == "allow_ips" || section == "admin_allow_ips") {
 			val := strings.TrimSpace(strings.TrimPrefix(trimmed, "- "))
 			val = strings.Trim(val, `"'`)
 			if val != "" {
-				if section == "upload_allow_ips" {
+				switch section {
+				case "upload_allow_ips":
 					cfg.UploadAllowIPs = append(cfg.UploadAllowIPs, val)
-				} else {
+				case "allow_ips":
 					cfg.AllowIPs = append(cfg.AllowIPs, val)
+				case "admin_allow_ips":
+					cfg.AdminAllowIPs = append(cfg.AdminAllowIPs, val)
 				}
 			}
 			continue

@@ -224,10 +224,12 @@ func (h *FileHandler) Download(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if meta.ExpiresAt != nil && time.Now().After(*meta.ExpiresAt) {
+		h.store.RecordShareAccess(code, extractIP(r), r.UserAgent(), "expired")
 		http.Error(w, "该分享链接已过期失效", http.StatusGone)
 		return
 	}
 	if meta.MaxDownloads > 0 && meta.DownloadCount >= meta.MaxDownloads {
+		h.store.RecordShareAccess(code, extractIP(r), r.UserAgent(), "limit_reached")
 		http.Error(w, "该分享链接已达到最大下载次数", http.StatusGone)
 		return
 	}
@@ -237,7 +239,10 @@ func (h *FileHandler) Download(w http.ResponseWriter, r *http.Request) {
 		if provided != meta.ExtractCode {
 			errMsg := ""
 			if provided != "" {
+				h.store.RecordShareAccess(code, extractIP(r), r.UserAgent(), "wrong_code")
 				errMsg = `<p style="color:#e11d48;font-size:13px;margin-top:8px;">提取码错误，请重试</p>`
+			} else {
+				h.store.RecordShareAccess(code, extractIP(r), r.UserAgent(), "prompt")
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.WriteHeader(http.StatusOK)
@@ -283,6 +288,7 @@ func (h *FileHandler) Download(w http.ResponseWriter, r *http.Request) {
 	}
 	defer f.Close()
 
+	h.store.RecordShareAccess(code, extractIP(r), r.UserAgent(), "ok")
 	encodedName := url.PathEscape(fs.OriginalName)
 	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename*=UTF-8''%s", encodedName))
 	w.Header().Set("Content-Type", "application/octet-stream")

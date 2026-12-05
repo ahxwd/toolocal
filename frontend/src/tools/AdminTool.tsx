@@ -1,0 +1,452 @@
+import { useEffect, useState } from 'react'
+import { Trash2, RefreshCw, Eye, Plus, Upload, ShieldAlert } from 'lucide-react'
+import { ToolCard, CopyButton, StatusBanner, btnPrimary, btnSecondary, inputCls, selectCls, textareaCls } from '../components/ToolLayout'
+
+interface ShareItem {
+  id: number
+  code: string
+  original_name: string
+  size: number
+  max_downloads: number
+  download_count: number
+  extract_code: string
+  expires_at: string | null
+  created_at: string
+}
+
+interface AuditLog {
+  id: number
+  code: string
+  ip: string
+  ua: string
+  status: string
+  created_at: string
+}
+
+interface CmdRecord {
+  id: number
+  cat: string
+  title: string
+  cmd: string
+  desc: string
+  params: string
+  metrics: string
+}
+
+interface DownloadFile {
+  name: string
+  relPath: string
+  category: string
+  description: string
+  size: number
+  modTime: string
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+export function AdminTool() {
+  const [allowed, setAllowed] = useState<boolean | null>(null)
+  const [clientIp, setClientIp] = useState('')
+  const [tab, setTab] = useState<'shares' | 'commands' | 'downloads'>('shares')
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState('')
+
+  // Shares & Audit
+  const [shares, setShares] = useState<ShareItem[]>([])
+  const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
+  const [auditCode, setAuditCode] = useState('')
+
+  // Commands
+  const [cmds, setCmds] = useState<CmdRecord[]>([])
+  const [newCmd, setNewCmd] = useState({ cat: 'linux', title: '', cmd: '', desc: '', params: '', metrics: '' })
+
+  // Downloads
+  const [dlFiles, setDlFiles] = useState<DownloadFile[]>([])
+  const [dlCat, setDlCat] = useState('运维工具')
+  const [dlFile, setDlFile] = useState<File | null>(null)
+
+  const checkAccess = async () => {
+    try {
+      const res = await fetch('api/admin/ping')
+      if (res.status === 403) {
+        setAllowed(false)
+        return
+      }
+      const data = await res.json()
+      setAllowed(true)
+      setClientIp(data.ip || '')
+    } catch {
+      setAllowed(false)
+    }
+  }
+
+  const loadShares = async () => {
+    const [sRes, aRes] = await Promise.all([fetch('api/admin/shares'), fetch(`api/admin/audit?code=${encodeURIComponent(auditCode)}`)])
+    if (sRes.ok) setShares((await sRes.json()).items || [])
+    if (aRes.ok) setAuditLogs((await aRes.json()).items || [])
+  }
+
+  const loadCommands = async () => {
+    const res = await fetch('api/commands')
+    if (res.ok) setCmds((await res.json()).items || [])
+  }
+
+  const loadDownloads = async () => {
+    const res = await fetch('api/downloads')
+    if (res.ok) setDlFiles((await res.json()).items || [])
+  }
+
+  useEffect(() => {
+    checkAccess()
+  }, [])
+
+  useEffect(() => {
+    if (!allowed) return
+    if (tab === 'shares') loadShares()
+    else if (tab === 'commands') loadCommands()
+    else if (tab === 'downloads') loadDownloads()
+  }, [allowed, tab, auditCode])
+
+  const cancelShare = async (code: string) => {
+    setErr(''); setMsg('')
+    const res = await fetch(`api/admin/shares/${encodeURIComponent(code)}`, { method: 'DELETE' })
+    if (res.ok) {
+      setMsg(`已取消分享 ${code}`)
+      loadShares()
+    } else {
+      setErr('取消分享失败')
+    }
+  }
+
+  const addCommand = async () => {
+    setErr(''); setMsg('')
+    if (!newCmd.title.trim() || !newCmd.cmd.trim()) {
+      setErr('命令标题与内容不能为空')
+      return
+    }
+    const res = await fetch('api/admin/commands', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(newCmd),
+    })
+    if (res.ok) {
+      setMsg('已添加命令')
+      setNewCmd({ cat: 'linux', title: '', cmd: '', desc: '', params: '', metrics: '' })
+      loadCommands()
+    } else {
+      setErr('添加命令失败')
+    }
+  }
+
+  const deleteCommand = async (id: number) => {
+    setErr(''); setMsg('')
+    const res = await fetch(`api/admin/commands/${id}`, { method: 'DELETE' })
+    if (res.ok) {
+      setMsg('已删除命令')
+      loadCommands()
+    } else {
+      setErr('删除命令失败')
+    }
+  }
+
+  const uploadSoftware = async () => {
+    if (!dlFile) {
+      setErr('请先选择要上传的软件文件')
+      return
+    }
+    setErr(''); setMsg('')
+    const form = new FormData()
+    form.append('file', dlFile)
+    form.append('category', dlCat.trim() || '默认')
+    const res = await fetch('api/admin/downloads/upload', { method: 'POST', body: form })
+    if (res.ok) {
+      setMsg(`已上传 ${dlFile.name}`)
+      setDlFile(null)
+      loadDownloads()
+    } else {
+      const d = await res.json().catch(() => ({}))
+      setErr(d.error || '上传失败')
+    }
+  }
+
+  const deleteSoftware = async (relPath: string) => {
+    setErr(''); setMsg('')
+    const res = await fetch(`api/admin/downloads?path=${encodeURIComponent(relPath)}`, { method: 'DELETE' })
+    if (res.ok) {
+      setMsg(`已删除 ${relPath}`)
+      loadDownloads()
+    } else {
+      setErr('删除失败')
+    }
+  }
+
+  if (allowed === null) {
+    return (
+      <ToolCard title="系统管理" description="校验管理访问权限中...">
+        <div className="py-10 text-center text-sm text-neutral-400">正在检查 IP 白名单权限...</div>
+      </ToolCard>
+    )
+  }
+
+  if (!allowed) {
+    return (
+      <ToolCard title="系统管理" description="基于 config.yaml admin_allow_ips 的内网管理台">
+        <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+          <ShieldAlert className="h-5 w-5 shrink-0 mt-0.5" />
+          <div>
+            <div className="font-semibold">当前 IP 无管理页访问权限</div>
+            <p className="mt-1 text-xs opacity-90">
+              本页面不做账号登录鉴权，请在服务端的 <code>config.yaml</code> 中配置 <code>admin_allow_ips</code> 白名单（留空默认仅允许本机 127.0.0.1 / ::1 访问）。
+            </p>
+          </div>
+        </div>
+      </ToolCard>
+    )
+  }
+
+  return (
+    <ToolCard
+      title="系统管理"
+      description={`直链分享状态与访问审计、文档命令及软件目录管理（当前管理 IP: ${clientIp || '本机'}）`}
+      actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">
+            {[
+              { id: 'shares' as const, label: '直链分享与审计' },
+              { id: 'commands' as const, label: '文档命令管理' },
+              { id: 'downloads' as const, label: '软件目录管理' },
+            ].map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => { setTab(t.id); setErr(''); setMsg('') }}
+                className={`px-3 py-1 text-xs rounded-md font-medium transition ${
+                  tab === t.id ? 'bg-white dark:bg-neutral-700 text-neutral-900 dark:text-white shadow-xs' : 'text-neutral-500 dark:text-neutral-400'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              if (tab === 'shares') loadShares()
+              else if (tab === 'commands') loadCommands()
+              else loadDownloads()
+            }}
+            className={btnSecondary}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            刷新
+          </button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <StatusBanner type="error" message={err} />
+        <StatusBanner type="success" message={msg} />
+
+        {tab === 'shares' && (
+          <div className="space-y-5">
+            <div className="overflow-x-auto rounded-xl border border-neutral-200/60 dark:border-neutral-800/50">
+              <table className="w-full text-left text-xs">
+                <thead className="theme-surface bg-neutral-50 text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
+                  <tr>
+                    <th className="px-3 py-2.5">短码</th>
+                    <th className="px-3 py-2.5">文件名</th>
+                    <th className="px-3 py-2.5">大小</th>
+                    <th className="px-3 py-2.5">下载次数</th>
+                    <th className="px-3 py-2.5">提取码</th>
+                    <th className="px-3 py-2.5">状态</th>
+                    <th className="px-3 py-2.5 text-right">操作</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-200/50 dark:divide-neutral-800/50">
+                  {shares.map((s) => {
+                    const expired = s.expires_at ? new Date(s.expires_at).getTime() < Date.now() : false
+                    const exhausted = s.max_downloads > 0 && s.download_count >= s.max_downloads
+                    const statusLabel = expired ? '已过期' : exhausted ? '已耗尽' : '有效'
+                    const fullUrl = new URL(`d/${s.code}`, window.location.href).href
+                    return (
+                      <tr key={s.code} className="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
+                        <td className="px-3 py-2 font-mono font-semibold">{s.code}</td>
+                        <td className="px-3 py-2 max-w-[200px] truncate" title={s.original_name}>{s.original_name}</td>
+                        <td className="px-3 py-2 font-mono">{formatSize(s.size)}</td>
+                        <td className="px-3 py-2 font-mono">{s.download_count} / {s.max_downloads || '∞'}</td>
+                        <td className="px-3 py-2 font-mono">{s.extract_code || '无'}</td>
+                        <td className="px-3 py-2">
+                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                            statusLabel === '有效'
+                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                              : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+                          }`}>
+                            {statusLabel}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <CopyButton text={fullUrl} label="链接" />
+                            <button
+                              type="button"
+                              onClick={() => setAuditCode(auditCode === s.code ? '' : s.code)}
+                              className={`${btnSecondary} h-8 px-2 text-xs`}
+                              title="查看该分享的访问审计"
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              审计
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => cancelShare(s.code)}
+                              className="inline-flex h-8 items-center gap-1 rounded-lg bg-rose-50 px-2 text-xs text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              取消
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    )
+                  })}
+                  {shares.length === 0 && (
+                    <tr><td colSpan={7} className="px-3 py-8 text-center text-neutral-400">暂无直链分享记录</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs">
+                <span className="font-semibold text-neutral-600 dark:text-neutral-300">
+                  访问者审计日志 {auditCode ? `（筛选短码: ${auditCode}）` : '（全部最近 200 条）'}
+                </span>
+                {auditCode && (
+                  <button type="button" onClick={() => setAuditCode('')} className="text-indigo-500 hover:underline">
+                    查看全部
+                  </button>
+                )}
+              </div>
+              <div className="max-h-64 overflow-auto rounded-xl border border-neutral-200/60 dark:border-neutral-800/50">
+                <table className="w-full text-left text-xs">
+                  <thead className="theme-surface sticky top-0 bg-neutral-50 text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
+                    <tr>
+                      <th className="px-3 py-2">时间</th>
+                      <th className="px-3 py-2">短码</th>
+                      <th className="px-3 py-2">访问 IP</th>
+                      <th className="px-3 py-2">结果</th>
+                      <th className="px-3 py-2">User-Agent</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-200/50 dark:divide-neutral-800/50 font-mono">
+                    {auditLogs.map((l) => (
+                      <tr key={l.id}>
+                        <td className="px-3 py-1.5 whitespace-nowrap">{new Date(l.created_at).toLocaleString('zh-CN', { hour12: false })}</td>
+                        <td className="px-3 py-1.5 font-semibold">{l.code}</td>
+                        <td className="px-3 py-1.5">{l.ip}</td>
+                        <td className="px-3 py-1.5">{l.status}</td>
+                        <td className="px-3 py-1.5 max-w-[260px] truncate" title={l.ua}>{l.ua}</td>
+                      </tr>
+                    ))}
+                    {auditLogs.length === 0 && (
+                      <tr><td colSpan={5} className="px-3 py-6 text-center text-neutral-400">暂无访问审计记录</td></tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {tab === 'commands' && (
+          <div className="space-y-4">
+            <div className="theme-surface rounded-xl border border-neutral-200/60 bg-neutral-50/50 p-4 space-y-3 dark:border-neutral-800/50 dark:bg-neutral-900/40">
+              <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">新增自定义命令（将合并显示在「文档 · 常用命令」中）</div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <select value={newCmd.cat} onChange={(e) => setNewCmd({ ...newCmd, cat: e.target.value })} className={selectCls}>
+                  <option value="linux">Linux</option>
+                  <option value="sql">关系型数据库 SQL</option>
+                  <option value="kafka">Kafka</option>
+                  <option value="es">Elasticsearch</option>
+                  <option value="k8s">Kubernetes</option>
+                </select>
+                <input value={newCmd.title} onChange={(e) => setNewCmd({ ...newCmd, title: e.target.value })} placeholder="命令标题..." className={inputCls} />
+                <input value={newCmd.desc} onChange={(e) => setNewCmd({ ...newCmd, desc: e.target.value })} placeholder="简短说明..." className={inputCls} />
+              </div>
+              <textarea rows={2} value={newCmd.cmd} onChange={(e) => setNewCmd({ ...newCmd, cmd: e.target.value })} placeholder="命令内容..." className={textareaCls} />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <input value={newCmd.params} onChange={(e) => setNewCmd({ ...newCmd, params: e.target.value })} placeholder="参数说明（可选）" className={inputCls} />
+                <input value={newCmd.metrics} onChange={(e) => setNewCmd({ ...newCmd, metrics: e.target.value })} placeholder="输出指标解读（可选）" className={inputCls} />
+              </div>
+              <button type="button" onClick={addCommand} className={btnPrimary}>
+                <Plus className="h-3.5 w-3.5" />
+                添加命令
+              </button>
+            </div>
+
+            <div className="space-y-2">
+              {cmds.map((c) => (
+                <div key={c.id} className="theme-surface flex items-center justify-between gap-3 rounded-xl border border-neutral-200/60 p-3 dark:border-neutral-800/50">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="rounded bg-neutral-200/70 px-1.5 py-0.5 font-mono uppercase dark:bg-neutral-800">{c.cat}</span>
+                      <span className="font-semibold text-sm">{c.title}</span>
+                      <span className="text-neutral-400 truncate">{c.desc}</span>
+                    </div>
+                    <pre className="mt-1 font-mono text-xs text-neutral-600 dark:text-neutral-300 truncate">{c.cmd}</pre>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteCommand(c.id)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-rose-50 px-2.5 text-xs text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    删除
+                  </button>
+                </div>
+              ))}
+              {cmds.length === 0 && <div className="py-6 text-center text-xs text-neutral-400">暂无自定义命令（内置 39 条命令始终保留）</div>}
+            </div>
+          </div>
+        )}
+
+        {tab === 'downloads' && (
+          <div className="space-y-4">
+            <div className="theme-surface flex flex-wrap items-center gap-2.5 rounded-xl border border-neutral-200/60 bg-neutral-50/50 p-4 dark:border-neutral-800/50 dark:bg-neutral-900/40">
+              <input value={dlCat} onChange={(e) => setDlCat(e.target.value)} placeholder="分类目录名（如 运维工具）" className={`${inputCls} w-44`} />
+              <input type="file" onChange={(e) => setDlFile(e.target.files?.[0] || null)} className="text-xs text-neutral-600 dark:text-neutral-300" />
+              <button type="button" onClick={uploadSoftware} className={btnPrimary}>
+                <Upload className="h-3.5 w-3.5" />
+                上传到软件目录
+              </button>
+            </div>
+
+            <div className="divide-y divide-neutral-200/50 rounded-xl border border-neutral-200/60 dark:divide-neutral-800/50 dark:border-neutral-800/50">
+              {dlFiles.map((f) => (
+                <div key={f.relPath} className="flex items-center justify-between gap-3 p-3 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-mono font-semibold text-sm truncate">{f.relPath}</div>
+                    <div className="text-neutral-400">{f.category} · {formatSize(f.size)} · {f.modTime}</div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => deleteSoftware(f.relPath)}
+                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-rose-50 px-2.5 text-xs text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    删除
+                  </button>
+                </div>
+              ))}
+              {dlFiles.length === 0 && <div className="py-8 text-center text-xs text-neutral-400">软件目录下暂无文件</div>}
+            </div>
+          </div>
+        )}
+      </div>
+    </ToolCard>
+  )
+}

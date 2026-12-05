@@ -350,14 +350,26 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
   const [cat, setCat] = useState<Category>(initialCat)
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
+  const [customCmds, setCustomCmds] = useState<CmdItem[]>([])
 
   useEffect(() => {
     setCat(initialCat)
   }, [initialCat])
 
+  useEffect(() => {
+    fetch('api/commands')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.items?.length) setCustomCmds(d.items)
+      })
+      .catch(() => {})
+  }, [])
+
+  const allCommands = useMemo(() => [...customCmds, ...COMMANDS], [customCmds])
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
-    return COMMANDS.filter((item) => {
+    return allCommands.filter((item) => {
       if (cat !== 'all' && item.cat !== cat) return false
       if (!q) return true
       return (
@@ -368,7 +380,7 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
         item.metrics.toLowerCase().includes(q)
       )
     })
-  }, [cat, query])
+  }, [cat, query, allCommands])
 
   const toggleExpand = (key: string) => {
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }))

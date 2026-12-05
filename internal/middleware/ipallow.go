@@ -39,6 +39,16 @@ func IPAllowlist(allowIPs []string, next http.Handler) http.Handler {
 	})
 }
 
+// AdminIPAllowlist restricts access to admin endpoints.
+// If allowIPs is empty, it defaults to loopback addresses (127.0.0.1 and ::1).
+func AdminIPAllowlist(allowIPs []string, next http.Handler) http.Handler {
+	rules := allowIPs
+	if len(rules) == 0 {
+		rules = []string{"127.0.0.1", "::1"}
+	}
+	return IPAllowlist(rules, next)
+}
+
 func isAllowed(ipStr string, exactIPs []string, cidrs []*net.IPNet) bool {
 	for _, exact := range exactIPs {
 		if exact == ipStr {

@@ -37,6 +37,7 @@ import {
   ArrowLeftRight,
   HardDrive,
   MapPin,
+  Settings,
 } from 'lucide-react'
 import { JsonYamlTool } from './tools/JsonYamlTool'
 import { Base64Tool } from './tools/Base64Tool'
@@ -66,6 +67,7 @@ import { DownloadsTool } from './tools/DownloadsTool'
 import { FullHalfWidthTool } from './tools/FullHalfWidthTool'
 import { ByteUnitTool } from './tools/ByteUnitTool'
 import { RegionCodeTool } from './tools/RegionCodeTool'
+import { AdminTool } from './tools/AdminTool'
 
 interface ToolItem {
   id: string
@@ -109,6 +111,7 @@ const TOOLS: ToolItem[] = [
 
   { id: 'cmd-lookup', name: '常用命令', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
   { id: 'downloads', name: '常用工具', category: 'soft', icon: FolderDown, component: DownloadsTool },
+  { id: 'admin', name: '系统管理', category: 'soft', icon: Settings, component: AdminTool },
 ]
 
 const TOOL_GROUPS = [

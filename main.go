@@ -68,6 +68,7 @@ func main() {
 	uploadDir := filepath.Join(*dataDir, "uploads")
 	fileHandler := handler.NewFileHandler(store, uploadDir, cfg.UploadAllowIPs, shareLogger, cfg.ShareCodeLength, cfg.ShareKDFIterations)
 	downloadsHandler := handler.NewDownloadsHandler(cfg.DownloadsDir)
+	adminHandler := handler.NewAdminHandler(store, uploadDir, cfg.DownloadsDir)
 	cleaner.Start(store, uploadDir, 10*time.Minute)
 
 	mux := http.NewServeMux()
@@ -76,6 +77,20 @@ func main() {
 	mux.HandleFunc("GET /d/{code}", fileHandler.Download)
 	mux.HandleFunc("GET /api/downloads", downloadsHandler.List)
 	mux.HandleFunc("GET /downloads/{path...}", downloadsHandler.Download)
+	mux.HandleFunc("GET /api/commands", adminHandler.ListCommands)
+
+	adminMux := http.NewServeMux()
+	adminMux.HandleFunc("GET /api/admin/ping", adminHandler.Ping)
+	adminMux.HandleFunc("GET /api/admin/shares", adminHandler.ListShares)
+	adminMux.HandleFunc("DELETE /api/admin/shares/{code}", adminHandler.DeleteShare)
+	adminMux.HandleFunc("GET /api/admin/audit", adminHandler.ListAuditLogs)
+	adminMux.HandleFunc("POST /api/admin/commands", adminHandler.CreateCommand)
+	adminMux.HandleFunc("PUT /api/admin/commands/{id}", adminHandler.UpdateCommand)
+	adminMux.HandleFunc("DELETE /api/admin/commands/{id}", adminHandler.DeleteCommand)
+	adminMux.HandleFunc("POST /api/admin/downloads/upload", adminHandler.UploadDownloadFile)
+	adminMux.HandleFunc("PUT /api/admin/downloads/meta", adminHandler.UpdateDownloadMeta)
+	adminMux.HandleFunc("DELETE /api/admin/downloads", adminHandler.DeleteDownloadFile)
+	mux.Handle("/api/admin/", middleware.AdminIPAllowlist(cfg.AdminAllowIPs, adminMux))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok"}`))

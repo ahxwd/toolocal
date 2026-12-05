@@ -1,0 +1,220 @@
+package handler
+
+import (
+	"encoding/json"
+	"io"
+	"net/http"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+
+	"toolocal/internal/db"
+)
+
+type AdminHandler struct {
+	store        *db.Store
+	uploadDir    string
+	downloadsDir string
+}
+
+func NewAdminHandler(store *db.Store, uploadDir, downloadsDir string) *AdminHandler {
+	return &AdminHandler{
+		store:        store,
+		uploadDir:    uploadDir,
+		downloadsDir: downloadsDir,
+	}
+}
+
+func (h *AdminHandler) Ping(w http.ResponseWriter, r *http.Request) {
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "ip": extractIP(r)})
+}
+
+func (h *AdminHandler) ListShares(w http.ResponseWriter, r *http.Request) {
+	items, err := h.store.ListFileShares()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "查询分享列表失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (h *AdminHandler) DeleteShare(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	if code == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "缺少分享码"})
+		return
+	}
+	fs, err := h.store.DeleteFileShareByCode(code)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "分享记录不存在"})
+		return
+	}
+	_ = os.Remove(filepath.Join(h.uploadDir, fs.StorageName))
+	writeJSON(w, http.StatusOK, map[string]any{"deleted": code})
+}
+
+func (h *AdminHandler) ListAuditLogs(w http.ResponseWriter, r *http.Request) {
+	code := strings.TrimSpace(r.URL.Query().Get("code"))
+	logs, err := h.store.ListShareAccessLogs(code, 200)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "查询审计日志失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": logs})
+}
+
+func (h *AdminHandler) ListCommands(w http.ResponseWriter, r *http.Request) {
+	items, err := h.store.ListCommands()
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "查询命令失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (h *AdminHandler) CreateCommand(w http.ResponseWriter, r *http.Request) {
+	var c db.CommandItem
+	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "参数格式错误"})
+		return
+	}
+	if strings.TrimSpace(c.Title) == "" || strings.TrimSpace(c.Cmd) == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "标题与命令内容不能为空"})
+		return
+	}
+	if c.Cat == "" {
+		c.Cat = "linux"
+	}
+	if err := h.store.CreateCommand(&c); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存命令失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, c)
+}
+
+func (h *AdminHandler) UpdateCommand(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的命令 ID"})
+		return
+	}
+	var c db.CommandItem
+	if err := json.NewDecoder(r.Body).Decode(&c); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "参数格式错误"})
+		return
+	}
+	c.ID = id
+	if err := h.store.UpdateCommand(&c); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "更新命令失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, c)
+}
+
+func (h *AdminHandler) DeleteCommand(w http.ResponseWriter, r *http.Request) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "无效的命令 ID"})
+		return
+	}
+	if err := h.store.DeleteCommand(id); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "删除命令失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"deleted": id})
+}
+
+func (h *AdminHandler) UploadDownloadFile(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, maxUploadSize)
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "文件过大或请求格式错误"})
+		return
+	}
+	file, header, err := r.FormFile("file")
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请选择要上传的软件包"})
+		return
+	}
+	defer file.Close()
+
+	category := strings.TrimSpace(r.FormValue("category"))
+	category = strings.Trim(category, "/\\")
+	targetDir := h.downloadsDir
+	if category != "" && category != "默认" {
+		if strings.Contains(category, "..") {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "非法分类名称"})
+			return
+		}
+		targetDir = filepath.Join(h.downloadsDir, category)
+	}
+	if err := os.MkdirAll(targetDir, 0755); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "创建目录失败"})
+		return
+	}
+
+	baseName := filepath.Base(header.Filename)
+	dstPath := filepath.Join(targetDir, baseName)
+	dst, err := os.Create(dstPath)
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "写入文件失败"})
+		return
+	}
+	defer dst.Close()
+	if _, err := io.Copy(dst, file); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存文件失败"})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true, "name": baseName, "category": category})
+}
+
+func (h *AdminHandler) UpdateDownloadMeta(w http.ResponseWriter, r *http.Request) {
+	var meta DownloadsMeta
+	if err := json.NewDecoder(r.Body).Decode(&meta); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "JSON 格式错误"})
+		return
+	}
+	if meta.Categories == nil {
+		meta.Categories = map[string]string{}
+	}
+	if meta.Files == nil {
+		meta.Files = map[string]string{}
+	}
+	b, err := json.MarshalIndent(meta, "", "  ")
+	if err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "序列化失败"})
+		return
+	}
+	if err := os.WriteFile(filepath.Join(h.downloadsDir, "meta.json"), b, 0644); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "写入 meta.json 失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (h *AdminHandler) DeleteDownloadFile(w http.ResponseWriter, r *http.Request) {
+	relPath := strings.TrimSpace(r.URL.Query().Get("path"))
+	if relPath == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "缺少文件路径"})
+		return
+	}
+	cleanRel := filepath.Clean(filepath.FromSlash(relPath))
+	if cleanRel == "." || strings.HasPrefix(cleanRel, "..") || filepath.IsAbs(cleanRel) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "非法路径"})
+		return
+	}
+	fullPath := filepath.Join(h.downloadsDir, cleanRel)
+	absDir, _ := filepath.Abs(h.downloadsDir)
+	absTarget, _ := filepath.Abs(fullPath)
+	if !strings.HasPrefix(absTarget, absDir+string(filepath.Separator)) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "非法路径"})
+		return
+	}
+	if err := os.Remove(fullPath); err != nil && !os.IsNotExist(err) {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "删除文件失败"})
+		return
+	}
+	_ = os.Remove(fullPath + ".desc.txt")
+	writeJSON(w, http.StatusOK, map[string]any{"deleted": relPath})
+}
