@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Monitor, Globe, Image as ImageIcon, Upload, Trash2, RefreshCw } from 'lucide-react'
 import { ToolCard, CopyButton } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 interface BrowserInfo {
   name: string
@@ -139,6 +140,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function BrowserScreenImageTool() {
+  const { t } = useI18n()
   const [browserInfo, setBrowserInfo] = useState<BrowserInfo>(() => parseBrowserInfo())
   const [screenInfo, setScreenInfo] = useState<ScreenInfo>(() => getScreenInfo())
   const [images, setImages] = useState<UploadedImageInfo[]>([])
@@ -204,31 +206,31 @@ export function BrowserScreenImageTool() {
   }
 
   const browserSummaryText = [
-    `浏览器: ${browserInfo.name} ${browserInfo.version}`,
-    `内核: ${browserInfo.engine}`,
-    `操作系统: ${browserInfo.os}`,
-    `语言: ${browserInfo.language}`,
+    `${t('浏览器', 'Browser', 'Browser')}: ${browserInfo.name} ${browserInfo.version}`,
+    `${t('内核', 'Engine', 'Engine')}: ${browserInfo.engine}`,
+    `${t('操作系统', 'OS', 'Betriebssystem')}: ${browserInfo.os}`,
+    `${t('语言', 'Language', 'Sprache')}: ${browserInfo.language}`,
     `User-Agent: ${browserInfo.userAgent}`,
   ].join('\n')
 
   const screenSummaryText = [
-    `屏幕分辨率: ${screenInfo.screenWidth} × ${screenInfo.screenHeight}`,
-    `可用区域: ${screenInfo.availWidth} × ${screenInfo.availHeight}`,
-    `浏览器视口: ${screenInfo.viewportWidth} × ${screenInfo.viewportHeight}`,
-    `设备像素比 (DPR): ${screenInfo.dpr}`,
-    `物理像素估算: ${screenInfo.physicalWidth} × ${screenInfo.physicalHeight}`,
-    `色彩深度: ${screenInfo.colorDepth} bit`,
+    `${t('屏幕分辨率', 'Screen Resolution', 'Bildschirmauflösung')}: ${screenInfo.screenWidth} × ${screenInfo.screenHeight}`,
+    `${t('可用区域', 'Available Area', 'Verfügbarer Bereich')}: ${screenInfo.availWidth} × ${screenInfo.availHeight}`,
+    `${t('浏览器视口', 'Browser Viewport', 'Browser-Viewport')}: ${screenInfo.viewportWidth} × ${screenInfo.viewportHeight}`,
+    `${t('设备像素比 (DPR)', 'Device Pixel Ratio (DPR)', 'Gerätepixelverhältnis (DPR)')}: ${screenInfo.dpr}`,
+    `${t('物理像素估算', 'Estimated Physical Pixels', 'Geschätzte physische Pixel')}: ${screenInfo.physicalWidth} × ${screenInfo.physicalHeight}`,
+    `${t('色彩深度', 'Color Depth', 'Farbtiefe')}: ${screenInfo.colorDepth} bit`,
   ].join('\n')
 
   return (
     <ToolCard
-      title="浏览器 / 屏幕 / 图片分辨率"
-      description="纯本地检测：获取当前浏览器版本与环境信息、屏幕及视口分辨率，以及上传图片获取真实像素分辨率"
+      title={t('浏览器 / 屏幕 / 图片分辨率', 'Browser / Screen / Image Resolution', 'Browser / Bildschirm / Bildauflösung')}
+      description={t('纯本地检测：获取当前浏览器版本与环境信息、屏幕及视口分辨率，以及上传图片获取真实像素分辨率', 'Local detection: inspect current browser version & environment, screen/viewport resolution, and true pixel dimensions of uploaded images', 'Lokale Erkennung: Aktuelle Browserversion & Umgebung, Bildschirm-/Viewport-Auflösung und echte Pixelabmessungen hochgeladener Bilder')}
       guide={
         <div className="space-y-1">
-          <p>• <strong>浏览器信息</strong>：自动解析当前浏览器的名称、版本号、渲染引擎、操作系统及完整 User-Agent。</p>
-          <p>• <strong>屏幕分辨率</strong>：实时展示显示器逻辑分辨率、DPR 缩放比、物理像素估算及浏览器视口大小（调整窗口大小时自动更新）。</p>
-          <p>• <strong>图片分辨率</strong>：支持点击或拖拽上传多张图片，纯本地解析图片的真实宽高像素、宽高比、百万像素数与文件大小。</p>
+          <p>• <strong>{t('浏览器信息', 'Browser Info', 'Browser-Info')}</strong>：{t('自动解析当前浏览器的名称、版本号、渲染引擎、操作系统及完整 User-Agent。', 'Automatically parses current browser name, version, rendering engine, OS, and full User-Agent.', 'Analysiert automatisch Browsername, Version, Rendering-Engine, Betriebssystem und vollständigen User-Agent.')}</p>
+          <p>• <strong>{t('屏幕分辨率', 'Screen Resolution', 'Bildschirmauflösung')}</strong>：{t('实时展示显示器逻辑分辨率、DPR 缩放比、物理像素估算及浏览器视口大小（调整窗口大小时自动更新）。', 'Displays logical screen resolution, DPR scale, estimated physical pixels, and browser viewport size in real time (auto-updates on resize).', 'Zeigt logische Auflösung, DPR-Skalierung, geschätzte physische Pixel und Browser-Viewport in Echtzeit an.')}</p>
+          <p>• <strong>{t('图片分辨率', 'Image Resolution', 'Bildauflösung')}</strong>：{t('支持点击或拖拽上传多张图片，纯本地解析图片的真实宽高像素、宽高比、百万像素数与文件大小。', 'Click or drag & drop multiple images to inspect true pixel dimensions, aspect ratio, megapixels, and file size locally.', 'Klicken oder ziehen Sie mehrere Bilder hierher, um Pixelabmessungen, Seitenverhältnis, Megapixel und Dateigröße lokal zu prüfen.')}</p>
         </div>
       }
     >
@@ -240,7 +242,7 @@ export function BrowserScreenImageTool() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Globe className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-sm font-semibold">1. 浏览器版本信息</h3>
+                <h3 className="text-sm font-semibold">{t('1. 浏览器版本信息', '1. Browser Version Info', '1. Browserversion')}</h3>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -249,39 +251,39 @@ export function BrowserScreenImageTool() {
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  刷新
+                  {t('刷新', 'Refresh', 'Aktualisieren')}
                 </button>
-                <CopyButton text={browserSummaryText} label="复制信息" />
+                <CopyButton text={browserSummaryText} label={t('复制信息', 'Copy Info', 'Info kopieren')} />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-sm">
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">浏览器</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('浏览器', 'Browser', 'Browser')}</div>
                 <div className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">{browserInfo.name}</div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">版本号</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('版本号', 'Version', 'Version')}</div>
                 <div className="mt-0.5 font-mono font-semibold text-indigo-600 dark:text-indigo-400">{browserInfo.version}</div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">操作系统</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('操作系统', 'OS', 'Betriebssystem')}</div>
                 <div className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">{browserInfo.os}</div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">渲染引擎 / 线程</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('渲染引擎 / 线程', 'Engine / Cores', 'Engine / Kerne')}</div>
                 <div className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">
                   {browserInfo.engine} · {browserInfo.cores}
                 </div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">系统语言</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('系统语言', 'Language', 'Sprache')}</div>
                 <div className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">{browserInfo.language}</div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">Cookie / 网络</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('Cookie / 网络', 'Cookie / Network', 'Cookie / Netzwerk')}</div>
                 <div className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">
-                  {browserInfo.cookieEnabled ? 'Cookie 已启用' : 'Cookie 禁用'} · {browserInfo.onLine ? '在线' : '离线'}
+                  {browserInfo.cookieEnabled ? t('Cookie 已启用', 'Cookies Enabled', 'Cookies aktiv') : t('Cookie 禁用', 'Cookies Disabled', 'Cookies deaktiviert')} · {browserInfo.onLine ? t('在线', 'Online', 'Online') : t('离线', 'Offline', 'Offline')}
                 </div>
               </div>
             </div>
@@ -289,7 +291,7 @@ export function BrowserScreenImageTool() {
             <div className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 dark:border-slate-700 dark:bg-slate-800/40">
               <div className="mb-1 flex items-center justify-between">
                 <span className="text-xs font-medium text-slate-500 dark:text-slate-400">User-Agent</span>
-                <CopyButton text={browserInfo.userAgent} label="复制 UA" />
+                <CopyButton text={browserInfo.userAgent} label={t('复制 UA', 'Copy UA', 'UA kopieren')} />
               </div>
               <p className="break-all font-mono text-xs text-slate-700 dark:text-slate-300">{browserInfo.userAgent}</p>
             </div>
@@ -300,7 +302,7 @@ export function BrowserScreenImageTool() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Monitor className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                <h3 className="text-sm font-semibold">2. 屏幕分辨率信息</h3>
+                <h3 className="text-sm font-semibold">{t('2. 屏幕分辨率信息', '2. Screen Resolution Info', '2. Bildschirmauflösung')}</h3>
               </div>
               <div className="flex items-center gap-2">
                 <button
@@ -309,43 +311,43 @@ export function BrowserScreenImageTool() {
                   className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  刷新
+                  {t('刷新', 'Refresh', 'Aktualisieren')}
                 </button>
-                <CopyButton text={screenSummaryText} label="复制信息" />
+                <CopyButton text={screenSummaryText} label={t('复制信息', 'Copy Info', 'Info kopieren')} />
               </div>
             </div>
 
             <div className="grid grid-cols-2 gap-2.5 text-sm">
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">屏幕分辨率 (逻辑)</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('屏幕分辨率 (逻辑)', 'Screen Resolution (Logical)', 'Bildschirmauflösung (Logisch)')}</div>
                 <div className="mt-0.5 font-mono font-semibold text-emerald-600 dark:text-emerald-400">
                   {screenInfo.screenWidth} × {screenInfo.screenHeight}
                 </div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">物理像素估算 (× DPR)</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('物理像素估算 (× DPR)', 'Est. Physical Pixels (× DPR)', 'Geschätzte physische Pixel (× DPR)')}</div>
                 <div className="mt-0.5 font-mono font-semibold text-slate-900 dark:text-slate-100">
                   {screenInfo.physicalWidth} × {screenInfo.physicalHeight}
                 </div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">浏览器视口 (Viewport)</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('浏览器视口 (Viewport)', 'Browser Viewport', 'Browser-Viewport')}</div>
                 <div className="mt-0.5 font-mono font-medium text-slate-800 dark:text-slate-200">
                   {screenInfo.viewportWidth} × {screenInfo.viewportHeight}
                 </div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">可用工作区</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('可用工作区', 'Available Area', 'Verfügbarer Bereich')}</div>
                 <div className="mt-0.5 font-mono font-medium text-slate-800 dark:text-slate-200">
                   {screenInfo.availWidth} × {screenInfo.availHeight}
                 </div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">设备像素比 (DPR)</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('设备像素比 (DPR)', 'Device Pixel Ratio (DPR)', 'Gerätepixelverhältnis (DPR)')}</div>
                 <div className="mt-0.5 font-mono font-medium text-slate-800 dark:text-slate-200">{screenInfo.dpr}</div>
               </div>
               <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                <div className="text-xs text-slate-500 dark:text-slate-400">色彩深度 / 方向</div>
+                <div className="text-xs text-slate-500 dark:text-slate-400">{t('色彩深度 / 方向', 'Color Depth / Orientation', 'Farbtiefe / Ausrichtung')}</div>
                 <div className="mt-0.5 font-medium text-slate-800 dark:text-slate-200">
                   {screenInfo.colorDepth} bit · {screenInfo.orientation}
                 </div>
@@ -353,7 +355,7 @@ export function BrowserScreenImageTool() {
             </div>
 
             <div className="rounded-lg border border-dashed border-slate-200 p-2.5 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">
-              提示：调整浏览器窗口大小时，“浏览器视口”数值会实时自动更新。
+              {t('提示：调整浏览器窗口大小时，“浏览器视口”数值会实时自动更新。', 'Tip: The Browser Viewport value updates automatically in real time when resizing the window.', 'Tipp: Der Browser-Viewport-Wert wird beim Ändern der Fenstergröße automatisch in Echtzeit aktualisiert.')}
             </div>
           </div>
         </div>
@@ -363,7 +365,7 @@ export function BrowserScreenImageTool() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <ImageIcon className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-              <h3 className="text-sm font-semibold">3. 图片上传获取分辨率</h3>
+              <h3 className="text-sm font-semibold">{t('3. 图片上传获取分辨率', '3. Image Upload Resolution', '3. Bildauflösung prüfen')}</h3>
             </div>
             {images.length > 0 && (
               <button
@@ -372,7 +374,7 @@ export function BrowserScreenImageTool() {
                 className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1 text-xs text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400 dark:hover:bg-rose-950/40"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                清空列表 ({images.length})
+                {t(`清空列表 (${images.length})`, `Clear List (${images.length})`, `Liste leeren (${images.length})`)}
               </button>
             )}
           </div>
@@ -398,10 +400,10 @@ export function BrowserScreenImageTool() {
           >
             <Upload className="h-6 w-6 text-slate-400" />
             <div className="text-sm font-medium text-slate-700 dark:text-slate-200">
-              点击选择图片，或将图片拖拽到此处
+              {t('点击选择图片，或将图片拖拽到此处', 'Click to select images, or drag & drop here', 'Klicken zum Auswählen oder Bilder hierher ziehen')}
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
-              支持 PNG、JPG、WebP、GIF、SVG 等常见格式，支持多选，纯本地解析不上传服务器
+              {t('支持 PNG、JPG、WebP、GIF、SVG 等常见格式，支持多选，纯本地解析不上传服务器', 'Supports PNG, JPG, WebP, GIF, SVG, etc. Multi-select supported, parsed locally without uploading.', 'Unterstützt PNG, JPG, WebP, GIF, SVG usw. Mehrfachauswahl möglich, lokale Analyse ohne Upload.')}
             </div>
             <input
               type="file"
@@ -437,18 +439,18 @@ export function BrowserScreenImageTool() {
                       <span className="font-mono font-semibold text-indigo-600 dark:text-indigo-400">
                         {img.width} × {img.height} px
                       </span>
-                      <span className="text-slate-500 dark:text-slate-400">比例 {img.aspectRatio}</span>
+                      <span className="text-slate-500 dark:text-slate-400">{t('比例', 'Ratio', 'Verhältnis')} {img.aspectRatio}</span>
                       <span className="text-slate-500 dark:text-slate-400">{img.megapixels} MP</span>
                       <span className="text-slate-500 dark:text-slate-400">{formatBytes(img.size)}</span>
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1.5">
-                    <CopyButton text={`${img.width}x${img.height}`} label="复制" />
+                    <CopyButton text={`${img.width}x${img.height}`} label={t('复制', 'Copy', 'Kopieren')} />
                     <button
                       type="button"
                       onClick={() => removeImage(img.id)}
                       className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-rose-600 dark:hover:bg-slate-700 dark:hover:text-rose-400"
-                      title="移除"
+                      title={t('移除', 'Remove', 'Entfernen')}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>

@@ -7,7 +7,7 @@
 ### ✨ Features
 - **全量工具组件德语（Deutsch）翻译与语言选择器**：
   - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将语言切换按钮升级为下拉选择器，支持直接选择中文 / English / Deutsch。
-  - 为 `frontend/src/tools/` 下 28 个工具组件的界面文案、占位符与提示信息补充德语翻译。
+  - 为 `frontend/src/tools/` 下全部工具组件（含 [CommandLookupTool.tsx](file:///data/code/toolocal/frontend/src/tools/CommandLookupTool.tsx) 文档速查页与 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理页）补全中/英/德三语翻译。
 
 ### 🐞 Bug Fixes
 - **菜单栏与搜索下拉多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中顶部「工具」下拉菜单分组标题、工具名称、「文档」下拉项及搜索结果列表未随语言切换（始终显示中文）的问题。

@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react'
 import { BlobReader, BlobWriter, ZipWriter } from '@zip.js/zip.js'
 import { Archive, Eye, EyeOff, FilePlus2, FolderInput, Lock, Trash2, X } from 'lucide-react'
+import { useI18n } from '../i18n'
 
 interface ZipEntry {
   id: string
@@ -15,6 +16,7 @@ function formatSize(bytes: number): string {
 }
 
 export function ZipCreatorTool() {
+  const { t } = useI18n()
   const [entries, setEntries] = useState<ZipEntry[]>([])
   const [zipName, setZipName] = useState('archive.zip')
   const [compressionLevel, setCompressionLevel] = useState<number>(6)
@@ -110,8 +112,8 @@ export function ZipCreatorTool() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Archive className="w-5 h-5 text-blue-600" />
-          <h2 className="text-lg font-semibold text-slate-800">ZIP 打包工具</h2>
-          <span className="text-xs text-slate-500">（纯浏览器本地压缩与加密，不上传文件）</span>
+          <h2 className="text-lg font-semibold text-slate-800">{t('ZIP 打包工具', 'ZIP Archive Creator', 'ZIP-Archiv-Ersteller')}</h2>
+          <span className="text-xs text-slate-500">{t('（纯浏览器本地压缩与加密，不上传文件）', '(Purely local browser compression & encryption — no files uploaded)', '(Rein lokale Browser-Komprimierung & Verschlüsselung – kein Upload)')}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -143,7 +145,7 @@ export function ZipCreatorTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <FilePlus2 className="w-3.5 h-3.5" />
-            添加文件
+            {t('添加文件', 'Add Files', 'Dateien hinzufügen')}
           </button>
           <button
             type="button"
@@ -151,7 +153,7 @@ export function ZipCreatorTool() {
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
           >
             <FolderInput className="w-3.5 h-3.5" />
-            添加文件夹
+            {t('添加文件夹', 'Add Folder', 'Ordner hinzufügen')}
           </button>
           {entries.length > 0 && (
             <button
@@ -163,7 +165,7 @@ export function ZipCreatorTool() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              清空
+              {t('清空', 'Clear', 'Leeren')}
             </button>
           )}
         </div>
@@ -173,7 +175,7 @@ export function ZipCreatorTool() {
       <div className="flex flex-wrap items-end justify-between gap-3 p-4 rounded-xl bg-slate-50 border border-slate-200">
         <div className="flex flex-wrap items-end gap-4">
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">输出文件名</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">{t('输出文件名', 'Output Filename', 'Ausgabedateiname')}</label>
             <input
               type="text"
               value={zipName}
@@ -183,23 +185,23 @@ export function ZipCreatorTool() {
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-slate-600 mb-1">压缩级别</label>
+            <label className="block text-xs font-medium text-slate-600 mb-1">{t('压缩级别', 'Compression Level', 'Komprimierungsstufe')}</label>
             <select
               value={compressionLevel}
               onChange={(e) => setCompressionLevel(Number(e.target.value))}
               className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
             >
-              <option value={0}>0 - 仅打包不压缩 (最快)</option>
-              <option value={1}>1 - 快速压缩</option>
-              <option value={6}>6 - 标准压缩 (推荐)</option>
-              <option value={9}>9 - 极限压缩 (最慢)</option>
+              <option value={0}>{t('0 - 仅打包不压缩 (最快)', '0 - Store only, no compression (Fastest)', '0 - Nur speichern, keine Komprimierung (Schnellste)')}</option>
+              <option value={1}>{t('1 - 快速压缩', '1 - Fast compression', '1 - Schnelle Komprimierung')}</option>
+              <option value={6}>{t('6 - 标准压缩 (推荐)', '6 - Standard compression (Recommended)', '6 - Standardkomprimierung (Empfohlen)')}</option>
+              <option value={9}>{t('9 - 极限压缩 (最慢)', '9 - Maximum compression (Slowest)', '9 - Maximale Komprimierung (Langsamste)')}</option>
             </select>
           </div>
           <div>
             <label className="block text-xs font-medium text-slate-600 mb-1">
               <span className="inline-flex items-center gap-1">
                 <Lock className="w-3 h-3" />
-                解压密码（可选）
+                {t('解压密码（可选）', 'Password (Optional)', 'Passwort (Optional)')}
               </span>
             </label>
             <div className="relative flex items-center">
@@ -207,7 +209,7 @@ export function ZipCreatorTool() {
                 type={showPassword ? 'text' : 'password'}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="留空则不加密"
+                placeholder={t('留空则不加密', 'Leave blank for no encryption', 'Leer lassen für keine Verschlüsselung')}
                 autoComplete="new-password"
                 className="w-44 pl-2.5 pr-7 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
               />
@@ -215,7 +217,7 @@ export function ZipCreatorTool() {
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
                 className="absolute right-2 text-slate-400 hover:text-slate-600"
-                title={showPassword ? '隐藏密码' : '显示密码'}
+                title={showPassword ? t('隐藏密码', 'Hide password', 'Passwort verbergen') : t('显示密码', 'Show password', 'Passwort anzeigen')}
               >
                 {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
               </button>
@@ -223,14 +225,14 @@ export function ZipCreatorTool() {
           </div>
           {password.length > 0 && (
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">加密算法</label>
+              <label className="block text-xs font-medium text-slate-600 mb-1">{t('加密算法', 'Encryption Algorithm', 'Verschlüsselungsalgorithmus')}</label>
               <select
                 value={useZipCrypto ? 'zipcrypto' : 'aes'}
                 onChange={(e) => setUseZipCrypto(e.target.value === 'zipcrypto')}
                 className="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-white focus:outline-none focus:border-blue-500"
               >
-                <option value="aes">AES-256（高强度，推荐）</option>
-                <option value="zipcrypto">ZipCrypto（兼容旧版解压工具）</option>
+                <option value="aes">{t('AES-256（高强度，推荐）', 'AES-256 (Strong, Recommended)', 'AES-256 (Stark, Empfohlen)')}</option>
+                <option value="zipcrypto">{t('ZipCrypto（兼容旧版解压工具）', 'ZipCrypto (Legacy compatibility)', 'ZipCrypto (Legacy-Kompatibilität)')}</option>
               </select>
             </div>
           )}
@@ -243,7 +245,7 @@ export function ZipCreatorTool() {
           className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium rounded-lg bg-blue-600 text-white hover:bg-blue-700 disabled:opacity-50"
         >
           <Archive className="w-4 h-4" />
-          {packing ? `正在打包 ${progress}%...` : `生成并下载 ZIP (${entries.length} 个文件)`}
+          {packing ? `${t('正在打包', 'Packing', 'Wird gepackt')} ${progress}%...` : `${t('生成并下载 ZIP', 'Create & Download ZIP', 'ZIP erstellen & herunterladen')} (${entries.length} ${t('个文件', 'files', 'Dateien')})`}
         </button>
       </div>
 
@@ -259,9 +261,9 @@ export function ZipCreatorTool() {
       {lastResult && (
         <div className="flex items-center justify-between px-3.5 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emerald-800">
           <span>
-            打包完成：<strong>{lastResult.name}</strong>
-            {lastResult.encrypted ? '（已加密）' : ''}
-            （原始大小 {formatSize(totalSize)} → 压缩后 {formatSize(lastResult.size)}）
+            {t('打包完成：', 'Archive ready: ', 'Archiv fertig: ')}<strong>{lastResult.name}</strong>
+            {lastResult.encrypted ? t('（已加密）', ' (Encrypted)', ' (Verschlüsselt)') : ''}
+            （{t('原始大小', 'Original', 'Original')} {formatSize(totalSize)} → {t('压缩后', 'Compressed', 'Komprimiert')} {formatSize(lastResult.size)}）
           </span>
         </div>
       )}
@@ -288,8 +290,8 @@ export function ZipCreatorTool() {
             className="py-16 text-center cursor-pointer space-y-2"
           >
             <Archive className="w-10 h-10 mx-auto text-slate-400" />
-            <p className="text-sm font-medium text-slate-700">拖拽文件到此处，或点击上方按钮添加文件 / 文件夹</p>
-            <p className="text-xs text-slate-400">支持保留文件夹目录结构、密码加密（AES-256 / ZipCrypto），或直接在列表中修改压缩包内路径</p>
+            <p className="text-sm font-medium text-slate-700">{t('拖拽文件到此处，或点击上方按钮添加文件 / 文件夹', 'Drag files here, or click the buttons above to add files / folders', 'Dateien hierher ziehen oder oben klicken, um Dateien / Ordner hinzuzufügen')}</p>
+            <p className="text-xs text-slate-400">{t('支持保留文件夹目录结构、密码加密（AES-256 / ZipCrypto），或直接在列表中修改压缩包内路径', 'Supports folder structure preservation, password encryption (AES-256 / ZipCrypto), or editing archive paths directly', 'Unterstützt Ordnerstruktur, Passwortverschlüsselung (AES-256 / ZipCrypto) und direkte Pfadbearbeitung')}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -297,9 +299,9 @@ export function ZipCreatorTool() {
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
                   <th className="px-3.5 py-2.5 font-medium">#</th>
-                  <th className="px-3.5 py-2.5 font-medium">压缩包内路径（可编辑）</th>
-                  <th className="px-3.5 py-2.5 font-medium">原始大小</th>
-                  <th className="px-3.5 py-2.5 font-medium text-right">移除</th>
+                  <th className="px-3.5 py-2.5 font-medium">{t('压缩包内路径（可编辑）', 'Archive Path (Editable)', 'Archivpfad (Bearbeitbar)')}</th>
+                  <th className="px-3.5 py-2.5 font-medium">{t('原始大小', 'Original Size', 'Originalgröße')}</th>
+                  <th className="px-3.5 py-2.5 font-medium text-right">{t('移除', 'Remove', 'Entfernen')}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -334,11 +336,11 @@ export function ZipCreatorTool() {
 
       <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
         <div className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
-          使用说明与样例
+          {t('使用说明与样例', 'Usage Guide & Examples', 'Anleitung & Beispiele')}
         </div>
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：在浏览器本地将多个文件或整个文件夹打包为 ZIP 压缩包，并支持设置解压密码，全程不上传服务器。</p>
-          <p>• <strong>怎么用</strong>：点击选择文件或文件夹（或直接拖入），按需设置压缩文件名与密码，点击“生成并下载 ZIP”即可导出。</p>
+          <p>• <strong>{t('适合做什么', 'Best for', 'Ideal für')}</strong>：{t('在浏览器本地将多个文件或整个文件夹打包为 ZIP 压缩包，并支持设置解压密码，全程不上传服务器。', 'Package multiple files or entire folders into a ZIP archive locally in your browser with optional password protection—nothing is uploaded.', 'Mehrere Dateien oder ganze Ordner lokal im Browser als ZIP-Archiv packen, optional mit Passwortschutz – kein Server-Upload.')}</p>
+          <p>• <strong>{t('怎么用', 'How to use', 'Anleitung')}</strong>：{t('点击选择文件或文件夹（或直接拖入），按需设置压缩文件名与密码，点击“生成并下载 ZIP”即可导出。', 'Click to select files or folders (or drag and drop), set filename and password if needed, then click "Create & Download ZIP".', 'Dateien oder Ordner auswählen (oder per Drag & Drop), Dateiname und Passwort festlegen und auf „ZIP erstellen & herunterladen“ klicken.')}</p>
         </div>
       </div>
     </div>

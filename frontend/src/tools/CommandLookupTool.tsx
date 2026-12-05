@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Search, ChevronDown, ChevronUp } from 'lucide-react'
 import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
+import { useI18n } from '../i18n'
 
 type Category = 'all' | 'kafka' | 'es' | 'k8s' | 'linux' | 'sql'
 
@@ -347,6 +348,7 @@ const TABS: { id: Category; label: string }[] = [
 ]
 
 export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Category }) {
+  const { t } = useI18n()
   const [cat, setCat] = useState<Category>(initialCat)
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -388,30 +390,38 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
 
   return (
     <ToolCard
-      title="常用命令"
-      description="速查 Kafka、Elasticsearch、Kubernetes 与 Linux 高频运维查询命令（只读无删改）"
+      title={t('常用命令', 'Common Commands', 'Häufige Befehle')}
+      description={t(
+        '速查 Kafka、Elasticsearch、Kubernetes 与 Linux 高频运维查询命令（只读无删改）',
+        'Quick reference for read-only Kafka, Elasticsearch, Kubernetes, and Linux ops commands',
+        'Kurzreferenz für schreibgeschützte Kafka-, Elasticsearch-, Kubernetes- und Linux-Befehle'
+      )}
       guide={
         <div className="space-y-1">
-          <p>• <strong>适合做什么</strong>：在日常运维、排查故障或新环境部署时，快速检索 Kafka、ES、K8s、Linux 等只读查询命令，避免记忆模糊或误操作。</p>
-          <p>• <strong>怎么用</strong>：点击顶部标签切换组件分类，或直接在搜索框输入关键词过滤，点击命令右侧复制按钮即可粘贴到终端执行。</p>
+          <p>• <strong>{t('适合做什么', 'What it is for', 'Wofür es gedacht ist')}</strong>：{t('在日常运维、排查故障或新环境部署时，快速检索 Kafka、ES、K8s、Linux 等只读查询命令，避免记忆模糊或误操作。', 'Quickly look up read-only query commands for Kafka, ES, K8s, Linux, etc. during daily ops, troubleshooting, or new deployments.', 'Schlagen Sie schnell schreibgeschützte Abfragebefehle für Kafka, ES, K8s, Linux usw. im täglichen Betrieb oder bei der Fehlerbehebung nach.')}</p>
+          <p>• <strong>{t('怎么用', 'How to use', 'Verwendung')}</strong>：{t('点击顶部标签切换组件分类，或直接在搜索框输入关键词过滤，点击命令右侧复制按钮即可粘贴到终端执行。', 'Click the top tabs to switch categories or type keywords to filter, then click Copy to paste into your terminal.', 'Klicken Sie auf die oberen Tabs oder filtern Sie per Suchfeld und kopieren Sie den Befehl in Ihr Terminal.')}</p>
         </div>
       }
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-1.5">
-            {TABS.map((t) => (
+            {TABS.map((tab) => (
               <button
-                key={t.id}
+                key={tab.id}
                 type="button"
-                onClick={() => setCat(t.id)}
+                onClick={() => setCat(tab.id)}
                 className={`h-9 rounded-lg px-3.5 text-sm font-medium transition ${
-                  cat === t.id
+                  cat === tab.id
                     ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900'
                     : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-neutral-800/70 dark:text-neutral-300 dark:hover:bg-neutral-800'
                 }`}
               >
-                {t.label}
+                {tab.id === 'all'
+                  ? t('全部', 'All', 'Alle')
+                  : tab.id === 'sql'
+                    ? t('关系型数据库', 'Relational DB', 'Relationale DB')
+                    : tab.label}
               </button>
             ))}
           </div>
@@ -420,7 +430,7 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索命令或关键词..."
+              placeholder={t('搜索命令或关键词...', 'Search commands or keywords...', 'Befehle oder Stichwörter suchen...')}
               className={`${inputCls} pl-9`}
             />
           </div>
@@ -449,7 +459,7 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
                       onClick={() => toggleExpand(key)}
                       className="theme-input inline-flex h-9 items-center gap-1 rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs font-medium text-neutral-600 transition hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300 dark:hover:bg-neutral-700/80"
                     >
-                      <span>参数与指标说明</span>
+                      <span>{t('参数与指标说明', 'Params & Metrics', 'Parameter & Metriken')}</span>
                       {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     </button>
                     <CopyButton text={item.cmd} />
@@ -461,11 +471,11 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
                 {isOpen && (
                   <div className="space-y-1.5 rounded-lg bg-neutral-100/70 p-3 text-xs leading-relaxed text-neutral-600 dark:bg-neutral-950/40 dark:text-neutral-300">
                     <div>
-                      <span className="font-semibold text-neutral-800 dark:text-neutral-100">参数说明：</span>
+                      <span className="font-semibold text-neutral-800 dark:text-neutral-100">{t('参数说明：', 'Parameters:', 'Parameter:')}</span>
                       {item.params}
                     </div>
                     <div>
-                      <span className="font-semibold text-neutral-800 dark:text-neutral-100">输出指标：</span>
+                      <span className="font-semibold text-neutral-800 dark:text-neutral-100">{t('输出指标：', 'Output Metrics:', 'Ausgabemetriken:')}</span>
                       {item.metrics}
                     </div>
                   </div>
@@ -474,7 +484,7 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
             )
           })}
           {filtered.length === 0 && (
-            <div className="py-10 text-center text-sm text-neutral-400">未找到匹配的命令</div>
+            <div className="py-10 text-center text-sm text-neutral-400">{t('未找到匹配的命令', 'No matching commands found', 'Keine passenden Befehle gefunden')}</div>
           )}
         </div>
       </div>
