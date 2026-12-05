@@ -1,5 +1,12 @@
 # Release Notes
 
+## v0.1.10 (2026-12-05)
+
+### ✨ Features
+- **新增德语（Deutsch）多语言支持**：
+  - 在 [i18n.tsx](file:///data/code/toolocal/frontend/src/i18n.tsx) 中扩展 `Language` 类型支持 `'de'`，`t(zh, en, de?)` 支持德语翻译并自动设置 `document.documentElement.lang`，`toggleLang` 支持在中文 / English / Deutsch 之间循环切换。
+  - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 与 [ToolLayout.tsx](file:///data/code/toolocal/frontend/src/components/ToolLayout.tsx) 中为全部工具名称、分组标题、主题名称、导航按钮及通用提示补充了德语翻译。
+
 ## v0.1.9 (2026-12-05)
 
 ### ✨ Features

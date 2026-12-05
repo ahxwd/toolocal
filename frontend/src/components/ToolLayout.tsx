@@ -35,7 +35,7 @@ export function ToolCard({ title, description, children, actions, guide }: ToolC
         <div className="theme-surface rounded-xl border border-neutral-200/40 bg-neutral-100/50 p-4 text-sm text-neutral-600 dark:border-neutral-800/30 dark:bg-neutral-900/30 dark:text-neutral-400">
           <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
             <BookOpen className="h-3.5 w-3.5" />
-            <span>{t('使用说明与样例', 'Usage & Examples')}</span>
+            <span>{t('使用说明与样例', 'Usage & Examples', 'Anleitung & Beispiele')}</span>
           </div>
           {guide}
         </div>
@@ -47,7 +47,7 @@ export function ToolCard({ title, description, children, actions, guide }: ToolC
 export function CopyButton({ text, label }: { text: string; label?: string }) {
   const { t } = useI18n()
   const [copied, setCopied] = useState(false)
-  const displayLabel = label ?? t('复制', 'Copy')
+  const displayLabel = label ?? t('复制', 'Copy', 'Kopieren')
 
   const handleCopy = async () => {
     if (!text) return
@@ -75,7 +75,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
       className="theme-input inline-flex h-10 sm:h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200/60 bg-white px-3 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 disabled:opacity-40 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-200 dark:hover:bg-neutral-700/80"
     >
       {copied ? <Check className="h-3.5 w-3.5 text-emerald-500" /> : <Copy className="h-3.5 w-3.5" />}
-      {copied ? t('已复制', 'Copied') : displayLabel}
+      {copied ? t('已复制', 'Copied', 'Kopiert') : displayLabel}
     </button>
   )
 }

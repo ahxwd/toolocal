@@ -86,6 +86,7 @@ interface ToolItem {
   id: string
   name: string
   nameEn: string
+  nameDe: string
   category: 'encode' | 'network' | 'text' | 'file' | 'life' | 'doc' | 'soft'
   icon: any
   component: () => JSX.Element
@@ -94,68 +95,68 @@ interface ToolItem {
 
 const TOOLS: ToolItem[] = [
   // 编码与格式
-  { id: 'json-yaml', name: 'JSON / YAML', nameEn: 'JSON / YAML', category: 'encode', icon: Braces, component: JsonYamlTool },
-  { id: 'base64', name: 'Base64 编解码', nameEn: 'Base64 Encode/Decode', category: 'encode', icon: Binary, component: Base64Tool },
-  { id: 'url', name: 'URL 编解码', nameEn: 'URL Encode/Decode', category: 'encode', icon: Link, component: UrlTool },
-  { id: 'sql', name: 'SQL 格式化', nameEn: 'SQL Formatter', category: 'encode', icon: Database, component: SqlTool },
-  { id: 'markdown-html', name: 'Markdown 转 HTML', nameEn: 'Markdown to HTML', category: 'encode', icon: FileCode2, component: MarkdownHtmlTool },
-  { id: 'hash', name: 'Hash 哈希计算', nameEn: 'Hash Calculator', category: 'encode', icon: Hash, component: HashTool },
-  { id: 'regex', name: '正则测试', nameEn: 'Regex Tester', category: 'encode', icon: Regex, component: RegexTool },
-  { id: 'uuid', name: 'UUID 生成', nameEn: 'UUID Generator', category: 'encode', icon: Fingerprint, component: UuidTool },
-  { id: 'morse', name: '摩斯电码', nameEn: 'Morse Code', category: 'encode', icon: Binary, component: MorseCodeTool },
+  { id: 'json-yaml', name: 'JSON / YAML', nameEn: 'JSON / YAML', nameDe: 'JSON / YAML', category: 'encode', icon: Braces, component: JsonYamlTool },
+  { id: 'base64', name: 'Base64 编解码', nameEn: 'Base64 Encode/Decode', nameDe: 'Base64 Kodieren/Dekodieren', category: 'encode', icon: Binary, component: Base64Tool },
+  { id: 'url', name: 'URL 编解码', nameEn: 'URL Encode/Decode', nameDe: 'URL Kodieren/Dekodieren', category: 'encode', icon: Link, component: UrlTool },
+  { id: 'sql', name: 'SQL 格式化', nameEn: 'SQL Formatter', nameDe: 'SQL-Formatierer', category: 'encode', icon: Database, component: SqlTool },
+  { id: 'markdown-html', name: 'Markdown 转 HTML', nameEn: 'Markdown to HTML', nameDe: 'Markdown zu HTML', category: 'encode', icon: FileCode2, component: MarkdownHtmlTool },
+  { id: 'hash', name: 'Hash 哈希计算', nameEn: 'Hash Calculator', nameDe: 'Hash-Rechner', category: 'encode', icon: Hash, component: HashTool },
+  { id: 'regex', name: '正则测试', nameEn: 'Regex Tester', nameDe: 'Regex-Tester', category: 'encode', icon: Regex, component: RegexTool },
+  { id: 'uuid', name: 'UUID 生成', nameEn: 'UUID Generator', nameDe: 'UUID-Generator', category: 'encode', icon: Fingerprint, component: UuidTool },
+  { id: 'morse', name: '摩斯电码', nameEn: 'Morse Code', nameDe: 'Morsecode', category: 'encode', icon: Binary, component: MorseCodeTool },
 
   // 网络与系统
-  { id: 'api-tester', name: 'Web 接口测试', nameEn: 'Web API Tester', category: 'network', icon: Send, component: ApiTesterTool },
-  { id: 'http', name: 'HTTP 状态码', nameEn: 'HTTP Status Codes', category: 'network', icon: Globe, component: HttpStatusTool },
-  { id: 'ip-calc', name: 'IP 计算器/网段', nameEn: 'IP / Subnet Calculator', category: 'network', icon: Network, component: IpTool },
-  { id: 'net-test', name: 'Ping / 端口测试', nameEn: 'Ping / Port Test', category: 'network', icon: Activity, component: NetTestTool },
-  { id: 'browser-screen-image', name: '浏览器/屏幕/图片分辨率', nameEn: 'Browser / Screen / Image Res', category: 'network', icon: Monitor, component: BrowserScreenImageTool },
-  { id: 'timestamp', name: '时间戳转换', nameEn: 'Timestamp Converter', category: 'network', icon: Clock, component: TimestampTool },
-  { id: 'batch-timestamp', name: '时间戳批量转换', nameEn: 'Batch Timestamp', category: 'network', icon: Clock, component: BatchTimestampTool },
-  { id: 'cron', name: 'Cron 解析', nameEn: 'Cron Parser', category: 'network', icon: CalendarClock, component: CronTool },
-  { id: 'radix', name: '进制转换', nameEn: 'Radix Converter', category: 'network', icon: Calculator, component: RadixTool },
-  { id: 'byte-unit', name: '字节单位转换', nameEn: 'Byte Unit Converter', category: 'network', icon: HardDrive, component: ByteUnitTool },
+  { id: 'api-tester', name: 'Web 接口测试', nameEn: 'Web API Tester', nameDe: 'Web-API-Tester', category: 'network', icon: Send, component: ApiTesterTool },
+  { id: 'http', name: 'HTTP 状态码', nameEn: 'HTTP Status Codes', nameDe: 'HTTP-Statuscodes', category: 'network', icon: Globe, component: HttpStatusTool },
+  { id: 'ip-calc', name: 'IP 计算器/网段', nameEn: 'IP / Subnet Calculator', nameDe: 'IP- / Subnetz-Rechner', category: 'network', icon: Network, component: IpTool },
+  { id: 'net-test', name: 'Ping / 端口测试', nameEn: 'Ping / Port Test', nameDe: 'Ping- / Port-Test', category: 'network', icon: Activity, component: NetTestTool },
+  { id: 'browser-screen-image', name: '浏览器/屏幕/图片分辨率', nameEn: 'Browser / Screen / Image Res', nameDe: 'Browser- / Bildschirm- / Bildauflösung', category: 'network', icon: Monitor, component: BrowserScreenImageTool },
+  { id: 'timestamp', name: '时间戳转换', nameEn: 'Timestamp Converter', nameDe: 'Zeitstempel-Konverter', category: 'network', icon: Clock, component: TimestampTool },
+  { id: 'batch-timestamp', name: '时间戳批量转换', nameEn: 'Batch Timestamp', nameDe: 'Stapel-Zeitstempel', category: 'network', icon: Clock, component: BatchTimestampTool },
+  { id: 'cron', name: 'Cron 解析', nameEn: 'Cron Parser', nameDe: 'Cron-Parser', category: 'network', icon: CalendarClock, component: CronTool },
+  { id: 'radix', name: '进制转换', nameEn: 'Radix Converter', nameDe: 'Zahlensystem-Konverter', category: 'network', icon: Calculator, component: RadixTool },
+  { id: 'byte-unit', name: '字节单位转换', nameEn: 'Byte Unit Converter', nameDe: 'Byte-Einheiten-Konverter', category: 'network', icon: HardDrive, component: ByteUnitTool },
 
   // 文本与转换
-  { id: 'wordcount', name: '字数统计', nameEn: 'Word Count', category: 'text', icon: FileText, component: WordCountTool },
-  { id: 'dedup', name: '文本去重', nameEn: 'Text Deduplicator', category: 'text', icon: ListFilter, component: DedupTool },
-  { id: 'text-process', name: '文本处理', nameEn: 'Text Processor', category: 'text', icon: Type, component: TextProcessTool },
-  { id: 'diff', name: '文本比对', nameEn: 'Text Diff', category: 'text', icon: GitCompare, component: TextDiffTool },
-  { id: 'pinyin', name: '拼音转换', nameEn: 'Pinyin Converter', category: 'text', icon: Languages, component: PinyinTool },
-  { id: 'full-half', name: '全半角转换', nameEn: 'Full/Half-width', category: 'text', icon: ArrowLeftRight, component: FullHalfWidthTool },
-  { id: 'excel-csv', name: 'Excel 转 CSV', nameEn: 'Excel to CSV', category: 'text', icon: FileSpreadsheet, component: ExcelCsvTool },
+  { id: 'wordcount', name: '字数统计', nameEn: 'Word Count', nameDe: 'Wortzähler', category: 'text', icon: FileText, component: WordCountTool },
+  { id: 'dedup', name: '文本去重', nameEn: 'Text Deduplicator', nameDe: 'Text-Deduplizierung', category: 'text', icon: ListFilter, component: DedupTool },
+  { id: 'text-process', name: '文本处理', nameEn: 'Text Processor', nameDe: 'Textverarbeitung', category: 'text', icon: Type, component: TextProcessTool },
+  { id: 'diff', name: '文本比对', nameEn: 'Text Diff', nameDe: 'Textvergleich', category: 'text', icon: GitCompare, component: TextDiffTool },
+  { id: 'pinyin', name: '拼音转换', nameEn: 'Pinyin Converter', nameDe: 'Pinyin-Konverter', category: 'text', icon: Languages, component: PinyinTool },
+  { id: 'full-half', name: '全半角转换', nameEn: 'Full/Half-width', nameDe: 'Voll-/Halbbreite', category: 'text', icon: ArrowLeftRight, component: FullHalfWidthTool },
+  { id: 'excel-csv', name: 'Excel 转 CSV', nameEn: 'Excel to CSV', nameDe: 'Excel zu CSV', category: 'text', icon: FileSpreadsheet, component: ExcelCsvTool },
 
   // 文件与图片
-  { id: 'img-b64', name: '图片 Base64 互转', nameEn: 'Image Base64', category: 'file', icon: Image, component: ImageBase64Tool },
-  { id: 'img-compress', name: '图片压缩', nameEn: 'Image Compress', category: 'file', icon: Image, component: ImageCompressTool },
-  { id: 'fileshare', name: '直链分享', nameEn: 'Direct File Share', category: 'file', icon: UploadCloud, component: FileShareTool },
-  { id: 'batch-rename', name: '文件批量重命名', nameEn: 'Batch Rename', category: 'file', icon: FileEdit, component: BatchRenameTool },
-  { id: 'zip-creator', name: 'ZIP 打包工具', nameEn: 'ZIP Creator', category: 'file', icon: Archive, component: ZipCreatorTool },
+  { id: 'img-b64', name: '图片 Base64 互转', nameEn: 'Image Base64', nameDe: 'Bild / Base64', category: 'file', icon: Image, component: ImageBase64Tool },
+  { id: 'img-compress', name: '图片压缩', nameEn: 'Image Compress', nameDe: 'Bildkomprimierung', category: 'file', icon: Image, component: ImageCompressTool },
+  { id: 'fileshare', name: '直链分享', nameEn: 'Direct File Share', nameDe: 'Direkte Dateifreigabe', category: 'file', icon: UploadCloud, component: FileShareTool },
+  { id: 'batch-rename', name: '文件批量重命名', nameEn: 'Batch Rename', nameDe: 'Stapel-Umbenennung', category: 'file', icon: FileEdit, component: BatchRenameTool },
+  { id: 'zip-creator', name: 'ZIP 打包工具', nameEn: 'ZIP Creator', nameDe: 'ZIP-Archiv-Ersteller', category: 'file', icon: Archive, component: ZipCreatorTool },
 
   // 效率与实用
-  { id: 'qrcode', name: '二维码生成', nameEn: 'QR Code Generator', category: 'life', icon: QrCode, component: QrCodeTool },
-  { id: 'password', name: '密码生成', nameEn: 'Password Generator', category: 'life', icon: KeyRound, component: PasswordTool },
-  { id: 'date-calc', name: '时间计算', nameEn: 'Date Calculator', category: 'life', icon: CalendarDays, component: DateCalcTool },
-  { id: 'region-code', name: '行政编码/区号', nameEn: 'Region & Area Code', category: 'life', icon: MapPin, component: RegionCodeTool },
+  { id: 'qrcode', name: '二维码生成', nameEn: 'QR Code Generator', nameDe: 'QR-Code-Generator', category: 'life', icon: QrCode, component: QrCodeTool },
+  { id: 'password', name: '密码生成', nameEn: 'Password Generator', nameDe: 'Passwort-Generator', category: 'life', icon: KeyRound, component: PasswordTool },
+  { id: 'date-calc', name: '时间计算', nameEn: 'Date Calculator', nameDe: 'Datumsrechner', category: 'life', icon: CalendarDays, component: DateCalcTool },
+  { id: 'region-code', name: '行政编码/区号', nameEn: 'Region & Area Code', nameDe: 'Regions- & Vorwahlcode', category: 'life', icon: MapPin, component: RegionCodeTool },
 
-  { id: 'cmd-lookup', name: '常用命令', nameEn: 'Command Lookup', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
-  { id: 'downloads', name: '资源仓库', nameEn: 'Resource Downloads', category: 'soft', icon: FolderDown, component: DownloadsTool },
-  { id: 'admin', name: '系统管理', nameEn: 'System Admin', category: 'soft', icon: Settings, component: AdminTool, hidden: true },
+  { id: 'cmd-lookup', name: '常用命令', nameEn: 'Command Lookup', nameDe: 'Befehlsreferenz', category: 'doc', icon: BookOpenText, component: () => <CommandLookupTool /> },
+  { id: 'downloads', name: '资源仓库', nameEn: 'Resource Downloads', nameDe: 'Ressourcen-Downloads', category: 'soft', icon: FolderDown, component: DownloadsTool },
+  { id: 'admin', name: '系统管理', nameEn: 'System Admin', nameDe: 'Systemverwaltung', category: 'soft', icon: Settings, component: AdminTool, hidden: true },
 ]
 
 const TOOL_GROUPS = [
-  { id: 'encode', label: '编码与格式', labelEn: 'Encoding & Format' },
-  { id: 'network', label: '网络与系统', labelEn: 'Network & System' },
-  { id: 'text', label: '文本与转换', labelEn: 'Text & Conversion' },
-  { id: 'file', label: '文件与图片', labelEn: 'Files & Images' },
-  { id: 'life', label: '效率与实用', labelEn: 'Productivity' },
+  { id: 'encode', label: '编码与格式', labelEn: 'Encoding & Format', labelDe: 'Kodierung & Format' },
+  { id: 'network', label: '网络与系统', labelEn: 'Network & System', labelDe: 'Netzwerk & System' },
+  { id: 'text', label: '文本与转换', labelEn: 'Text & Conversion', labelDe: 'Text & Konvertierung' },
+  { id: 'file', label: '文件与图片', labelEn: 'Files & Images', labelDe: 'Dateien & Bilder' },
+  { id: 'life', label: '效率与实用', labelEn: 'Productivity', labelDe: 'Produktivität' },
 ] as const
 
 type ThemeId = 'light' | 'dark' | 'one-dark' | 'nord' | 'tokyo-night'
 
-const THEMES: { id: ThemeId; label: string; labelEn?: string; isDark: boolean }[] = [
-  { id: 'light', label: '浅色默认', labelEn: 'Light Default', isDark: false },
-  { id: 'dark', label: '极简暗黑', labelEn: 'Minimal Dark', isDark: true },
+const THEMES: { id: ThemeId; label: string; labelEn?: string; labelDe?: string; isDark: boolean }[] = [
+  { id: 'light', label: '浅色默认', labelEn: 'Light Default', labelDe: 'Hell Standard', isDark: false },
+  { id: 'dark', label: '极简暗黑', labelEn: 'Minimal Dark', labelDe: 'Minimalistisch Dunkel', isDark: true },
   { id: 'one-dark', label: 'One Dark Pro Flat', isDark: true },
   { id: 'nord', label: 'Nord Flat', isDark: true },
   { id: 'tokyo-night', label: 'Tokyo Night Flat', isDark: true },
@@ -456,7 +457,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                   setSearch(e.target.value)
                   setSearchOpen(true)
                 }}
-                placeholder={t('搜索工具 (⌘K)', 'Search tools (⌘K)')}
+                placeholder={t('搜索工具 (⌘K)', 'Search tools (⌘K)', 'Tools suchen (⌘K)')}
                 className="theme-input h-9 w-full sm:w-56 rounded-lg border border-neutral-200 bg-neutral-50 py-1.5 pl-8 pr-7 text-sm outline-none transition focus:border-neutral-400 focus:bg-white dark:border-neutral-800 dark:bg-neutral-900 dark:focus:border-neutral-600"
               />
               {search && (
@@ -496,7 +497,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                     </div>
                   ) : (
                     <div className="px-3 py-4 text-center text-xs text-neutral-400">
-                      {t('未找到匹配的工具', 'No matching tools found')}
+                      {t('未找到匹配的工具', 'No matching tools found', 'Keine passenden Tools gefunden')}
                     </div>
                   )}
                 </div>
@@ -506,11 +507,11 @@ const TOOL_KEYWORDS: Record<string, string> = {
             <button
               type="button"
               onClick={toggleLang}
-              title={t('切换语言 (中文 / English)', 'Switch Language (中文 / English)')}
+              title={t('切换语言 (中文 / English / Deutsch)', 'Switch Language (中文 / English / Deutsch)', 'Sprache wechseln (中文 / English / Deutsch)')}
               className="theme-input hidden sm:inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs font-medium text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
             >
               <Languages className="h-3.5 w-3.5 text-neutral-500" />
-              <span>{lang === 'zh' ? 'EN' : '中'}</span>
+              <span>{lang === 'zh' ? 'EN' : lang === 'en' ? 'DE' : '中'}</span>
             </button>
 
             <div className="relative hidden sm:flex shrink-0 items-center">
@@ -518,11 +519,11 @@ const TOOL_KEYWORDS: Record<string, string> = {
               <select
                 value={theme}
                 onChange={(e) => setTheme(e.target.value as ThemeId)}
-                title={t('切换主题', 'Switch Theme')}
+                title={t('切换主题', 'Switch Theme', 'Design wechseln')}
                 className="theme-input h-9 appearance-none cursor-pointer rounded-lg border border-neutral-200/60 bg-white pl-8 pr-7 text-xs font-medium text-neutral-700 outline-none transition hover:bg-neutral-100 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
                 {THEMES.map((th) => (
-                  <option key={th.id} value={th.id}>{lang === 'en' && th.labelEn ? th.labelEn : th.label}</option>
+                  <option key={th.id} value={th.id}>{lang === 'de' && th.labelDe ? th.labelDe : lang === 'en' && th.labelEn ? th.labelEn : th.label}</option>
                 ))}
               </select>
               <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 text-neutral-400" />
@@ -546,46 +547,46 @@ const TOOL_KEYWORDS: Record<string, string> = {
                 onClick={() => { setActiveId('home'); setMobileOpen(false) }}
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
-                {t('全部工具首页', 'All Tools Home')}
+                {t('全部工具首页', 'All Tools Home', 'Alle Tools (Startseite)')}
               </button>
               <button
                 onClick={() => { setCmdCat('linux'); setActiveId('cmd-lookup'); setMobileOpen(false) }}
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
-                {t('文档 · 常用命令', 'Docs · Commands')}
+                {t('文档 · 常用命令', 'Docs · Commands', 'Doku · Befehle')}
               </button>
               <button
                 onClick={() => { setActiveId('downloads'); setMobileOpen(false) }}
                 className="min-h-[44px] rounded-lg px-3 py-2 text-left text-sm font-medium hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
-                {t('资源 · 软件与脚本', 'Resources · Software')}
+                {t('资源 · 软件与脚本', 'Resources · Software', 'Ressourcen · Software')}
               </button>
               <div className="mt-2 flex items-center justify-between border-t border-neutral-200/50 pt-3 px-3 dark:border-neutral-800/40">
                 <span className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                   <Languages className="h-3.5 w-3.5" />
-                  <span>{t('语言', 'Language')}</span>
+                  <span>{t('语言', 'Language', 'Sprache')}</span>
                 </span>
                 <button
                   type="button"
                   onClick={toggleLang}
                   className="theme-input h-9 rounded-lg border border-neutral-200/60 bg-white px-3 text-xs font-medium text-neutral-700 dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
                 >
-                  {lang === 'zh' ? 'English' : '中文'}
+                  {lang === 'zh' ? 'English' : lang === 'en' ? 'Deutsch' : '中文'}
                 </button>
               </div>
               <div className="mt-2 flex items-center justify-between border-t border-neutral-200/50 pt-3 px-3 dark:border-neutral-800/40">
                 <span className="flex items-center gap-2 text-xs font-medium text-neutral-500 dark:text-neutral-400">
                   <Palette className="h-3.5 w-3.5" />
-                  <span>{t('界面主题', 'Theme')}</span>
+                  <span>{t('界面主题', 'Theme', 'Design')}</span>
                 </span>
                 <select
                   value={theme}
                   onChange={(e) => setTheme(e.target.value as ThemeId)}
-                  title={t('切换主题', 'Switch Theme')}
+                  title={t('切换主题', 'Switch Theme', 'Design wechseln')}
                   className="theme-input h-9 cursor-pointer rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs font-medium text-neutral-700 outline-none dark:border-neutral-800/50 dark:bg-neutral-900 dark:text-neutral-200"
                 >
                   {THEMES.map((th) => (
-                    <option key={th.id} value={th.id}>{lang === 'en' && th.labelEn ? th.labelEn : th.label}</option>
+                    <option key={th.id} value={th.id}>{lang === 'de' && th.labelDe ? th.labelDe : lang === 'en' && th.labelEn ? th.labelEn : th.label}</option>
                   ))}
                 </select>
               </div>
@@ -604,7 +605,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
               className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-medium text-neutral-500 transition hover:bg-neutral-200/60 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{t('返回全部工具', 'Back to All Tools')}</span>
+              <span>{t('返回全部工具', 'Back to All Tools', 'Zurück zu allen Tools')}</span>
             </button>
           </div>
         )}
@@ -616,22 +617,22 @@ const TOOL_KEYWORDS: Record<string, string> = {
           <div className="flex flex-col gap-6">
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-neutral-950 dark:text-neutral-50">
-                {t('全部工具导航', 'All Tools')}
+                {t('全部工具导航', 'All Tools', 'Alle Tools')}
               </h1>
               <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-                {t('点击任意卡片直接进入对应工具、文档或软件下载页面', 'Click any card to open the tool, documentation, or downloads')}
+                {t('点击任意卡片直接进入对应工具、文档或软件下载页面', 'Click any card to open the tool, documentation, or downloads', 'Klicken Sie auf eine Karte, um das Tool, die Dokumentation oder Downloads zu öffnen')}
               </p>
             </div>
             {[
               ...TOOL_GROUPS,
-              { id: 'doc' as const, label: '文档', labelEn: 'Documentation' },
-              { id: 'soft' as const, label: '软件', labelEn: 'Software' },
+              { id: 'doc' as const, label: '文档', labelEn: 'Documentation', labelDe: 'Dokumentation' },
+              { id: 'soft' as const, label: '软件', labelEn: 'Software', labelDe: 'Software' },
             ].map((grp) => {
               const items = TOOLS.filter((tool) => !tool.hidden && tool.category === grp.id)
               return (
                 <section key={grp.id} className="flex flex-col gap-3">
                   <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
-                    {lang === 'en' ? grp.labelEn : grp.label}
+                    {lang === 'de' ? grp.labelDe : lang === 'en' ? grp.labelEn : grp.label}
                   </h2>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
                     {items.map((tool) => {
@@ -643,7 +644,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                           className="theme-surface flex min-h-[44px] items-center gap-2.5 rounded-xl border border-neutral-200/50 bg-white/90 px-3 sm:px-3.5 py-2.5 sm:py-3 text-left text-sm font-medium text-neutral-800 transition active:scale-[0.98] hover:border-neutral-300 hover:bg-neutral-50 dark:border-neutral-800/40 dark:bg-neutral-900/50 dark:text-neutral-200 dark:hover:bg-neutral-800/60"
                         >
                           <Icon className="h-4 w-4 shrink-0 text-neutral-500 dark:text-neutral-400" />
-                          <span className="truncate">{lang === 'en' ? tool.nameEn : tool.name}</span>
+                          <span className="truncate">{lang === 'de' ? tool.nameDe : lang === 'en' ? tool.nameEn : tool.name}</span>
                         </button>
                       )
                     })}
