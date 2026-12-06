@@ -40,7 +40,7 @@ export function ImageBase64Tool() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h3 className="text-sm font-semibold">{t('1. 图片转 Base64', '1. Image to Base64', '1. Bild zu Base64')}</h3>
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex min-h-9 flex-wrap items-center justify-between gap-2">
             <input
               type="file"
               accept="image/*"
@@ -59,28 +59,33 @@ export function ImageBase64Tool() {
 
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h3 className="text-sm font-semibold">{t('2. Base64 转图片', '2. Base64 to Image', '2. Base64 zu Bild')}</h3>
+          <div className="flex min-h-9 items-center justify-between gap-2">
+            <span className="text-xs text-slate-500">{t('粘贴 Base64 字符串，下方将自动生成图片预览', 'Paste Base64 string to preview image below', 'Base64-String einfügen für Bildvorschau unten')}</span>
+          </div>
           <textarea
             value={b64Input}
             onChange={(e) => setB64Input(e.target.value)}
             placeholder={t('粘贴 Base64 字符串（支持带或不带 data:image/... 前缀）...', 'Paste Base64 string (with or without data:image/... prefix)...', 'Base64-String einfügen (mit oder ohne data:image/...-Präfix)...')}
             className={`${textareaCls} h-48 resize-none overflow-y-auto`}
           />
-          {previewSrc && (
-            <div className="flex flex-col items-start gap-3">
-              <img
-                src={previewSrc}
-                alt="preview"
-                onClick={() => setZoomed(true)}
-                title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
-                className="h-48 w-full max-w-sm cursor-zoom-in rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-700 dark:bg-slate-950"
-              />
-              <a href={previewSrc} download="decoded-image.png" className={btnPrimary}>
-                {t('下载图片', 'Download Image', 'Bild herunterladen')}
-              </a>
-            </div>
-          )}
         </div>
       </div>
+
+      {previewSrc && (
+        <div className="mt-6 flex flex-col items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <h3 className="text-sm font-semibold">{t('Base64 转图片结果', 'Decoded Image Result', 'Dekodiertes Bild')}</h3>
+          <img
+            src={previewSrc}
+            alt="preview"
+            onClick={() => setZoomed(true)}
+            title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
+            className="h-48 w-full max-w-sm cursor-zoom-in rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-700 dark:bg-slate-950"
+          />
+          <a href={previewSrc} download="decoded-image.png" className={btnPrimary}>
+            {t('下载图片', 'Download Image', 'Bild herunterladen')}
+          </a>
+        </div>
+      )}
 
       {zoomed && previewSrc && (
         <div
