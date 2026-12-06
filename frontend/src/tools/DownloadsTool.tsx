@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { marked } from 'marked'
-import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck } from 'lucide-react'
+import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck, Upload } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
 
@@ -83,6 +83,12 @@ export function DownloadsTool() {
     saving: boolean
     replaceFile: File | null
     archives: { name: string; size: number; modTime: string }[]
+    error?: string
+  } | null>(null)
+  const [uploadState, setUploadState] = useState<{
+    category: string
+    file: File | null
+    uploading: boolean
     error?: string
   } | null>(null)
 
@@ -305,6 +311,86 @@ export function DownloadsTool() {
     return m
   }, [categories])
 
+  const handleUploadSubmit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!uploadState?.file) return
+    setUploadState((p) => (p ? { ...p, uploading: true, error: undefined } : null))
+    try {
+      const fd = new FormData()
+      fd.append('file', uploadState.file)
+      fd.append('category', uploadState.category.trim() || '默认')
+      const res = await fetch('api/admin/downloads/upload', { method: 'POST', body: fd })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        setUploadState((p) => (p ? { ...p, uploading: false, error: d.error || '上传失败' } : null))
+        return
+      }
+      setUploadState(null)
+      load()
+    } catch {
+      setUploadState((p) => (p ? { ...p, uploading: false, error: '网络请求失败' } : null))
+    }
+  }
+
+  if (uploadState) {
+    return (
+      <ToolCard
+        title={t('上传资源到仓库', 'Upload Resource', 'Ressource hochladen')}
+        description={t('支持选择已有分类或输入新分类名称自动创建子目录', 'Choose existing category or enter a new one', 'Kategorie wählen oder neu erstellen')}
+        actions={
+          <button type="button" onClick={() => setUploadState(null)} className={btnSecondary}>
+            {t('← 返回软件列表', '← Back to Downloads', '← Zurück')}
+          </button>
+        }
+      >
+        <form onSubmit={handleUploadSubmit} className="space-y-4 text-xs">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('所属分类（目录名）', 'Category', 'Kategorie')}</span>
+            <input
+              type="text"
+              value={uploadState.category}
+              onChange={(e) => setUploadState((p) => (p ? { ...p, category: e.target.value } : null))}
+              placeholder={t('例如：运维脚本、网络工具、系统软件', 'e.g. Scripts, Network, Software', 'z. B. Skripte')}
+              className={inputCls}
+            />
+          </label>
+          <div className="flex flex-col gap-1.5">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('选择文件', 'Select File', 'Datei wählen')}</span>
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-dashed border-indigo-300/80 bg-indigo-50/40 px-4 py-4 transition hover:border-indigo-400 hover:bg-indigo-50/70 dark:border-indigo-500/30 dark:bg-indigo-950/20">
+              <div className="min-w-0">
+                <div className="truncate text-xs font-medium text-indigo-900 dark:text-indigo-200">
+                  {uploadState.file
+                    ? `${uploadState.file.name} (${formatSize(uploadState.file.size)})`
+                    : t('点击选择要上传的文件', 'Click to select file', 'Datei auswählen')}
+                </div>
+                <div className="text-[11px] text-indigo-600/80 dark:text-indigo-400/80">
+                  {t('若存在同名文件，旧版本将自动归档', 'Existing file will be archived automatically', 'Alte Version wird archiviert')}
+                </div>
+              </div>
+              <span className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white">
+                {t('浏览文件', 'Browse', 'Durchsuchen')}
+              </span>
+              <input
+                type="file"
+                className="hidden"
+                onChange={(e) => setUploadState((p) => (p ? { ...p, file: e.target.files?.[0] || null } : null))}
+              />
+            </label>
+          </div>
+          {uploadState.error && <div className="text-rose-500">{uploadState.error}</div>}
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setUploadState(null)} className={btnSecondary}>
+              {t('取消', 'Cancel', 'Abbrechen')}
+            </button>
+            <button type="submit" disabled={!uploadState.file || uploadState.uploading} className={btnPrimary}>
+              {uploadState.uploading ? t('上传中...', 'Uploading...', 'Lädt hoch...') : t('开始上传', 'Upload', 'Hochladen')}
+            </button>
+          </div>
+        </form>
+      </ToolCard>
+    )
+  }
+
   if (editState) {
     return (
       <ToolCard
@@ -458,10 +544,20 @@ export function DownloadsTool() {
       actions={
         <div className="flex flex-wrap items-center gap-2">
           {isAdmin && (
-            <a href="#admin" className={btnSecondary} title={t('进入后台管理', 'Open Admin Panel', 'Admin-Bereich')}>
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-              {t('后台管理', 'Admin', 'Admin')}
-            </a>
+            <>
+              <button
+                type="button"
+                onClick={() => setUploadState({ category: selectedCat === '全部' ? '默认' : selectedCat, file: null, uploading: false })}
+                className={btnPrimary}
+              >
+                <Upload className="h-3.5 w-3.5" />
+                {t('上传资源', 'Upload', 'Hochladen')}
+              </button>
+              <a href="#admin" className={btnSecondary} title={t('进入后台管理', 'Open Admin Panel', 'Admin-Bereich')}>
+                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+                {t('后台管理', 'Admin', 'Admin')}
+              </a>
+            </>
           )}
           <button onClick={load} disabled={loading} className={btnSecondary}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
