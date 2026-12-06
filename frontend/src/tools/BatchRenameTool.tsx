@@ -28,7 +28,7 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
-const MAX_FILES = 1000
+const MAX_FILES = 20000
 const MAX_TOTAL_BYTES = 1024 * 1024 * 1024 // 1 GB
 const PAGE_SIZE = 50
 

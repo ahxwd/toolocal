@@ -15,6 +15,10 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
+const MAX_FILES = 20000
+const MAX_TOTAL_BYTES = 1024 * 1024 * 1024 // 1 GB
+const PAGE_SIZE = 50
+
 export function ZipCreatorTool() {
   const { t } = useI18n()
   const [entries, setEntries] = useState<ZipEntry[]>([])
@@ -27,27 +31,62 @@ export function ZipCreatorTool() {
   const [packing, setPacking] = useState(false)
   const [progress, setProgress] = useState(0)
   const [lastResult, setLastResult] = useState<{ size: number; name: string; encrypted: boolean } | null>(null)
+  const [page, setPage] = useState(1)
+  const [limitError, setLimitError] = useState('')
 
   const fileInputRef = useRef<HTMLInputElement>(null)
   const folderInputRef = useRef<HTMLInputElement>(null)
 
-  const addFiles = (fileList: FileList | null) => {
-    if (!fileList || fileList.length === 0) return
-    const next: ZipEntry[] = Array.from(fileList).map((file, i) => {
-      const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath
-      return {
-        id: `${Date.now()}-${i}-${file.name}`,
-        file,
-        archivePath: rel && rel.length > 0 ? rel : file.name,
-      }
-    })
-    setEntries((prev) => [...prev, ...next])
-    setLastResult(null)
-  }
-
   const totalSize = useMemo(
     () => entries.reduce((sum, item) => sum + item.file.size, 0),
     [entries]
+  )
+
+  const addFiles = (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return
+    setLimitError('')
+    const incoming = Array.from(fileList)
+    const accepted: ZipEntry[] = []
+    let currentCount = entries.length
+    let currentBytes = totalSize
+    let skipped = 0
+
+    for (let i = 0; i < incoming.length; i++) {
+      const file = incoming[i]
+      if (currentCount + 1 > MAX_FILES || currentBytes + file.size > MAX_TOTAL_BYTES) {
+        skipped++
+        continue
+      }
+      currentCount++
+      currentBytes += file.size
+      const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath
+      accepted.push({
+        id: `${Date.now()}-${i}-${file.name}`,
+        file,
+        archivePath: rel && rel.length > 0 ? rel : file.name,
+      })
+    }
+
+    if (accepted.length > 0) {
+      setEntries((prev) => [...prev, ...accepted])
+      setLastResult(null)
+    }
+    if (skipped > 0) {
+      setLimitError(
+        t(
+          `已超出上限（最多 ${MAX_FILES} 个文件且总大小不超过 1 GB），已跳过 ${skipped} 个文件。`,
+          `Limit exceeded (max ${MAX_FILES} files and 1 GB total). Skipped ${skipped} file(s).`,
+          `Limit überschritten (max. ${MAX_FILES} Dateien und 1 GB gesamt). ${skipped} Datei(en) übersprungen.`
+        )
+      )
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(entries.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedEntries = useMemo(
+    () => entries.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [entries, currentPage]
   )
 
   const updateArchivePath = (id: string, path: string) => {
@@ -305,9 +344,9 @@ export function ZipCreatorTool() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {entries.map((item, idx) => (
+                {pagedEntries.map((item, idx) => (
                   <tr key={item.id} className="hover:bg-slate-50/60">
-                    <td className="px-3.5 py-2 text-slate-400">{idx + 1}</td>
+                    <td className="px-3.5 py-2 text-slate-400">{(currentPage - 1) * PAGE_SIZE + idx + 1}</td>
                     <td className="px-3.5 py-1.5">
                       <input
                         type="text"
@@ -330,6 +369,46 @@ export function ZipCreatorTool() {
                 ))}
               </tbody>
             </table>
+            {limitError && (
+              <div className="flex items-center justify-between gap-2 border-t border-rose-200 bg-rose-50 px-3.5 py-2 text-xs text-rose-700">
+                <span>{limitError}</span>
+                <button type="button" onClick={() => setLimitError('')} className="text-rose-500 hover:text-rose-700">
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3.5 py-2 text-xs text-slate-600">
+              <span>
+                {t(
+                  `共 ${entries.length} / ${MAX_FILES} 个文件，总大小 ${formatSize(totalSize)} / 1 GB`,
+                  `${entries.length} / ${MAX_FILES} files, ${formatSize(totalSize)} / 1 GB total`,
+                  `${entries.length} / ${MAX_FILES} Dateien, ${formatSize(totalSize)} / 1 GB gesamt`
+                )}
+              </span>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentPage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    {t('上一页', 'Prev', 'Zurück')}
+                  </button>
+                  <span className="font-mono">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="rounded border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    {t('下一页', 'Next', 'Weiter')}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
