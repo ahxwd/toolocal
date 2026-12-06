@@ -117,12 +117,37 @@ func (s *Store) Close() error {
 	return s.db.Close()
 }
 
-// SeedAccessControl seeds initial whitelist IPs and access password into SQLite if not yet present.
+// SeedAccessControl syncs whitelist IPs from config.yaml into SQLite on startup
+// and seeds initial access password if not yet present.
 func (s *Store) SeedAccessControl(allowIPs []string, defaultPassword string) error {
-	var count int
-	if err := s.db.QueryRow(`SELECT COUNT(1) FROM ip_whitelist`).Scan(&count); err == nil && count == 0 {
-		for _, ip := range allowIPs {
-			_, _ = s.db.Exec(`INSERT OR IGNORE INTO ip_whitelist (ip, remark) VALUES (?, ?)`, ip, "seeded from config.yaml")
+	if allowIPs != nil {
+		tx, err := s.db.Begin()
+		if err == nil {
+			desired := make(map[string]bool, len(allowIPs))
+			for _, ip := range allowIPs {
+				ip = strings.TrimSpace(ip)
+				if ip != "" {
+					desired[ip] = true
+				}
+			}
+			rows, qErr := tx.Query(`SELECT ip FROM ip_whitelist`)
+			if qErr == nil {
+				var toDelete []string
+				for rows.Next() {
+					var existingIP string
+					if err := rows.Scan(&existingIP); err == nil && !desired[existingIP] {
+						toDelete = append(toDelete, existingIP)
+					}
+				}
+				rows.Close()
+				for _, ip := range toDelete {
+					_, _ = tx.Exec(`DELETE FROM ip_whitelist WHERE ip = ?`, ip)
+				}
+			}
+			for ip := range desired {
+				_, _ = tx.Exec(`INSERT OR IGNORE INTO ip_whitelist (ip, remark) VALUES (?, ?)`, ip, "synced from config.yaml")
+			}
+			_ = tx.Commit()
 		}
 	}
 	var existing string

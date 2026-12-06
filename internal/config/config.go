@@ -228,3 +228,50 @@ func applyWatermarkField(wc *WatermarkConfig, key, val string) {
 		wc.ShowTime = val == "true"
 	}
 }
+
+// UpdateAllowIPs updates the top-level allow_ips list in config.yaml while preserving comments and other settings.
+func UpdateAllowIPs(path string, allowIPs []string) error {
+	if path == "" {
+		return nil
+	}
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	lines := strings.Split(string(b), "\n")
+	var out []string
+	inAllowIPs := false
+	replaced := false
+
+	appendBlock := func() {
+		out = append(out, "allow_ips:")
+		for _, ip := range allowIPs {
+			ip = strings.TrimSpace(ip)
+			if ip != "" {
+				out = append(out, "  - "+ip)
+			}
+		}
+		replaced = true
+	}
+
+	for _, line := range lines {
+		trimmed := strings.TrimSpace(line)
+		isIndented := strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")
+		if inAllowIPs {
+			if trimmed == "" || strings.HasPrefix(trimmed, "#") || (isIndented && strings.HasPrefix(trimmed, "- ")) {
+				continue
+			}
+			inAllowIPs = false
+		}
+		if !isIndented && strings.HasPrefix(trimmed, "allow_ips:") {
+			inAllowIPs = true
+			appendBlock()
+			continue
+		}
+		out = append(out, line)
+	}
+	if !replaced {
+		appendBlock()
+	}
+	return os.WriteFile(path, []byte(strings.Join(out, "\n")), 0644)
+}
