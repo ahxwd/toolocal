@@ -3,6 +3,7 @@ import { marked } from 'marked'
 import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck, Upload } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
+import { checkIsAdmin } from '../utils/adminPing'
 
 interface DownloadItem {
   name: string
@@ -127,11 +128,9 @@ export function DownloadsTool() {
 
   useEffect(() => {
     load()
-    fetch('api/admin/ping')
-      .then((res) => {
-        if (res.ok) setIsAdmin(true)
-      })
-      .catch(() => {})
+    checkIsAdmin().then((ok) => {
+      if (ok) setIsAdmin(true)
+    })
   }, [])
 
   const openPreview = async (item: DownloadItem) => {

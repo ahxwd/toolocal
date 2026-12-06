@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, ChevronDown, ChevronUp, Plus, Pencil, Trash2 } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
+import { checkIsAdmin } from '../utils/adminPing'
 
 type Category = 'all' | 'kafka' | 'es' | 'k8s' | 'linux' | 'sql'
 
@@ -395,11 +396,9 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
         }
       })
       .catch(() => {})
-    fetch('api/admin/ping')
-      .then((r) => {
-        if (r.ok) setIsAdmin(true)
-      })
-      .catch(() => {})
+    checkIsAdmin().then((ok) => {
+      if (ok) setIsAdmin(true)
+    })
   }, [])
 
   const switchListMode = async (mode: 'pagination' | 'lazy') => {
