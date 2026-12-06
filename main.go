@@ -67,7 +67,7 @@ func main() {
 		log.Fatalf("初始化访问控制数据失败: %v", err)
 	}
 	store.SeedListConfig(cfg.ListMode, cfg.PageSize)
-	store.SeedSystemSettings(db.SystemSettings{
+	sysSettings := db.SystemSettings{
 		AuthEnabled:        cfg.AuthEnabled,
 		ShareCodeLength:    cfg.ShareCodeLength,
 		ShareKDFIterations: cfg.ShareKDFIterations,
@@ -77,15 +77,11 @@ func main() {
 		UploadAllowIPs:     cfg.UploadAllowIPs,
 		AdminAllowIPs:      cfg.AdminAllowIPs,
 		TrustedProxies:     cfg.TrustedProxies,
-	})
-	sysSettings := store.GetSystemSettings()
-	if sysSettings.AuthEnabled != cfg.AuthEnabled {
-		sysSettings.AuthEnabled = cfg.AuthEnabled
-		_ = store.SaveSystemSettings(sysSettings)
 	}
+	_ = store.SaveSystemSettings(sysSettings)
 	authHandler := handler.NewAuthHandler(store, cfg.AuthEnabled)
 
-	store.InitWatermarkConfigIfEmpty(db.WatermarkConfig{
+	_ = store.SaveWatermarkConfig(db.WatermarkConfig{
 		Enabled:    cfg.Watermark.Enabled,
 		TextPrefix: cfg.Watermark.TextPrefix,
 		Opacity:    cfg.Watermark.Opacity,
