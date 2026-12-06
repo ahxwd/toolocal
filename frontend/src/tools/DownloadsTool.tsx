@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { marked } from 'marked'
 import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck, Upload } from 'lucide-react'
-import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
+import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls, selectCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
 import { checkIsAdmin } from '../utils/adminPing'
 
@@ -704,18 +704,18 @@ export function DownloadsTool() {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full sm:w-auto items-center gap-2">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('搜索文件名、分类或说明...', 'Search filename, category, or description...', 'Dateiname, Kategorie oder Beschreibung suchen...')}
-              className={`${inputCls} w-full sm:w-56`}
+              className={`${inputCls} min-w-0 flex-1 sm:w-56 sm:flex-none`}
             />
             {categories.length > 0 && (
               <select
                 value={selectedCat}
                 onChange={(e) => setSelectedCat(e.target.value)}
-                className={`${inputCls} w-auto min-w-[120px]`}
+                className={`${selectCls} shrink-0 min-w-[120px]`}
               >
                 <option value="全部">{t('全部分类', 'All Categories', 'Alle Kategorien')}</option>
                 {categories.map((cat) => (
