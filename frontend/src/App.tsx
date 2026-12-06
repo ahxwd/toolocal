@@ -524,7 +524,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                       : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
                   }`}
                 >
-                  <span>工具</span>
+                  <span>{t('工具', 'Tools', 'Tools')}</span>
                   <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                 </button>
 
@@ -584,7 +584,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
                       : 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-400 dark:hover:bg-neutral-800/60 dark:hover:text-neutral-100'
                   }`}
                 >
-                  <span>文档</span>
+                  <span>{t('文档', 'Docs', 'Doku')}</span>
                   <ChevronDown className="h-3.5 w-3.5 opacity-60" />
                 </button>
 
