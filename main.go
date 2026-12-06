@@ -112,6 +112,13 @@ func main() {
 			"page_size": pageSize,
 		})
 	})
+	mux.HandleFunc("GET /api/ui/site-info", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"site_name":        cfg.SiteName,
+			"site_description": cfg.SiteDescription,
+		})
+	})
 	mux.HandleFunc("GET /api/my-ip", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{

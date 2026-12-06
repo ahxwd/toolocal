@@ -399,6 +399,20 @@ const TOOL_KEYWORDS: Record<string, string> = {
   const activeTool = TOOLS.find((t) => t.id === activeId)
   const ActiveComponent = activeTool?.component
 
+  const [siteInfo, setSiteInfo] = useState({ siteName: 'TooLocal', siteDescription: '内网效率工具箱' })
+  useEffect(() => {
+    fetch('api/ui/site-info')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.site_name || d?.site_description) {
+          const name = d.site_name || 'TooLocal'
+          const desc = d.site_description || ''
+          setSiteInfo({ siteName: name, siteDescription: desc })
+          document.title = desc ? `${name} - ${desc}` : name
+        }
+      })
+      .catch(() => {})
+  }, [])
   const [watermark, setWatermark] = useState<{ config: WatermarkConfig; ip: string }>({
     config: { enabled: false, text_prefix: 'TooLocal', opacity: 0.08, font_size: 14, show_time: false },
     ip: '',
@@ -450,7 +464,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
               <KeyRound className="h-5 w-5" />
             </div>
             <h1 className="text-lg font-semibold tracking-tight text-neutral-950">
-              TooLocal
+              {siteInfo.siteName}
             </h1>
             <p className="mt-1 text-xs text-neutral-500">
               {t('请输入当日访问口令以进入工作台', 'Enter today’s access password to continue', 'Tagespasswort eingeben')}
@@ -492,7 +506,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
               onClick={() => setActiveId('home')}
               className="flex items-center font-semibold tracking-tight text-neutral-950 dark:text-white"
             >
-              <span>TooLocal</span>
+              <span>{siteInfo.siteName}</span>
             </button>
 
             <nav className="hidden md:flex items-center gap-1">

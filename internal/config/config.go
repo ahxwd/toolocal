@@ -36,6 +36,8 @@ type Config struct {
 	AccessPassword     string          `json:"access_password"`
 	ListMode           string          `json:"list_mode"`
 	PageSize           int             `json:"page_size"`
+	SiteName           string          `json:"site_name"`
+	SiteDescription    string          `json:"site_description"`
 	AccessLog          LogConfig       `json:"access_log"`
 	ShareLog           LogConfig       `json:"share_log"`
 	Watermark          WatermarkConfig `json:"watermark"`
@@ -55,6 +57,8 @@ func Default() *Config {
 		AccessPassword:     "toolocal",
 		ListMode:           "pagination",
 		PageSize:           20,
+		SiteName:           "TooLocal",
+		SiteDescription:    "内网效率工具箱",
 		AccessLog: LogConfig{
 			Enabled:       true,
 			File:          "./logs/access.log",
@@ -142,6 +146,14 @@ func Load(path string) *Config {
 		case "page_size":
 			if n, err := strconv.Atoi(val); err == nil && n >= 5 && n <= 200 {
 				cfg.PageSize = n
+			}
+		case "site_name":
+			if val != "" {
+				cfg.SiteName = val
+			}
+		case "site_description":
+			if val != "" {
+				cfg.SiteDescription = val
 			}
 		}
 		if !isIndented {
