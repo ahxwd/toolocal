@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { X } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, textareaCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
 
@@ -6,6 +7,7 @@ export function ImageBase64Tool() {
   const { t } = useI18n()
   const [dataUrl, setDataUrl] = useState('')
   const [b64Input, setB64Input] = useState('')
+  const [zoomed, setZoomed] = useState(false)
 
   const handleFile = (file?: File) => {
     if (!file) return
@@ -38,36 +40,40 @@ export function ImageBase64Tool() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h3 className="text-sm font-semibold">{t('1. 图片转 Base64', '1. Image to Base64', '1. Bild zu Base64')}</h3>
-          <input
-            type="file"
-            accept="image/*"
-            onChange={(e) => handleFile(e.target.files?.[0])}
-            className="text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300"
-          />
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(e) => handleFile(e.target.files?.[0])}
+              className="min-w-0 flex-1 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-indigo-700 hover:file:bg-indigo-100 dark:text-slate-300"
+            />
             <CopyButton text={dataUrl} label={t('复制 DataURL', 'Copy DataURL', 'DataURL kopieren')} />
           </div>
           <textarea
-            rows={8}
             value={dataUrl}
             readOnly
             placeholder={t('选择图片后将在此生成 Base64...', 'Base64 output will appear here after selecting an image...', 'Base64-Ausgabe erscheint hier nach Auswahl eines Bildes...')}
-            className={textareaCls}
+            className={`${textareaCls} h-48 resize-none overflow-y-auto`}
           />
         </div>
 
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
           <h3 className="text-sm font-semibold">{t('2. Base64 转图片', '2. Base64 to Image', '2. Base64 zu Bild')}</h3>
           <textarea
-            rows={6}
             value={b64Input}
             onChange={(e) => setB64Input(e.target.value)}
             placeholder={t('粘贴 Base64 字符串（支持带或不带 data:image/... 前缀）...', 'Paste Base64 string (with or without data:image/... prefix)...', 'Base64-String einfügen (mit oder ohne data:image/...-Präfix)...')}
-            className={textareaCls}
+            className={`${textareaCls} h-48 resize-none overflow-y-auto`}
           />
           {previewSrc && (
             <div className="flex flex-col items-start gap-3">
-              <img src={previewSrc} alt="preview" className="max-h-48 rounded-lg border border-slate-200 object-contain dark:border-slate-700" />
+              <img
+                src={previewSrc}
+                alt="preview"
+                onClick={() => setZoomed(true)}
+                title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
+                className="h-48 w-full max-w-sm cursor-zoom-in rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-700 dark:bg-slate-950"
+              />
               <a href={previewSrc} download="decoded-image.png" className={btnPrimary}>
                 {t('下载图片', 'Download Image', 'Bild herunterladen')}
               </a>
@@ -75,6 +81,28 @@ export function ImageBase64Tool() {
           )}
         </div>
       </div>
+
+      {zoomed && previewSrc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setZoomed(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setZoomed(false)}
+            className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={previewSrc}
+            alt="preview zoomed"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </ToolCard>
   )
 }
