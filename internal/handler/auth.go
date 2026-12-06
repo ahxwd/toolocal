@@ -43,6 +43,19 @@ func NewAuthHandler(store *db.Store, authEnabled bool) *AuthHandler {
 	}
 }
 
+func (h *AuthHandler) SetAuthEnabled(enabled bool) {
+	h.cacheMu.Lock()
+	h.authEnabled = enabled
+	h.cacheMu.Unlock()
+}
+
+func (h *AuthHandler) isAuthEnabled() bool {
+	h.cacheMu.RLock()
+	v := h.authEnabled
+	h.cacheMu.RUnlock()
+	return v
+}
+
 // ValidatePasswordComplexity checks that password is at least 8 chars and contains upper, lower, and digit.
 func ValidatePasswordComplexity(pw string) bool {
 	if len(pw) < 8 {
@@ -128,7 +141,7 @@ func (h *AuthHandler) hasValidSession(r *http.Request) bool {
 
 // IsAuthorized returns true if auth is disabled, client IP is in SQLite whitelist, or session cookie is valid.
 func (h *AuthHandler) IsAuthorized(r *http.Request) bool {
-	if !h.authEnabled {
+	if !h.isAuthEnabled() {
 		return true
 	}
 	if h.isIPWhitelisted(r) {
@@ -139,9 +152,10 @@ func (h *AuthHandler) IsAuthorized(r *http.Request) bool {
 
 func (h *AuthHandler) Status(w http.ResponseWriter, r *http.Request) {
 	ipAllowed := h.isIPWhitelisted(r)
-	authed := !h.authEnabled || ipAllowed || h.hasValidSession(r)
+	authEnabled := h.isAuthEnabled()
+	authed := !authEnabled || ipAllowed || h.hasValidSession(r)
 	writeJSON(w, http.StatusOK, map[string]bool{
-		"auth_enabled":  h.authEnabled,
+		"auth_enabled":  authEnabled,
 		"authenticated": authed,
 		"ip_allowed":    ipAllowed,
 	})

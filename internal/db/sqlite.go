@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"time"
 
 	_ "modernc.org/sqlite"
@@ -462,5 +463,106 @@ func (s *Store) SetListConfig(mode string, pageSize int) error {
 		return err
 	}
 	_, err := s.db.Exec(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('page_size', ?)`, fmt.Sprintf("%d", pageSize))
+	return err
+}
+
+// SystemSettings holds configurable system settings persisted in SQLite.
+type SystemSettings struct {
+	AuthEnabled        bool     `json:"auth_enabled"`
+	AccessPassword     string   `json:"access_password,omitempty"`
+	ShareCodeLength    int      `json:"share_code_length"`
+	ShareKDFIterations int      `json:"share_kdf_iterations"`
+	ListMode           string   `json:"list_mode"`
+	PageSize           int      `json:"page_size"`
+	AllowIPs           []string `json:"allow_ips"`
+	UploadAllowIPs     []string `json:"upload_allow_ips"`
+	AdminAllowIPs      []string `json:"admin_allow_ips"`
+	TrustedProxies     []string `json:"trusted_proxies"`
+}
+
+// SeedSystemSettings seeds system_settings into site_settings if not yet present.
+func (s *Store) SeedSystemSettings(cfg SystemSettings) {
+	var raw string
+	err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'system_settings'`).Scan(&raw)
+	if err == nil && raw != "" {
+		return
+	}
+	cfg.AccessPassword = ""
+	_ = s.SaveSystemSettings(cfg)
+}
+
+// GetSystemSettings returns the persisted system settings (without access_password).
+func (s *Store) GetSystemSettings() SystemSettings {
+	var raw string
+	err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'system_settings'`).Scan(&raw)
+	var cfg SystemSettings
+	if err == nil && raw != "" {
+		_ = json.Unmarshal([]byte(raw), &cfg)
+	}
+	if cfg.ShareCodeLength < 3 || cfg.ShareCodeLength > 12 {
+		cfg.ShareCodeLength = 4
+	}
+	if cfg.ShareKDFIterations < 1000 || cfg.ShareKDFIterations > 100000 {
+		cfg.ShareKDFIterations = 10000
+	}
+	mode, ps := s.GetListConfig()
+	cfg.ListMode = mode
+	cfg.PageSize = ps
+	if cfg.AllowIPs == nil {
+		cfg.AllowIPs = []string{}
+	}
+	if cfg.UploadAllowIPs == nil {
+		cfg.UploadAllowIPs = []string{}
+	}
+	if cfg.AdminAllowIPs == nil {
+		cfg.AdminAllowIPs = []string{}
+	}
+	if cfg.TrustedProxies == nil {
+		cfg.TrustedProxies = []string{}
+	}
+	cfg.AccessPassword = ""
+	return cfg
+}
+
+// SaveSystemSettings persists system settings into site_settings and updates access_password if non-empty.
+func (s *Store) SaveSystemSettings(cfg SystemSettings) error {
+	if cfg.ShareCodeLength < 3 || cfg.ShareCodeLength > 12 {
+		cfg.ShareCodeLength = 4
+	}
+	if cfg.ShareKDFIterations < 1000 || cfg.ShareKDFIterations > 100000 {
+		cfg.ShareKDFIterations = 10000
+	}
+	if cfg.AllowIPs == nil {
+		cfg.AllowIPs = []string{}
+	}
+	if cfg.UploadAllowIPs == nil {
+		cfg.UploadAllowIPs = []string{}
+	}
+	if cfg.AdminAllowIPs == nil {
+		cfg.AdminAllowIPs = []string{}
+	}
+	if cfg.TrustedProxies == nil {
+		cfg.TrustedProxies = []string{}
+	}
+	if err := s.SetListConfig(cfg.ListMode, cfg.PageSize); err != nil {
+		return err
+	}
+	if strings.TrimSpace(cfg.AccessPassword) != "" {
+		if _, err := s.db.Exec(
+			`INSERT INTO site_settings (key, value) VALUES ('access_password', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+			strings.TrimSpace(cfg.AccessPassword),
+		); err != nil {
+			return err
+		}
+	}
+	cfg.AccessPassword = ""
+	data, err := json.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.Exec(
+		`INSERT INTO site_settings (key, value) VALUES ('system_settings', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value`,
+		string(data),
+	)
 	return err
 }

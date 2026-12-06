@@ -66,6 +66,18 @@ export function AdminTool() {
   const [listMode, setListMode] = useState<'pagination' | 'lazy'>('pagination')
   const [pageSize, setPageSize] = useState(20)
   const [listSaving, setListSaving] = useState(false)
+  const [sysSettings, setSysSettings] = useState({
+    auth_enabled: true,
+    access_password: '',
+    share_code_length: 4,
+    share_kdf_iterations: 10000,
+    allow_ips_text: '',
+    upload_allow_ips_text: '',
+    admin_allow_ips_text: '',
+    trusted_proxies_text: '',
+  })
+  const [runtimeInfo, setRuntimeInfo] = useState({ port: 8080, base_path: '', downloads_dir: '' })
+  const [sysSaving, setSysSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
@@ -147,6 +159,63 @@ export function AdminTool() {
       }
     } catch {
       // ignore
+    }
+    try {
+      const sysRes = await fetch('api/admin/settings')
+      if (sysRes.ok) {
+        const sysData = await sysRes.json()
+        const s = sysData?.settings
+        if (s) {
+          setSysSettings({
+            auth_enabled: !!s.auth_enabled,
+            access_password: '',
+            share_code_length: s.share_code_length ?? 4,
+            share_kdf_iterations: s.share_kdf_iterations ?? 10000,
+            allow_ips_text: (s.allow_ips || []).join('\n'),
+            upload_allow_ips_text: (s.upload_allow_ips || []).join('\n'),
+            admin_allow_ips_text: (s.admin_allow_ips || []).join('\n'),
+            trusted_proxies_text: (s.trusted_proxies || []).join('\n'),
+          })
+        }
+        if (sysData?.runtime) {
+          setRuntimeInfo(sysData.runtime)
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const parseLines = (text: string) =>
+    text.split('\n').map((s) => s.trim()).filter(Boolean)
+
+  const saveSystemSettings = async () => {
+    setSysSaving(true); setErr(''); setMsg('')
+    try {
+      const res = await fetch('api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          auth_enabled: sysSettings.auth_enabled,
+          access_password: sysSettings.access_password,
+          share_code_length: Number(sysSettings.share_code_length) || 4,
+          share_kdf_iterations: Number(sysSettings.share_kdf_iterations) || 10000,
+          list_mode: listMode,
+          page_size: pageSize,
+          allow_ips: parseLines(sysSettings.allow_ips_text),
+          upload_allow_ips: parseLines(sysSettings.upload_allow_ips_text),
+          admin_allow_ips: parseLines(sysSettings.admin_allow_ips_text),
+          trusted_proxies: parseLines(sysSettings.trusted_proxies_text),
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || t('保存系统设置失败', 'Failed to save system settings', 'Systemeinstellungen konnten nicht gespeichert werden'))
+      setSysSettings((prev) => ({ ...prev, access_password: '' }))
+      setMsg(t('系统设置已保存并持久化', 'System settings saved', 'Systemeinstellungen gespeichert'))
+    } catch (e: any) {
+      setErr(e.message || t('保存系统设置失败', 'Failed to save system settings', 'Systemeinstellungen konnten nicht gespeichert werden'))
+    } finally {
+      setSysSaving(false)
     }
   }
 
@@ -365,7 +434,7 @@ export function AdminTool() {
           <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">
             {[
               { id: 'shares' as const, label: t('直链分享与审计', 'Shares & Audit', 'Freigaben & Audit') },
-              { id: 'watermark' as const, label: t('防泄漏水印与系统设置', 'Watermark & Settings', 'Wasserzeichen & Einstellungen') },
+              { id: 'watermark' as const, label: t('系统设置', 'System Settings', 'Systemeinstellungen') },
             ].map((tabItem) => (
               <button
                 key={tabItem.id}
@@ -636,6 +705,135 @@ export function AdminTool() {
               <button type="button" onClick={saveListConfig} disabled={listSaving} className={btnPrimary}>
                 {listSaving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存列表设置', 'Save List Settings', 'Einstellungen speichern')}
               </button>
+            </div>
+
+            <div className="mt-6 space-y-4 rounded-xl border border-neutral-200/70 p-4 dark:border-neutral-800/60">
+              <div>
+                <h3 className="text-sm font-semibold">{t('安全与访问控制', 'Security & Access Control', 'Sicherheit & Zugriffskontrolle')}</h3>
+                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('原 config.yaml 中的安全、白名单与分享参数已迁移至此统一管理。', 'Security, allowlist and share settings from config.yaml are managed here.', 'Sicherheits-, Allowlist- und Freigabeeinstellungen aus config.yaml werden hier verwaltet.')}
+                </p>
+              </div>
+
+              <label className="flex items-center justify-between rounded-lg border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
+                <span className="text-sm font-medium">{t('启用全局登入口令验证', 'Enable Global Access Password', 'Globales Zugangspasswort aktivieren')}</span>
+                <input
+                  type="checkbox"
+                  checked={sysSettings.auth_enabled}
+                  onChange={(e) => setSysSettings({ ...sysSettings, auth_enabled: e.target.checked })}
+                  className="h-4 w-4 accent-indigo-600"
+                />
+              </label>
+
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                  {t('修改全局访问口令（留空则保持不变）', 'Update Access Password (leave blank to keep unchanged)', 'Zugangspasswort ändern (leer lassen für unverändert)')}
+                </label>
+                <input
+                  type="password"
+                  value={sysSettings.access_password}
+                  onChange={(e) => setSysSettings({ ...sysSettings, access_password: e.target.value })}
+                  placeholder={t('输入新口令...', 'Enter new password...', 'Neues Passwort eingeben...')}
+                  className={inputCls}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                    {t('直链短链位数 (3 ~ 12)', 'Share Code Length (3 ~ 12)', 'Share-Code-Länge (3 ~ 12)')}
+                  </label>
+                  <input
+                    type="number"
+                    min={3}
+                    max={12}
+                    value={sysSettings.share_code_length}
+                    onChange={(e) => setSysSettings({ ...sysSettings, share_code_length: Number(e.target.value) || 4 })}
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                    {t('PBKDF2 加密迭代次数', 'PBKDF2 Iterations', 'PBKDF2-Iterationen')}
+                  </label>
+                  <input
+                    type="number"
+                    min={1000}
+                    max={100000}
+                    step={1000}
+                    value={sysSettings.share_kdf_iterations}
+                    onChange={(e) => setSysSettings({ ...sysSettings, share_kdf_iterations: Number(e.target.value) || 10000 })}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                    {t('全局可访问 IP 白名单（每行一个 IP/CIDR）', 'Global Allow IPs (one per line)', 'Globale Allow-IPs (eine pro Zeile)')}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={sysSettings.allow_ips_text}
+                    onChange={(e) => setSysSettings({ ...sysSettings, allow_ips_text: e.target.value })}
+                    placeholder="192.168.1.0/24"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                    {t('直链上传 IP 白名单（每行一个 IP/CIDR）', 'Upload Allow IPs (one per line)', 'Upload-Allow-IPs (eine pro Zeile)')}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={sysSettings.upload_allow_ips_text}
+                    onChange={(e) => setSysSettings({ ...sysSettings, upload_allow_ips_text: e.target.value })}
+                    placeholder="127.0.0.1"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                    {t('管理页 IP 白名单（每行一个 IP/CIDR）', 'Admin Allow IPs (one per line)', 'Admin-Allow-IPs (eine pro Zeile)')}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={sysSettings.admin_allow_ips_text}
+                    onChange={(e) => setSysSettings({ ...sysSettings, admin_allow_ips_text: e.target.value })}
+                    placeholder="127.0.0.1"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                    {t('受信任反向代理 IP（每行一个 IP/CIDR）', 'Trusted Proxies (one per line)', 'Vertrauenswürdige Proxies (eine pro Zeile)')}
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={sysSettings.trusted_proxies_text}
+                    onChange={(e) => setSysSettings({ ...sysSettings, trusted_proxies_text: e.target.value })}
+                    placeholder="127.0.0.1&#10;::1"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-lg border border-neutral-200/70 bg-white/70 p-3 text-xs text-neutral-500 dark:border-neutral-800 dark:bg-neutral-900/60 dark:text-neutral-400">
+                <div className="font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                  {t('运行环境信息（只读）', 'Runtime Info (Read-only)', 'Laufzeitinformationen (Schreibgeschützt)')}
+                </div>
+                <div>Port: {runtimeInfo.port} | Base Path: {runtimeInfo.base_path || '/'} | Downloads: {runtimeInfo.downloads_dir}</div>
+              </div>
+
+              <div className="flex items-center justify-end gap-2">
+                <button type="button" onClick={loadWatermark} className={btnSecondary}>
+                  {t('重置', 'Reset', 'Zurücksetzen')}
+                </button>
+                <button type="button" onClick={saveSystemSettings} disabled={sysSaving} className={btnPrimary}>
+                  {sysSaving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存系统设置', 'Save System Settings', 'Systemeinstellungen speichern')}
+                </button>
+              </div>
             </div>
           </div>
         )}

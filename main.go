@@ -67,7 +67,19 @@ func main() {
 		log.Fatalf("初始化访问控制数据失败: %v", err)
 	}
 	store.SeedListConfig(cfg.ListMode, cfg.PageSize)
-	authHandler := handler.NewAuthHandler(store, cfg.AuthEnabled)
+	store.SeedSystemSettings(db.SystemSettings{
+		AuthEnabled:        cfg.AuthEnabled,
+		ShareCodeLength:    cfg.ShareCodeLength,
+		ShareKDFIterations: cfg.ShareKDFIterations,
+		ListMode:           cfg.ListMode,
+		PageSize:           cfg.PageSize,
+		AllowIPs:           cfg.AllowIPs,
+		UploadAllowIPs:     cfg.UploadAllowIPs,
+		AdminAllowIPs:      cfg.AdminAllowIPs,
+		TrustedProxies:     cfg.TrustedProxies,
+	})
+	sysSettings := store.GetSystemSettings()
+	authHandler := handler.NewAuthHandler(store, sysSettings.AuthEnabled)
 
 	store.InitWatermarkConfigIfEmpty(db.WatermarkConfig{
 		Enabled:    cfg.Watermark.Enabled,
@@ -83,7 +95,7 @@ func main() {
 	}
 
 	uploadDir := filepath.Join(*dataDir, "uploads")
-	fileHandler := handler.NewFileHandler(store, uploadDir, cfg.UploadAllowIPs, shareLogger, cfg.ShareCodeLength, cfg.ShareKDFIterations)
+	fileHandler := handler.NewFileHandler(store, uploadDir, sysSettings.UploadAllowIPs, shareLogger, sysSettings.ShareCodeLength, sysSettings.ShareKDFIterations)
 	downloadsHandler := handler.NewDownloadsHandler(cfg.DownloadsDir)
 	adminHandler := handler.NewAdminHandler(store, uploadDir, cfg.DownloadsDir)
 	cleaner.Start(store, uploadDir, 10*time.Minute)
@@ -119,6 +131,34 @@ func main() {
 
 	adminMux := http.NewServeMux()
 	adminMux.HandleFunc("GET /api/admin/ping", adminHandler.Ping)
+	adminMux.HandleFunc("GET /api/admin/settings", func(w http.ResponseWriter, r *http.Request) {
+		s := store.GetSystemSettings()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"settings": s,
+			"runtime": map[string]any{
+				"port":          cfg.Port,
+				"base_path":     cfg.BasePath,
+				"downloads_dir": cfg.DownloadsDir,
+			},
+		})
+	})
+	adminMux.HandleFunc("PUT /api/admin/settings", func(w http.ResponseWriter, r *http.Request) {
+		var body db.SystemSettings
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, `{"error":"请求格式错误"}`, http.StatusBadRequest)
+			return
+		}
+		if err := store.SaveSystemSettings(body); err != nil {
+			http.Error(w, `{"error":"保存系统设置失败"}`, http.StatusInternalServerError)
+			return
+		}
+		saved := store.GetSystemSettings()
+		authHandler.SetAuthEnabled(saved.AuthEnabled)
+		middleware.SetTrustedProxies(saved.TrustedProxies)
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{"settings": saved})
+	})
 	mux.HandleFunc("GET /api/watermark", adminHandler.GetWatermark)
 	adminMux.HandleFunc("PUT /api/admin/watermark", adminHandler.UpdateWatermark)
 	adminMux.HandleFunc("GET /api/admin/shares", adminHandler.ListShares)
