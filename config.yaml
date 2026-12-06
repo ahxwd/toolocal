@@ -31,6 +31,14 @@ share_code_length: 4
 #   纯 JS 环境下 10000 次兼顾毫秒级加解密性能与抗暴力破解安全性（建议范围 5000 ~ 50000）
 share_kdf_iterations: 10000
 
+# 直链分享磁盘文件生命周期管理（数据库记录始终保留，仅归档或清理物理文件）：
+#   share_archive_days: 多少天前的分享文件压缩归档为 .gz（默认 90，0 表示不自动归档）
+#   share_delete_days: 多少天前的分享文件从磁盘删除（默认 180，0 表示不按天数删除）
+#   share_max_disk_mb: 分享文件总磁盘占用上限（MB，默认 0 表示不限制；超限时从历史最早文件开始清理）
+share_archive_days: 90
+share_delete_days: 180
+share_max_disk_mb: 0
+
 # 全局可访问 IP 白名单：
 #   限制允许访问本服务的客户端 IP，支持精确 IP 或 CIDR 网段。
 #   留空（全部注释掉）表示允许所有 IP 访问；配置后未命中白名单的 IP 将返回 403 无权限。

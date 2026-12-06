@@ -106,7 +106,7 @@ func main() {
 	fileHandler := handler.NewFileHandler(store, uploadDir, sysSettings.UploadAllowIPs, shareLogger, sysSettings.ShareCodeLength, sysSettings.ShareKDFIterations)
 	downloadsHandler := handler.NewDownloadsHandler(cfg.DownloadsDir)
 	adminHandler := handler.NewAdminHandler(store, uploadDir, cfg.DownloadsDir)
-	cleaner.Start(store, uploadDir, 10*time.Minute)
+	cleaner.Start(store, uploadDir, 10*time.Minute, cfg.ShareArchiveDays, cfg.ShareDeleteDays, cfg.ShareMaxDiskMB)
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/auth/status", authHandler.Status)

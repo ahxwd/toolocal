@@ -1,39 +1,131 @@
 package cleaner
 
 import (
+	"compress/gzip"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
+	"sort"
 	"time"
 
 	"toolocal/internal/db"
 )
 
-func Start(store *db.Store, uploadDir string, interval time.Duration) {
+func Start(store *db.Store, uploadDir string, interval time.Duration, archiveDays, deleteDays, maxDiskMB int) {
 	ticker := time.NewTicker(interval)
 	go func() {
 		for range ticker.C {
-			cleanOnce(store, uploadDir)
+			cleanOnce(store, uploadDir, archiveDays, deleteDays, maxDiskMB)
 		}
 	}()
 }
 
-func cleanOnce(store *db.Store, uploadDir string) {
-	items, err := store.ListExpiredOrExhausted()
+func cleanOnce(store *db.Store, uploadDir string, archiveDays, deleteDays, maxDiskMB int) {
+	// Mark expired/exhausted shares in DB without deleting records or files immediately
+	if expired, err := store.ListExpiredOrExhausted(); err == nil {
+		for _, item := range expired {
+			_ = store.DeleteByID(item.ID)
+		}
+	}
+
+	items, err := store.ListFileShares()
 	if err != nil {
-		log.Printf("[cleaner] list expired error: %v", err)
+		log.Printf("[cleaner] list shares error: %v", err)
 		return
 	}
+
+	now := time.Now()
 	for _, item := range items {
 		filePath := filepath.Join(uploadDir, item.StorageName)
-		if err := os.Remove(filePath); err != nil && !os.IsNotExist(err) {
-			log.Printf("[cleaner] remove file %s error: %v", filePath, err)
+		gzPath := filePath + ".gz"
+		age := now.Sub(item.CreatedAt)
+
+		if deleteDays > 0 && age > time.Duration(deleteDays)*24*time.Hour {
+			_ = os.Remove(filePath)
+			_ = os.Remove(gzPath)
 			continue
 		}
-		if err := store.DeleteByID(item.ID); err != nil {
-			log.Printf("[cleaner] delete db record %d error: %v", item.ID, err)
+
+		if archiveDays > 0 && age > time.Duration(archiveDays)*24*time.Hour {
+			if _, err := os.Stat(filePath); err == nil {
+				if _, err := os.Stat(gzPath); os.IsNotExist(err) {
+					if err := gzipFile(filePath, gzPath); err == nil {
+						_ = os.Remove(filePath)
+						log.Printf("[cleaner] archived share: code=%s name=%s", item.Code, item.OriginalName)
+					}
+				}
+			}
+		}
+	}
+
+	if maxDiskMB > 0 {
+		enforceMaxDisk(uploadDir, int64(maxDiskMB)*1024*1024)
+	}
+}
+
+func gzipFile(src, dst string) error {
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	gw := gzip.NewWriter(out)
+	if _, err := io.Copy(gw, in); err != nil {
+		gw.Close()
+		_ = os.Remove(dst)
+		return err
+	}
+	return gw.Close()
+}
+
+func enforceMaxDisk(dir string, maxBytes int64) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	type fileInfo struct {
+		path    string
+		size    int64
+		modTime time.Time
+	}
+	var files []fileInfo
+	var total int64
+	for _, e := range entries {
+		if e.IsDir() {
 			continue
 		}
-		log.Printf("[cleaner] cleaned expired share: code=%s name=%s", item.Code, item.OriginalName)
+		info, err := e.Info()
+		if err != nil {
+			continue
+		}
+		total += info.Size()
+		files = append(files, fileInfo{
+			path:    filepath.Join(dir, e.Name()),
+			size:    info.Size(),
+			modTime: info.ModTime(),
+		})
+	}
+	if total <= maxBytes {
+		return
+	}
+	sort.Slice(files, func(i, j int) bool {
+		return files[i].modTime.Before(files[j].modTime)
+	})
+	for _, f := range files {
+		if total <= maxBytes {
+			break
+		}
+		if err := os.Remove(f.path); err == nil {
+			total -= f.size
+			log.Printf("[cleaner] removed oldest file for disk limit: %s", f.path)
+		}
 	}
 }

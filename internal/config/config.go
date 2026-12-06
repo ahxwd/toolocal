@@ -28,6 +28,9 @@ type Config struct {
 	DownloadsDir       string          `json:"downloads_dir"`
 	ShareCodeLength    int             `json:"share_code_length"`
 	ShareKDFIterations int             `json:"share_kdf_iterations"`
+	ShareArchiveDays   int             `json:"share_archive_days"`
+	ShareDeleteDays    int             `json:"share_delete_days"`
+	ShareMaxDiskMB     int             `json:"share_max_disk_mb"`
 	UploadAllowIPs     []string        `json:"upload_allow_ips"`
 	AllowIPs           []string        `json:"allow_ips"`
 	AdminAllowIPs      []string        `json:"admin_allow_ips"`
@@ -50,6 +53,9 @@ func Default() *Config {
 		DownloadsDir:       "./data/downloads",
 		ShareCodeLength:    4,
 		ShareKDFIterations: 10000,
+		ShareArchiveDays:   90,
+		ShareDeleteDays:    180,
+		ShareMaxDiskMB:     0,
 		UploadAllowIPs:     []string{},
 		AllowIPs:           []string{},
 		AdminAllowIPs:      []string{},
@@ -183,6 +189,18 @@ func Load(path string) *Config {
 			} else if key == "share_kdf_iterations" {
 				if n, err := strconv.Atoi(val); err == nil && n >= 1000 {
 					cfg.ShareKDFIterations = n
+				}
+			} else if key == "share_archive_days" {
+				if n, err := strconv.Atoi(val); err == nil && n >= 0 {
+					cfg.ShareArchiveDays = n
+				}
+			} else if key == "share_delete_days" {
+				if n, err := strconv.Atoi(val); err == nil && n >= 0 {
+					cfg.ShareDeleteDays = n
+				}
+			} else if key == "share_max_disk_mb" {
+				if n, err := strconv.Atoi(val); err == nil && n >= 0 {
+					cfg.ShareMaxDiskMB = n
 				}
 			}
 		case "access_log":
