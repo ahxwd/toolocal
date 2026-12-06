@@ -87,6 +87,8 @@ export function DownloadsTool() {
   } | null>(null)
   const [uploadState, setUploadState] = useState<{
     category: string
+    newCategory: string
+    description: string
     file: File | null
     uploading: boolean
     error?: string
@@ -314,16 +316,29 @@ export function DownloadsTool() {
   const handleUploadSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!uploadState?.file) return
+    const targetCat = uploadState.category === '__new__' ? uploadState.newCategory.trim() : uploadState.category.trim()
+    if (!targetCat) {
+      setUploadState((p) => (p ? { ...p, error: t('请输入分类名称', 'Please enter category', 'Kategorie eingeben') } : null))
+      return
+    }
     setUploadState((p) => (p ? { ...p, uploading: true, error: undefined } : null))
     try {
       const fd = new FormData()
       fd.append('file', uploadState.file)
-      fd.append('category', uploadState.category.trim() || '默认')
+      fd.append('category', targetCat)
       const res = await fetch('api/admin/downloads/upload', { method: 'POST', body: fd })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
         setUploadState((p) => (p ? { ...p, uploading: false, error: d.error || '上传失败' } : null))
         return
+      }
+      if (uploadState.description.trim()) {
+        const relPath = targetCat === '默认' ? uploadState.file.name : `${targetCat}/${uploadState.file.name}`
+        await fetch('api/admin/downloads/file', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ relPath, description: uploadState.description.trim() }),
+        }).catch(() => {})
       }
       setUploadState(null)
       load()
@@ -333,10 +348,11 @@ export function DownloadsTool() {
   }
 
   if (uploadState) {
+    const selectedCatObj = categories.find((c) => c.name === uploadState.category)
     return (
       <ToolCard
         title={t('上传资源到仓库', 'Upload Resource', 'Ressource hochladen')}
-        description={t('支持选择已有分类或输入新分类名称自动创建子目录', 'Choose existing category or enter a new one', 'Kategorie wählen oder neu erstellen')}
+        description={t('支持选择已有分类或新建分类目录，并配置资源说明', 'Choose existing category or create a new one with description', 'Kategorie wählen oder neu erstellen')}
         actions={
           <button type="button" onClick={() => setUploadState(null)} className={btnSecondary}>
             {t('← 返回软件列表', '← Back to Downloads', '← Zurück')}
@@ -344,13 +360,46 @@ export function DownloadsTool() {
         }
       >
         <form onSubmit={handleUploadSubmit} className="space-y-4 text-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('所属分类（目录）', 'Category', 'Kategorie')}</span>
+              <select
+                value={uploadState.category}
+                onChange={(e) => setUploadState((p) => (p ? { ...p, category: e.target.value } : null))}
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+              >
+                {categories.map((c) => (
+                  <option key={c.name} value={c.name}>
+                    {c.name} ({c.count})
+                  </option>
+                ))}
+                <option value="__new__">{t('+ 新建分类目录...', '+ New Category...', '+ Neue Kategorie...')}</option>
+              </select>
+              {selectedCatObj?.description && (
+                <span className="text-[11px] text-neutral-400">{selectedCatObj.description}</span>
+              )}
+            </label>
+            {uploadState.category === '__new__' && (
+              <label className="flex flex-col gap-1.5">
+                <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('新分类名称', 'New Category Name', 'Neuer Kategoriename')}</span>
+                <input
+                  type="text"
+                  required
+                  value={uploadState.newCategory}
+                  onChange={(e) => setUploadState((p) => (p ? { ...p, newCategory: e.target.value } : null))}
+                  placeholder={t('例如：运维脚本/数据库', 'e.g. Scripts/DB', 'z. B. Skripte')}
+                  className={inputCls}
+                />
+              </label>
+            )}
+          </div>
           <label className="flex flex-col gap-1.5">
-            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('所属分类（目录名）', 'Category', 'Kategorie')}</span>
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('资源说明（可选）', 'Description (Optional)', 'Beschreibung (Optional)')}</span>
             <input
               type="text"
-              value={uploadState.category}
-              onChange={(e) => setUploadState((p) => (p ? { ...p, category: e.target.value } : null))}
-              placeholder={t('例如：运维脚本、网络工具、系统软件', 'e.g. Scripts, Network, Software', 'z. B. Skripte')}
+              value={uploadState.description}
+              onChange={(e) => setUploadState((p) => (p ? { ...p, description: e.target.value } : null))}
+              placeholder={t('简要说明该软件/脚本/文档的用途或版本', 'Brief description of this resource', 'Kurze Beschreibung')}
               className={inputCls}
             />
           </label>
@@ -547,7 +596,15 @@ export function DownloadsTool() {
             <>
               <button
                 type="button"
-                onClick={() => setUploadState({ category: selectedCat === '全部' ? '默认' : selectedCat, file: null, uploading: false })}
+                onClick={() =>
+                  setUploadState({
+                    category: selectedCat !== '全部' ? selectedCat : categories[0]?.name || '__new__',
+                    newCategory: '',
+                    description: '',
+                    file: null,
+                    uploading: false,
+                  })
+                }
                 className={btnPrimary}
               >
                 <Upload className="h-3.5 w-3.5" />
@@ -639,6 +696,29 @@ export function DownloadsTool() {
                   {cat.name} ({cat.count})
                 </button>
               ))}
+              {isAdmin && selectedCat !== '全部' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const cur = categories.find((c) => c.name === selectedCat)
+                    const nextDesc = window.prompt(
+                      t(`编辑分类「${selectedCat}」的说明：`, `Edit description for "${selectedCat}":`, `Beschreibung für "${selectedCat}":`),
+                      cur?.description || ''
+                    )
+                    if (nextDesc === null) return
+                    const res = await fetch('api/admin/downloads/category', {
+                      method: 'PUT',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ category: selectedCat, description: nextDesc }),
+                    })
+                    if (res.ok) load()
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100 dark:border-indigo-500/30 dark:bg-indigo-950/30 dark:text-indigo-300"
+                >
+                  <Pencil className="h-3 w-3" />
+                  {t('编辑分类说明', 'Edit Category', 'Kategorie bearbeiten')}
+                </button>
+              )}
             </div>
           )}
         </div>

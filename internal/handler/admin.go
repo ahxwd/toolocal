@@ -524,3 +524,26 @@ func (h *AdminHandler) RestoreDownloadArchive(w http.ResponseWriter, r *http.Req
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
 }
+
+func (h *AdminHandler) UpdateDownloadCategory(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Category    string `json:"category"`
+		Description string `json:"description"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	cat := strings.TrimSpace(body.Category)
+	if cat == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "分类名称不能为空"})
+		return
+	}
+	meta := h.loadDownloadsMeta()
+	meta.Categories[cat] = body.Description
+	if err := h.saveDownloadsMeta(meta); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "保存分类说明失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}

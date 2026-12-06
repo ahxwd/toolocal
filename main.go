@@ -131,6 +131,7 @@ func main() {
 	adminMux.HandleFunc("POST /api/admin/downloads/upload", adminHandler.UploadDownloadFile)
 	adminMux.HandleFunc("GET /api/admin/downloads/meta", adminHandler.GetDownloadFileMeta)
 	adminMux.HandleFunc("PUT /api/admin/downloads/meta", adminHandler.UpdateDownloadMeta)
+	adminMux.HandleFunc("PUT /api/admin/downloads/category", adminHandler.UpdateDownloadCategory)
 	adminMux.HandleFunc("PUT /api/admin/downloads/file", adminHandler.UpdateDownloadFile)
 	adminMux.HandleFunc("GET /api/admin/downloads/archives", adminHandler.ListDownloadArchives)
 	adminMux.HandleFunc("POST /api/admin/downloads/archives/restore", adminHandler.RestoreDownloadArchive)
