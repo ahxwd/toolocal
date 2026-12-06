@@ -86,7 +86,9 @@ export function AdminTool() {
   // Shares & Audit
   const [shares, setShares] = useState<ShareItem[]>([])
   const [shareQuery, setShareQuery] = useState('')
-  const [shareTimeFilter, setShareTimeFilter] = useState<'all' | 'today' | '7d' | '30d'>('all')
+  const [shareTimeFilter, setShareTimeFilter] = useState<'all' | 'today' | '7d' | '30d' | 'custom'>('all')
+  const [shareStartDate, setShareStartDate] = useState('')
+  const [shareEndDate, setShareEndDate] = useState('')
   const [editingShare, setEditingShare] = useState<ShareItem | null>(null)
   const [editExtractCode, setEditExtractCode] = useState('')
   const [editMaxDownloads, setEditMaxDownloads] = useState('0')
@@ -499,14 +501,32 @@ export function AdminTool() {
               />
               <select
                 value={shareTimeFilter}
-                onChange={(e) => setShareTimeFilter(e.target.value as 'all' | 'today' | '7d' | '30d')}
+                onChange={(e) => setShareTimeFilter(e.target.value as 'all' | 'today' | '7d' | '30d' | 'custom')}
                 className={`${selectCls} w-auto`}
               >
                 <option value="all">{t('全部时间', 'All Time', 'Alle Zeiten')}</option>
                 <option value="today">{t('今天', 'Today', 'Heute')}</option>
                 <option value="7d">{t('最近 7 天', 'Last 7 Days', 'Letzte 7 Tage')}</option>
                 <option value="30d">{t('最近 30 天', 'Last 30 Days', 'Letzte 30 Tage')}</option>
+                <option value="custom">{t('自定义时间', 'Custom Range', 'Benutzerdefiniert')}</option>
               </select>
+              {shareTimeFilter === 'custom' && (
+                <div className="flex items-center gap-1.5">
+                  <input
+                    type="date"
+                    value={shareStartDate}
+                    onChange={(e) => setShareStartDate(e.target.value)}
+                    className={`${inputCls} w-auto`}
+                  />
+                  <span className="text-xs text-neutral-400">~</span>
+                  <input
+                    type="date"
+                    value={shareEndDate}
+                    onChange={(e) => setShareEndDate(e.target.value)}
+                    className={`${inputCls} w-auto`}
+                  />
+                </div>
+              )}
             </div>
             <div className="overflow-x-auto rounded-xl border border-neutral-200/60 dark:border-neutral-800/50">
               <table className="w-full text-left text-xs">
@@ -539,6 +559,15 @@ export function AdminTool() {
                           return false
                         } else if (shareTimeFilter === '30d' && now - created > 30 * 86400_000) {
                           return false
+                        } else if (shareTimeFilter === 'custom') {
+                          if (shareStartDate) {
+                            const startMs = new Date(`${shareStartDate}T00:00:00`).getTime()
+                            if (created < startMs) return false
+                          }
+                          if (shareEndDate) {
+                            const endMs = new Date(`${shareEndDate}T23:59:59.999`).getTime()
+                            if (created > endMs) return false
+                          }
                         }
                       }
                       return true
