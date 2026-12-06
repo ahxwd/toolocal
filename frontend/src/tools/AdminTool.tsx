@@ -61,6 +61,10 @@ export function AdminTool() {
   const [annContent, setAnnContent] = useState('')
   const [annExpiresAt, setAnnExpiresAt] = useState('')
   const [editingAnnId, setEditingAnnId] = useState<number | null>(null)
+  const [annQuery, setAnnQuery] = useState('')
+  const [annTimeFilter, setAnnTimeFilter] = useState<'all' | 'today' | '7d' | '30d' | 'custom'>('all')
+  const [annStartDate, setAnnStartDate] = useState('')
+  const [annEndDate, setAnnEndDate] = useState('')
   const [wmConfig, setWmConfig] = useState<WatermarkConfig>({
     enabled: true,
     text_prefix: 'TooLocal',
@@ -841,44 +845,98 @@ export function AdminTool() {
               </div>
             </div>
 
-            <div className="space-y-2">
-              <h3 className="text-sm font-semibold">{t('历史公告记录', 'Announcement History', 'Verlauf')}</h3>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{t('历史公告记录', 'Announcement History', 'Verlauf')}</h3>
+                <div className="flex flex-wrap items-center gap-2">
+                  <input
+                    value={annQuery}
+                    onChange={(e) => setAnnQuery(e.target.value)}
+                    placeholder={t('搜索标题或内容...', 'Search title or content...', 'Titel oder Inhalt suchen...')}
+                    className={`${inputCls} w-full sm:w-52`}
+                  />
+                  <select
+                    value={annTimeFilter}
+                    onChange={(e) => setAnnTimeFilter(e.target.value as 'all' | 'today' | '7d' | '30d' | 'custom')}
+                    className={`${selectCls} w-auto`}
+                  >
+                    <option value="all">{t('全部时间', 'All Time', 'Alle Zeiten')}</option>
+                    <option value="today">{t('今天', 'Today', 'Heute')}</option>
+                    <option value="7d">{t('最近 7 天', 'Last 7 Days', 'Letzte 7 Tage')}</option>
+                    <option value="30d">{t('最近 30 天', 'Last 30 Days', 'Letzte 30 Tage')}</option>
+                    <option value="custom">{t('自定义时间', 'Custom Range', 'Benutzerdefiniert')}</option>
+                  </select>
+                  {annTimeFilter === 'custom' && (
+                    <div className="flex items-center gap-1.5">
+                      <input type="date" value={annStartDate} onChange={(e) => setAnnStartDate(e.target.value)} className={`${inputCls} w-auto`} />
+                      <span className="text-xs text-neutral-400">~</span>
+                      <input type="date" value={annEndDate} onChange={(e) => setAnnEndDate(e.target.value)} className={`${inputCls} w-auto`} />
+                    </div>
+                  )}
+                </div>
+              </div>
               {announcements.length === 0 ? (
                 <div className="rounded-xl border border-dashed border-neutral-200 p-6 text-center text-xs text-neutral-400 dark:border-neutral-800">
                   {t('暂无历史公告', 'No announcements yet', 'Noch keine Ankündigungen')}
                 </div>
               ) : (
-                <div className="space-y-2">
-                  {announcements.map((a) => {
+                <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2">
+                  {announcements
+                    .filter((a) => {
+                      const q = annQuery.trim().toLowerCase()
+                      if (q && !a.title.toLowerCase().includes(q) && !a.content.toLowerCase().includes(q)) return false
+                      if (annTimeFilter !== 'all') {
+                        const created = new Date(a.created_at).getTime()
+                        const now = Date.now()
+                        if (annTimeFilter === 'today') {
+                          const start = new Date()
+                          start.setHours(0, 0, 0, 0)
+                          if (created < start.getTime()) return false
+                        } else if (annTimeFilter === '7d' && now - created > 7 * 86400_000) {
+                          return false
+                        } else if (annTimeFilter === '30d' && now - created > 30 * 86400_000) {
+                          return false
+                        } else if (annTimeFilter === 'custom') {
+                          if (annStartDate && created < new Date(`${annStartDate}T00:00:00`).getTime()) return false
+                          if (annEndDate && created > new Date(`${annEndDate}T23:59:59.999`).getTime()) return false
+                        }
+                      }
+                      return true
+                    })
+                    .map((a) => {
                     const isExpired = a.expires_at ? new Date(a.expires_at).getTime() < Date.now() : false
                     return (
-                      <div key={a.id} className="rounded-xl border border-neutral-200/70 p-3 text-xs dark:border-neutral-800/60">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <span className="font-semibold">{a.title || t('系统公告', 'Announcement', 'Ankündigung')}</span>
-                          <div className="flex items-center gap-2 text-[11px] text-neutral-500">
-                            <span>{new Date(a.created_at).toLocaleString()}</span>
-                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                      <div key={a.id} className="flex flex-col justify-between gap-2 rounded-xl border border-neutral-200/70 bg-neutral-50/40 p-3.5 text-xs dark:border-neutral-800/60 dark:bg-neutral-900/40">
+                        <div>
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-semibold text-neutral-900 dark:text-neutral-100">{a.title || t('系统公告', 'Announcement', 'Ankündigung')}</span>
+                            <span className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${
                               isExpired ? 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
                             }`}>
                               {isExpired ? t('已过期', 'Expired', 'Abgelaufen') : a.expires_at ? `${t('至', 'Until', 'Bis')} ${new Date(a.expires_at).toLocaleString()}` : t('永久', 'Permanent', 'Dauerhaft')}
                             </span>
+                          </div>
+                          <p className="mt-1.5 line-clamp-3 whitespace-pre-wrap text-neutral-600 dark:text-neutral-300">{a.content}</p>
+                        </div>
+                        <div className="flex items-center justify-between border-t border-neutral-200/60 pt-2 text-[11px] text-neutral-400 dark:border-neutral-800/60">
+                          <span>{new Date(a.created_at).toLocaleString()}</span>
+                          <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={() => startEditAnnouncement(a)}
-                              className="rounded px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                              className="rounded px-1.5 py-0.5 font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
                             >
                               {t('编辑', 'Edit', 'Bearbeiten')}
                             </button>
                             <button
                               type="button"
                               onClick={() => deleteAnnouncement(a.id)}
-                              className="rounded px-1.5 py-0.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                              className="rounded px-1.5 py-0.5 font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
                             >
                               {t('删除', 'Delete', 'Löschen')}
                             </button>
                           </div>
                         </div>
-                        <p className="mt-1 whitespace-pre-wrap text-neutral-600 dark:text-neutral-300">{a.content}</p>
                       </div>
                     )
                   })}
