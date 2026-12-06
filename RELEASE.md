@@ -20,6 +20,7 @@
 - **二维码生成增强**：增加字节上限提示与超限保护、固定文本框大小，支持点击放大至最大 `760px` 方便手机扫码。
 - **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。
 - **资源仓库与常用命令服务端分页**：为 `/api/commands` 与软件下载列表新增服务端分页与懒加载模式，并与全局列表配置同步。
+- **部署与开源协议**：新增 [Dockerfile](file:///data/code/toolocal/Dockerfile) 与 [docker-compose.yml](file:///data/code/toolocal/docker-compose.yml) 支持 Docker 一键部署；开源协议切换为 **Apache-2.0**（[LICENSE](file:///data/code/toolocal/LICENSE)）。
 - **网站与后台增强**：支持 `config.yaml` 配置 `site_name`、`site_description`、`timezone`（同步至 Web 系统配置），全局登录口令默认关闭（`auth_enabled: false`），启动时将 `config.yaml` 系统与水印配置刷入 SQLite；修复 `/admin/` 路径解析与静默跳转问题；新增首页公告横幅（无公告或过期自动隐藏）及后台「公告」管理页（支持发布、编辑、删除、有效期设置、历史搜索与时间筛选、最大长度配置 `announcement_max_length`）。
 - **直链分享生命周期与管理增强**：支持在 `config.yaml` 中配置 `share_archive_days`（默认 90 天压缩归档）、`share_delete_days`（默认 180 天清理磁盘）与 `share_max_disk_mb`（默认不限制），始终保留数据库记录并保护永久分享；管理后台支持查看磁盘状态、按名称/短码及自定义时间范围筛选，并允许重新编辑已失效/已取消（磁盘文件仍存在）的分享。
 - **常用工具与移动端交互优化**：软件下载页新增全部分类下拉筛选并优化移动端竖排问题；图片工具统一支持点击放大预览；图片压缩新增「开始压缩」与单张删除；批量重命名与 ZIP 打包统一支持 20000 文件 / 1 GB 上限与分页；文本比对与正则测试新增 20 万字符性能保护。
