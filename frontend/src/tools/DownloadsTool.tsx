@@ -704,40 +704,27 @@ export function DownloadsTool() {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('搜索文件名、分类或说明...', 'Search filename, category, or description...', 'Dateiname, Kategorie oder Beschreibung suchen...')}
               className={`${inputCls} w-full sm:w-56`}
             />
-            <div className="flex flex-wrap items-center gap-3">
-              {(
-                [
-                  { id: 'script', label: t('脚本', 'Scripts', 'Skripte') },
-                  { id: 'archive', label: t('压缩包', 'Archives', 'Archive') },
-                  { id: 'installer', label: t('安装包', 'Installers', 'Installer') },
-                  { id: 'doc', label: t('文档', 'Docs', 'Doku') },
-                ] as const
-              ).map((ft) => {
-                const checked = fileTypeFilters.includes(ft.id)
-                return (
-                  <label key={ft.id} className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
-                    <input
-                      type="checkbox"
-                      checked={checked}
-                      onChange={() =>
-                        setFileTypeFilters((prev) =>
-                          checked ? prev.filter((x) => x !== ft.id) : [...prev, ft.id]
-                        )
-                      }
-                      className="h-3.5 w-3.5 rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
-                    />
-                    <span>{ft.label}</span>
-                  </label>
-                )
-              })}
-            </div>
+            {categories.length > 0 && (
+              <select
+                value={selectedCat}
+                onChange={(e) => setSelectedCat(e.target.value)}
+                className={`${inputCls} w-auto min-w-[120px]`}
+              >
+                <option value="全部">{t('全部分类', 'All Categories', 'Alle Kategorien')}</option>
+                {categories.map((cat) => (
+                  <option key={cat.name} value={cat.name}>
+                    {translateCategory(cat.name)}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
           {categories.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5">
