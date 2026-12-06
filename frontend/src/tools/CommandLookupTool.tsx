@@ -371,8 +371,12 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
     saving?: boolean
   } | null>(null)
 
-  const loadCustomCmds = () => {
-    fetch('api/commands')
+  const loadCustomCmds = (targetPage = page, targetSize = pageSize, targetMode = listMode, targetCat = cat, targetQ = query) => {
+    const url =
+      targetMode === 'pagination'
+        ? `api/commands?page=${targetPage}&page_size=${targetSize}&cat=${encodeURIComponent(targetCat)}&q=${encodeURIComponent(targetQ)}`
+        : 'api/commands'
+    fetch(url)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.items) setCustomCmds(d.items)
@@ -385,21 +389,31 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
   }, [initialCat])
 
   useEffect(() => {
-    loadCustomCmds()
     fetch('api/ui/list-config')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
-        if (d?.list_mode === 'lazy' || d?.list_mode === 'pagination') setListMode(d.list_mode)
-        if (typeof d?.page_size === 'number' && d.page_size >= 5) {
-          setPageSize(d.page_size)
-          setVisibleCount(d.page_size)
+        const mode = d?.list_mode === 'lazy' || d?.list_mode === 'pagination' ? d.list_mode : listMode
+        const size = typeof d?.page_size === 'number' && d.page_size >= 5 ? d.page_size : pageSize
+        if (mode !== listMode) setListMode(mode)
+        if (size !== pageSize) {
+          setPageSize(size)
+          setVisibleCount(size)
         }
+        loadCustomCmds(1, size, mode, cat, query)
       })
-      .catch(() => {})
+      .catch(() => {
+        loadCustomCmds(1, pageSize, listMode, cat, query)
+      })
     checkIsAdmin().then((ok) => {
       if (ok) setIsAdmin(true)
     })
   }, [])
+
+  useEffect(() => {
+    if (listMode === 'pagination') {
+      loadCustomCmds(page, pageSize, listMode, cat, query)
+    }
+  }, [page, pageSize, listMode, cat, query])
 
   const switchListMode = async (mode: 'pagination' | 'lazy') => {
     setListMode(mode)

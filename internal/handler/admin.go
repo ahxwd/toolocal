@@ -74,7 +74,48 @@ func (h *AdminHandler) ListCommands(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "查询命令失败"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+
+	q := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	cat := strings.TrimSpace(r.URL.Query().Get("cat"))
+	if (cat != "" && cat != "all") || q != "" {
+		filtered := make([]db.CommandItem, 0, len(items))
+		for _, it := range items {
+			if cat != "" && cat != "all" && it.Cat != cat {
+				continue
+			}
+			if q != "" {
+				hay := strings.ToLower(it.Title + " " + it.Cmd + " " + it.Desc + " " + it.Params + " " + it.Metrics)
+				if !strings.Contains(hay, q) {
+					continue
+				}
+			}
+			filtered = append(filtered, it)
+		}
+		items = filtered
+	}
+
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	pageSize, _ := strconv.Atoi(r.URL.Query().Get("page_size"))
+	if page > 0 && pageSize > 0 {
+		total := len(items)
+		start := (page - 1) * pageSize
+		if start > total {
+			start = total
+		}
+		end := start + pageSize
+		if end > total {
+			end = total
+		}
+		writeJSON(w, http.StatusOK, map[string]any{
+			"items":     items[start:end],
+			"total":     total,
+			"page":      page,
+			"page_size": pageSize,
+		})
+		return
+	}
+
+	writeJSON(w, http.StatusOK, map[string]any{"items": items, "total": len(items)})
 }
 
 func (h *AdminHandler) CreateCommand(w http.ResponseWriter, r *http.Request) {
