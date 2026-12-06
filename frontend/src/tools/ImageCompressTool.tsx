@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { UploadCloud, Download, Trash2, Archive, X } from 'lucide-react'
+import { UploadCloud, Download, Trash2, Archive, X, Play } from 'lucide-react'
 import JSZip from 'jszip'
 import { useI18n } from '../i18n'
 
@@ -27,14 +27,22 @@ export default function ImageCompressTool() {
   const [maxWidth, setMaxWidth] = useState(1920)
   const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>('image/webp')
   const [items, setItems] = useState<CompressedItem[]>([])
+  const [sourceFiles, setSourceFiles] = useState<File[]>([])
   const [processing, setProcessing] = useState(false)
 
-  const compressFiles = async (files: FileList | null) => {
+  const handleFileSelect = (files: FileList | null) => {
     if (!files || files.length === 0) return
+    const valid = Array.from(files).filter((f) => f.type.startsWith('image/'))
+    if (valid.length > 0) {
+      setSourceFiles((prev) => [...prev, ...valid])
+    }
+  }
+
+  const compressFiles = async () => {
+    if (sourceFiles.length === 0) return
     setProcessing(true)
     const results: CompressedItem[] = []
-    for (const file of Array.from(files)) {
-      if (!file.type.startsWith('image/')) continue
+    for (const file of sourceFiles) {
       try {
         const img = await new Promise<HTMLImageElement>((resolve, reject) => {
           const el = new Image()
@@ -74,8 +82,17 @@ export default function ImageCompressTool() {
         // skip invalid image
       }
     }
-    setItems((prev) => [...prev, ...results])
+    items.forEach((it) => URL.revokeObjectURL(it.url))
+    setItems(results)
     setProcessing(false)
+  }
+
+  const removeItem = (id: string) => {
+    setItems((prev) => {
+      const target = prev.find((it) => it.id === id)
+      if (target) URL.revokeObjectURL(target.url)
+      return prev.filter((it) => it.id !== id)
+    })
   }
 
   const downloadZip = async () => {
@@ -94,6 +111,7 @@ export default function ImageCompressTool() {
   const clearAll = () => {
     items.forEach((it) => URL.revokeObjectURL(it.url))
     setItems([])
+    setSourceFiles([])
   }
 
   return (
@@ -137,6 +155,18 @@ export default function ImageCompressTool() {
           </label>
         </div>
         <div className="flex items-center gap-2">
+          {sourceFiles.length > 0 && (
+            <button
+              onClick={compressFiles}
+              disabled={processing}
+              className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {processing
+                ? t('正在压缩...', 'Compressing...', 'Wird komprimiert...')
+                : t(`开始压缩 (${sourceFiles.length})`, `Start Compress (${sourceFiles.length})`, `Komprimieren (${sourceFiles.length})`)}
+            </button>
+          )}
           {items.length > 0 && (
             <>
               <button
@@ -167,7 +197,10 @@ export default function ImageCompressTool() {
           accept="image/*"
           multiple
           className="hidden"
-          onChange={(e) => compressFiles(e.target.files)}
+          onChange={(e) => {
+            handleFileSelect(e.target.files)
+            e.target.value = ''
+          }}
         />
       </label>
 
@@ -196,14 +229,24 @@ export default function ImageCompressTool() {
                     </span>
                   </p>
                 </div>
-                <a
-                  href={it.url}
-                  download={it.name}
-                  className="rounded-lg border border-neutral-200 p-2 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                  title={t('下载', 'Download', 'Herunterladen')}
-                >
-                  <Download className="h-4 w-4" />
-                </a>
+                <div className="flex items-center gap-1">
+                  <a
+                    href={it.url}
+                    download={it.name}
+                    className="rounded-lg border border-neutral-200 p-2 hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                    title={t('下载', 'Download', 'Herunterladen')}
+                  >
+                    <Download className="h-4 w-4" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => removeItem(it.id)}
+                    className="rounded-lg border border-neutral-200 p-2 text-rose-600 hover:bg-rose-50 dark:border-neutral-700 dark:hover:bg-rose-950/30"
+                    title={t('删除', 'Delete', 'Löschen')}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             )
           })}
