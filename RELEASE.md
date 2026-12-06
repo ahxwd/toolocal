@@ -20,7 +20,9 @@
 - **二维码生成增强**：增加字节上限提示与超限保护、固定文本框大小，支持点击放大至最大 `760px` 方便手机扫码。
 - **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。
 - **资源仓库与常用命令服务端分页**：为 `/api/commands` 与软件下载列表新增服务端分页与懒加载模式，并与全局列表配置同步。
-- **站点名称与描述可配置化**：支持通过 `config.yaml` 配置 `site_name` 与 `site_description`，并在启动时将 `allow_ips` 同步至 SQLite。
+- **网站与后台增强**：支持 `config.yaml` 配置 `site_name`、`site_description`、`timezone`（同步至 Web 系统配置），启动时将 `config.yaml` 系统与水印配置刷入 SQLite；修复 `/admin/` 路径解析与静默跳转问题。
+- **直链分享生命周期与管理增强**：支持在 `config.yaml` 中配置 `share_archive_days`（默认 90 天压缩归档）、`share_delete_days`（默认 180 天清理磁盘）与 `share_max_disk_mb`（默认不限制），始终保留数据库记录并保护永久分享；管理后台支持查看磁盘状态、按名称/短码及自定义时间范围筛选，并允许重新编辑已失效/已取消（磁盘文件仍存在）的分享。
+- **常用工具与移动端交互优化**：软件下载页新增全部分类下拉筛选并优化移动端竖排问题；图片工具统一支持点击放大预览；图片压缩新增「开始压缩」与单张删除；批量重命名与 ZIP 打包统一支持 20000 文件 / 1 GB 上限与分页；文本比对与正则测试新增 20 万字符性能保护。
 - **图片工具交互与预览增强**：为 [ImageBase64Tool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageBase64Tool.tsx)、[ImageCompressTool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageCompressTool.tsx)、[ImageRectCropTool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageRectCropTool.tsx) 与 [BrowserScreenImageTool.tsx](file:///data/code/toolocal/frontend/src/tools/BrowserScreenImageTool.tsx) 统一增加点击放大预览；图片压缩新增「开始压缩」与单张删除功能；分辨率检测新增 MIME 类型、方向与修改时间展示。
 - **批量重命名与 ZIP 打包增强**：[BatchRenameTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchRenameTool.tsx) 支持自定义序号分隔符与重命名结果 CSV 导出；[BatchRenameTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchRenameTool.tsx) 与 [ZipCreatorTool.tsx](file:///data/code/toolocal/frontend/src/tools/ZipCreatorTool.tsx) 统一增加 20000 文件 / 1 GB 上限保护与每页 50 条分页展示。
 - **全量工具组件德语（Deutsch）翻译与语言选择器**：
