@@ -4,22 +4,14 @@
 
 ## Unreleased
 
+## v0.1.6 (2026-12-06)
+
 ### ✨ Features
 - **全局登入口令验证**：新增浅色极简网格线条登录页，与 SQLite `ip_whitelist` 表实现「或」绑定（`auth_enabled` 默认开启）；支持密码复杂度校验（至少 8 位含大小写字母与数字）、连续错误 5 次锁定 5 分钟，口令会话当天内有效。
 - **本机 IP 查看**：新增 `/api/my-ip` 接口与前端工具，展示服务端识别的真实客户端 IP 及代理请求头明细。
 - **软件仓库在线预览与权限增强**：支持文本/代码/Markdown/图片/PDF 在线预览（大文件采用 `Range` 64KB 动态分块加载）、单文件阅读/下载密码保护（`meta.json` `passwords`，默认不开启），以及管理员独立全页编辑（重命名、改说明、改脚本内容、重新上传替换）。
 - **常用命令管理员维护**：管理员在常用命令页面可直接新增、编辑与删除自定义命令。
 - **直链分享编辑与历史保留**：支持修改分享的提取码、最大下载次数与到期时间；取消分享改为软删除（`status = 'revoked'`），完整保留历史分享与审计记录。
-
-### ⚡ Optimizations
-- **直链分享编辑弹窗**：管理后台直链分享编辑改为内联弹窗，支持「永久有效 / 临时有效」一键切换与日期时间选择器（`datetime-local`），替代原有连续 `window.prompt`。
-
-### 🐞 Bug Fixes
-- **直链分享永久/临时转换**：修复后端 `UpdateFileShare` 将空字符串直接写入 `expires_at` 导致临时链接转为永久链接后被误判过期的问题，空值统一存为 SQL `NULL` 并支持常见时间格式解析。
-
-## v0.1.6 (2026-12-06)
-
-### ✨ Features
 - **首页收藏与最近使用**：首页顶部新增「我的收藏」和「最近使用」（默认各显示 5 个，支持展开/收起，缓存于 `localStorage`），顶部导航栏新增「首页」入口。
 - **软件直链复制**：软件下载列表每个资源新增「复制直链」按钮，方便 Linux 下 `curl` / `wget` 下载。
 - **RAID 容量计算器**：支持 RAID 0/1/5/6/10、热备盘、SSD（240G~3840G）与 SATA（4T/8T/16T）快捷规格，底部附计算规则与适用场景。
@@ -33,11 +25,13 @@
   - 为 `frontend/src/tools/` 下全部工具组件（含 [CommandLookupTool.tsx](file:///data/code/toolocal/frontend/src/tools/CommandLookupTool.tsx) 文档速查页与 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理页）补全中/英/德三语翻译。
 
 ### ⚡ Optimizations & Security
+- **直链分享编辑弹窗**：管理后台直链分享编辑改为内联弹窗，支持「永久有效 / 临时有效」一键切换与日期时间选择器（`datetime-local`），替代原有连续 `window.prompt`。
 - **受信任代理 IP 提取**：`config.yaml` 新增 `trusted_proxies`，统一 `middleware.ClientIP` 与 `handler.extractIP`，防止未受信任来源伪造 `X-Forwarded-For` / `X-Real-IP`。
 - **直链提取码限流**：同一 `code + IP` 连续输错 5 次提取码锁定 5 分钟（返回 `429`）。
 - **管理端上传加固**：禁止上传 `meta.json` 与 `*.desc.txt` 防止覆盖元数据；全局注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` 安全响应头。
 
 ### 🐞 Bug Fixes
+- **直链分享永久/临时转换**：修复后端 `UpdateFileShare` 将空字符串直接写入 `expires_at` 导致临时链接转为永久链接后被误判过期的问题，空值统一存为 SQL `NULL` 并支持常见时间格式解析。
 - **图片分辨率工具**：修复图片上传预览 URL 提前释放问题，并优化上传栏与大号分辨率卡片布局。
 - **菜单栏与搜索下拉多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中顶部「工具」下拉菜单分组标题、工具名称、「文档」下拉项及搜索结果列表未随语言切换（始终显示中文）的问题。
 
