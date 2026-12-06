@@ -84,6 +84,7 @@ import { RaidCalcTool } from './tools/RaidCalcTool'
 import { ImageRectCropTool } from './tools/ImageRectCropTool'
 import { SmartctlTool } from './tools/SmartctlTool'
 import { JsonKeyExtractTool } from './tools/JsonKeyExtractTool'
+import { MyIpTool } from './tools/MyIpTool'
 import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
 import { useI18n, type Language } from './i18n'
 
@@ -115,6 +116,7 @@ const TOOLS: ToolItem[] = [
   { id: 'api-tester', name: 'Web 接口测试', nameEn: 'Web API Tester', nameDe: 'Web-API-Tester', category: 'network', icon: Send, component: ApiTesterTool },
   { id: 'http', name: 'HTTP 状态码', nameEn: 'HTTP Status Codes', nameDe: 'HTTP-Statuscodes', category: 'network', icon: Globe, component: HttpStatusTool },
   { id: 'ip-calc', name: 'IP 计算器/网段', nameEn: 'IP / Subnet Calculator', nameDe: 'IP- / Subnetz-Rechner', category: 'network', icon: Network, component: IpTool },
+  { id: 'my-ip', name: '本机 IP 查看', nameEn: 'My IP Address', nameDe: 'Meine IP-Adresse', category: 'network', icon: Globe, component: MyIpTool },
   { id: 'net-test', name: 'Ping / 端口测试', nameEn: 'Ping / Port Test', nameDe: 'Ping- / Port-Test', category: 'network', icon: Activity, component: NetTestTool },
   { id: 'browser-screen-image', name: '浏览器/屏幕/图片分辨率', nameEn: 'Browser / Screen / Image Res', nameDe: 'Browser- / Bildschirm- / Bildauflösung', category: 'network', icon: Monitor, component: BrowserScreenImageTool },
   { id: 'timestamp', name: '时间戳转换', nameEn: 'Timestamp Converter', nameDe: 'Zeitstempel-Konverter', category: 'network', icon: Clock, component: TimestampTool },
@@ -361,6 +363,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
   'img-rect-crop': '图片 抠图 裁剪 rect x y width height json 坐标 框选',
   'hash': 'hash md5 sha256 sha512 校验',
   'ip-calc': 'ip cidr 子网掩码 网段',
+  'my-ip': 'ip 本机 公网 内网 出口 ip 查看',
   'net-test': 'ping 端口 连通性 探测',
   'img-b64': '图片 base64 转换',
   'excel-csv': 'excel xlsx csv 表格',

@@ -4,6 +4,7 @@ import (
 	"compress/gzip"
 	"context"
 	"embed"
+	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
@@ -90,6 +91,16 @@ func main() {
 	mux.HandleFunc("GET /api/auth/status", authHandler.Status)
 	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
 	mux.HandleFunc("POST /api/auth/logout", authHandler.Logout)
+	mux.HandleFunc("GET /api/my-ip", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]string{
+			"ip":              middleware.ClientIP(r),
+			"remote_addr":     r.RemoteAddr,
+			"x_forwarded_for": r.Header.Get("X-Forwarded-For"),
+			"x_real_ip":       r.Header.Get("X-Real-IP"),
+			"user_agent":      r.UserAgent(),
+		})
+	})
 	mux.HandleFunc("POST /api/files", fileHandler.Upload)
 	mux.HandleFunc("GET /api/share/config", fileHandler.ShareConfig)
 	mux.HandleFunc("GET /d/{code}", fileHandler.Download)
