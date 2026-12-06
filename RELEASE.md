@@ -2,7 +2,7 @@
 
 > **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
 
-## v0.1.6 (2026-12-06)
+## v0.1.2 (2026-12-06)
 
 ### ✨ Features
 - **全局登入口令验证**：新增浅色极简网格线条登录页，与 SQLite `ip_whitelist` 表实现「或」绑定（`auth_enabled` 默认开启）；支持密码复杂度校验（至少 8 位含大小写字母与数字）、连续错误 5 次锁定 5 分钟，口令会话当天内有效。
@@ -43,7 +43,7 @@
 - **菜单栏与搜索下拉多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中顶部「工具」下拉菜单分组标题、工具名称、「文档」下拉项及搜索结果列表未随语言切换（始终显示中文）的问题，并修复「软件」菜单项硬编码中文及 `DownloadsTool` 分类名称未翻译的问题。
 - **图片区域抠图步长修复**：归一化坐标输入框步长调整为 `step=0.01`。
 
-## v0.1.5 (2026-12-05)
+## v0.1.1 (2026-12-05)
 
 ### ✨ Features
 - **新增德语（Deutsch）多语言支持**：
@@ -71,7 +71,7 @@
 - **非 HTTPS 内网环境兼容性修复**：[HashTool.tsx](file:///data/code/toolocal/frontend/src/tools/HashTool.tsx) 增加纯 JS SHA-256 降级与哈希比对；[UuidTool.tsx](file:///data/code/toolocal/frontend/src/tools/UuidTool.tsx) 增加 `crypto.getRandomValues` 降级。
 - **工具逻辑与时区修复**：修复 [DateCalcTool.tsx](file:///data/code/toolocal/frontend/src/tools/DateCalcTool.tsx) UTC/本地时区混算偏差、[CronTool.tsx](file:///data/code/toolocal/frontend/src/tools/CronTool.tsx) 年份报错与双向同步、[RegexTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegexTool.tsx) `g` 标志控制、[SqlTool.tsx](file:///data/code/toolocal/frontend/src/tools/SqlTool.tsx) 压缩破坏字符串问题及 [RadixTool.tsx](file:///data/code/toolocal/frontend/src/tools/RadixTool.tsx) 非法输入回弹。
 
-## v0.1.4 (2026-12-03 ~ 2026-12-04)
+## v0.1.0 (2026-12-03 ~ 2026-12-04)
 
 ### ✨ Features
 - **全量首页与三段式导航**：顶部精简为「工具」「文档」「软件」三个主菜单，首页展示全部工具与文档入口卡片；支持 URL Hash 路由同步、`⌘K`/`Ctrl+K` 搜索快捷键、点击外部/`Esc` 关闭下拉、工具页「返回全部工具」入口。
