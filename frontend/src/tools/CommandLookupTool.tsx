@@ -574,32 +574,14 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
     <ToolCard
       actions={
         isAdmin ? (
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-neutral-200 p-0.5 text-xs dark:border-neutral-800">
-              <button
-                type="button"
-                onClick={() => switchListMode('pagination')}
-                className={`rounded-md px-2 py-1 transition ${listMode === 'pagination' ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'text-neutral-500'}`}
-              >
-                {t('分页', 'Paged', 'Seiten')}
-              </button>
-              <button
-                type="button"
-                onClick={() => switchListMode('lazy')}
-                className={`rounded-md px-2 py-1 transition ${listMode === 'lazy' ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'text-neutral-500'}`}
-              >
-                {t('懒加载', 'Lazy', 'Lazy')}
-              </button>
-            </div>
-            <button
-              type="button"
-              onClick={() => setCmdForm({ cat: cat === 'all' ? 'linux' : cat, title: '', cmd: '', desc: '', params: '', metrics: '' })}
-              className={btnPrimary}
-            >
-              <Plus className="h-3.5 w-3.5" />
-              {t('新增命令', 'New Command', 'Neuer Befehl')}
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setCmdForm({ cat: cat === 'all' ? 'linux' : cat, title: '', cmd: '', desc: '', params: '', metrics: '' })}
+            className={btnPrimary}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t('新增命令', 'New Command', 'Neuer Befehl')}
+          </button>
         ) : undefined
       }
       title={t('常用命令', 'Common Commands', 'Häufige Befehle')}

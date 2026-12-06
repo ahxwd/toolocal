@@ -63,6 +63,9 @@ export function AdminTool() {
     show_time: false,
   })
   const [wmSaving, setWmSaving] = useState(false)
+  const [listMode, setListMode] = useState<'pagination' | 'lazy'>('pagination')
+  const [pageSize, setPageSize] = useState(20)
+  const [listSaving, setListSaving] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState('')
 
@@ -134,6 +137,31 @@ export function AdminTool() {
       if (data?.config) setWmConfig(data.config)
     } catch {
       // ignore
+    }
+    try {
+      const lcRes = await fetch('api/ui/list-config')
+      if (lcRes.ok) {
+        const lc = await lcRes.json()
+        if (lc.list_mode === 'lazy' || lc.list_mode === 'pagination') setListMode(lc.list_mode)
+        if (typeof lc.page_size === 'number') setPageSize(lc.page_size)
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const saveListConfig = async () => {
+    setListSaving(true); setErr(''); setMsg('')
+    const res = await fetch('api/admin/ui/list-config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ list_mode: listMode, page_size: pageSize }),
+    })
+    setListSaving(false)
+    if (res.ok) {
+      setMsg(t('列表展示设置已保存，对全部用户生效', 'List display settings saved for all users', 'Listeneinstellungen gespeichert'))
+    } else {
+      setErr(t('保存列表设置失败', 'Failed to save list settings', 'Speichern fehlgeschlagen'))
     }
   }
 
@@ -721,6 +749,37 @@ export function AdminTool() {
               </button>
               <button type="button" onClick={saveWatermark} disabled={wmSaving} className={btnPrimary}>
                 {wmSaving ? t('保存中...', 'Saving...', 'Speichern...') : t('保存并应用', 'Save & Apply', 'Speichern & Anwenden')}
+              </button>
+            </div>
+
+            <div className="mt-6 space-y-3 rounded-xl border border-neutral-200/70 p-4 dark:border-neutral-800/60">
+              <h3 className="text-sm font-semibold">{t('列表展示模式（对全部用户生效）', 'List Display Mode (Global)', 'Listenanzeigemodus (Global)')}</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
+                <label className="flex flex-col gap-1">
+                  <span className="text-neutral-500">{t('展示模式', 'Mode', 'Modus')}</span>
+                  <select
+                    value={listMode}
+                    onChange={(e) => setListMode(e.target.value as 'pagination' | 'lazy')}
+                    className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+                  >
+                    <option value="pagination">{t('分页（上一页 / 下一页）', 'Pagination', 'Seitennummerierung')}</option>
+                    <option value="lazy">{t('懒加载（滚动自动加载）', 'Lazy Load (Auto-scroll)', 'Lazy Load (Auto)')}</option>
+                  </select>
+                </label>
+                <label className="flex flex-col gap-1">
+                  <span className="text-neutral-500">{t('每页 / 每次加载条数', 'Page Size', 'Seitengröße')}</span>
+                  <input
+                    type="number"
+                    min={5}
+                    max={200}
+                    value={pageSize}
+                    onChange={(e) => setPageSize(Math.max(5, Math.min(200, Number(e.target.value) || 20)))}
+                    className={inputCls}
+                  />
+                </label>
+              </div>
+              <button type="button" onClick={saveListConfig} disabled={listSaving} className={btnPrimary}>
+                {listSaving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存列表设置', 'Save List Settings', 'Einstellungen speichern')}
               </button>
             </div>
           </div>
