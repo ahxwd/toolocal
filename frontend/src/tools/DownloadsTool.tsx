@@ -50,6 +50,20 @@ function getPreviewKind(name: string): 'markdown' | 'text' | 'image' | 'pdf' | n
 
 export function DownloadsTool() {
   const { t } = useI18n()
+
+  const translateCategory = (cat: string) => {
+    const map: Record<string, string> = {
+      默认分类: t('默认分类', 'Default', 'Standard'),
+      运维工具: t('运维工具', 'Ops Tools', 'Ops-Tools'),
+      开发工具: t('开发工具', 'Dev Tools', 'Entwickler-Tools'),
+      系统工具: t('系统工具', 'System Tools', 'System-Tools'),
+      网络工具: t('网络工具', 'Network Tools', 'Netzwerk-Tools'),
+      常用脚本: t('常用脚本', 'Scripts', 'Skripte'),
+      文档资料: t('文档资料', 'Documents', 'Dokumente'),
+      安装包: t('安装包', 'Installers', 'Installationspakete'),
+    }
+    return map[cat] || cat
+  }
   const [items, setItems] = useState<DownloadItem[]>([])
   const [categories, setCategories] = useState<DownloadCategory[]>([])
   const [dir, setDir] = useState('')
@@ -370,7 +384,7 @@ export function DownloadsTool() {
               >
                 {categories.map((c) => (
                   <option key={c.name} value={c.name}>
-                    {c.name} ({c.count})
+                    {translateCategory(c.name)} ({c.count})
                   </option>
                 ))}
                 <option value="__new__">{t('+ 新建分类目录...', '+ New Category...', '+ Neue Kategorie...')}</option>
@@ -693,7 +707,7 @@ export function DownloadsTool() {
                       : 'theme-input border border-neutral-200/60 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300'
                   }`}
                 >
-                  {cat.name} ({cat.count})
+                  {translateCategory(cat.name)} ({cat.count})
                 </button>
               ))}
               {isAdmin && selectedCat !== '全部' && (
@@ -735,7 +749,7 @@ export function DownloadsTool() {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-200/50 bg-neutral-50/70 px-4 py-2.5 dark:border-neutral-800/40 dark:bg-neutral-900/40">
                     <div className="flex items-center gap-2">
                       <FolderOpen className="h-4 w-4 text-neutral-500" />
-                      <span className="text-sm font-semibold">{catName}</span>
+                      <span className="text-sm font-semibold">{translateCategory(catName)}</span>
                       <span className="rounded bg-neutral-200/70 px-1.5 py-0.5 text-xs text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
                         {catItems.length}
                       </span>
