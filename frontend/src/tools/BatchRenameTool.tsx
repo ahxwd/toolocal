@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
 import JSZip from 'jszip'
-import { AlertTriangle, Archive, Download, FileEdit, FolderPlus, Trash2, X } from 'lucide-react'
+import { AlertTriangle, Archive, Download, FileEdit, FileSpreadsheet, FolderPlus, Trash2, X } from 'lucide-react'
 import { useI18n } from '../i18n'
 
 interface FileEntry {
@@ -41,6 +41,7 @@ export function BatchRenameTool() {
   const [startNum, setStartNum] = useState(1)
   const [stepNum, setStepNum] = useState(1)
   const [padDigits, setPadDigits] = useState(3)
+  const [separator, setSeparator] = useState('_')
   const [caseMode, setCaseMode] = useState<CaseMode>('none')
   const [extMode, setExtMode] = useState<ExtMode>('keep')
   const [customExt, setCustomExt] = useState('')
@@ -91,7 +92,7 @@ export function BatchRenameTool() {
       if (numberPos !== 'none') {
         const numVal = startNum + idx * stepNum
         const numStr = String(numVal).padStart(Math.max(1, padDigits), '0')
-        stem = numberPos === 'prefix' ? `${numStr}_${stem}` : `${stem}_${numStr}`
+        stem = numberPos === 'prefix' ? `${numStr}${separator}${stem}` : `${stem}${separator}${numStr}`
       }
 
       if (caseMode === 'lower') stem = stem.toLowerCase()
@@ -129,6 +130,7 @@ export function BatchRenameTool() {
     startNum,
     stepNum,
     padDigits,
+    separator,
     caseMode,
     extMode,
     customExt,
@@ -154,6 +156,37 @@ export function BatchRenameTool() {
     } finally {
       setPacking(false)
     }
+  }
+
+  const handleExportCsv = () => {
+    if (renamedList.length === 0) return
+    const esc = (v: string) => `"${v.replace(/"/g, '""')}"`
+    const header = [
+      t('原文件名', 'Original Name', 'Originalname'),
+      t('新文件名', 'New Name', 'Neuer Name'),
+      t('文件大小', 'Size', 'Größe'),
+      t('状态', 'Status', 'Status'),
+    ]
+      .map(esc)
+      .join(',')
+    const rows = renamedList.map((item) =>
+      [
+        item.oldName,
+        item.newName,
+        formatSize(item.file.size),
+        item.hasConflict ? t('重名冲突', 'Conflict', 'Konflikt') : t('正常', 'OK', 'OK'),
+      ]
+        .map(esc)
+        .join(',')
+    )
+    const csv = `\uFEFF${header}\n${rows.join('\n')}`
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = 'rename-result.csv'
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   const handleDownloadSingle = (file: File, newName: string) => {
@@ -202,6 +235,14 @@ export function BatchRenameTool() {
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 {t('清空列表', 'Clear List', 'Liste leeren')}
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                {t('导出 CSV', 'Export CSV', 'CSV exportieren')}
               </button>
               <button
                 type="button"
@@ -279,7 +320,7 @@ export function BatchRenameTool() {
             <option value="prefix">{t('编号作为前缀 (001_name)', 'Number as prefix (001_name)', 'Nummer als Präfix (001_name)')}</option>
             <option value="suffix">{t('编号作为后缀 (name_001)', 'Number as suffix (name_001)', 'Nummer als Suffix (name_001)')}</option>
           </select>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-4 gap-1.5">
             <div>
               <label className="block text-[11px] text-slate-500 mb-0.5">{t('起始', 'Start', 'Start')}</label>
               <input
@@ -307,6 +348,16 @@ export function BatchRenameTool() {
                 max={8}
                 value={padDigits}
                 onChange={(e) => setPadDigits(Math.max(1, Number(e.target.value) || 1))}
+                className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white"
+              />
+            </div>
+            <div>
+              <label className="block text-[11px] text-slate-500 mb-0.5">{t('分隔符', 'Separator', 'Trennzeichen')}</label>
+              <input
+                type="text"
+                value={separator}
+                onChange={(e) => setSeparator(e.target.value)}
+                placeholder="_"
                 className="w-full px-2 py-1 text-xs rounded-lg border border-slate-200 bg-white"
               />
             </div>
