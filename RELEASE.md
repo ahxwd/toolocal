@@ -1,8 +1,14 @@
 # Release Notes
 
-> **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
+> **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased
+
+### ✨ Features
+- **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
 
 ## Unreleased
+
+### ✨ Features
+- **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。
 
 ### ⚡ Optimizations
 - **管理后台无权限自动跳转**：当访问 IP 无 admin 权限时，[AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 自动通过 `window.location.replace('/')` 跳转至根路径，不再停留在 `/admin` 路径。
