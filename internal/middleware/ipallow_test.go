@@ -111,4 +111,36 @@ func TestIPAllowlist(t *testing.T) {
 			t.Fatalf("expected 200 for loopback on empty admin_allow_ips, got %d", rec2.Code)
 		}
 	})
+
+	t.Run("AdminIPAllowlist CIDR and spoofing prevention", func(t *testing.T) {
+		SetTrustedProxies([]string{"127.0.0.1"})
+		defer SetTrustedProxies(nil)
+		h := AdminIPAllowlist([]string{"10.10.0.0/16"}, okHandler)
+
+		cases := []struct {
+			name       string
+			remoteAddr string
+			xff        string
+			wantCode   int
+		}{
+			{"direct allowed CIDR", "10.10.5.8:1234", "", http.StatusOK},
+			{"direct disallowed IP", "192.168.1.50:1234", "", http.StatusForbidden},
+			{"untrusted spoofing XFF", "8.8.8.8:1234", "10.10.0.5", http.StatusForbidden},
+			{"trusted proxy valid XFF", "127.0.0.1:1234", "10.10.0.5", http.StatusOK},
+			{"trusted proxy multi-hop spoofed XFF", "127.0.0.1:1234", "10.10.0.5, 8.8.8.8", http.StatusForbidden},
+		}
+
+		for _, tc := range cases {
+			req := httptest.NewRequest(http.MethodGet, "/api/admin/ping", nil)
+			req.RemoteAddr = tc.remoteAddr
+			if tc.xff != "" {
+				req.Header.Set("X-Forwarded-For", tc.xff)
+			}
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+			if rec.Code != tc.wantCode {
+				t.Fatalf("%s: expected %d, got %d", tc.name, tc.wantCode, rec.Code)
+			}
+		}
+	})
 }
