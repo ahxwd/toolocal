@@ -57,7 +57,10 @@ export function TextDiffTool() {
   const [mode, setMode] = useState<'line' | 'sorted'>('line')
   const [ignoreEmpty, setIgnoreEmpty] = useState(true)
 
-  const diff = useMemo(() => computeLineDiff(left, right), [left, right])
+  const MAX_DIFF_CHARS = 200_000
+  const isTooLarge = left.length > MAX_DIFF_CHARS || right.length > MAX_DIFF_CHARS
+
+  const diff = useMemo(() => (isTooLarge ? [] : computeLineDiff(left, right)), [left, right, isTooLarge])
   const added = diff.filter((d) => d.type === 'add').length
   const deleted = diff.filter((d) => d.type === 'del').length
 
@@ -101,7 +104,16 @@ export function TextDiffTool() {
       }
     >
       <div className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        {isTooLarge && (
+        <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
+          {t(
+            `单侧文本超过 ${MAX_DIFF_CHARS.toLocaleString()} 字符上限，已暂停实时 Diff 计算以防浏览器卡死。`,
+            `Text exceeds ${MAX_DIFF_CHARS.toLocaleString()} character limit; live diff paused to prevent browser freeze.`,
+            `Text überschreitet ${MAX_DIFF_CHARS.toLocaleString()} Zeichen; Live-Diff pausiert.`
+          )}
+        </div>
+      )}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-neutral-500">{t('原文本', 'Original Text', 'Originaltext')}</span>
             <textarea rows={8} value={left} onChange={(e) => setLeft(e.target.value)} className={textareaCls} />

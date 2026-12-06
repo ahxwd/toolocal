@@ -13,6 +13,13 @@ export function RegexTool() {
 
   const result = useMemo(() => {
     if (!pattern) return { matches: [], replaced: text, error: '' }
+    if (text.length > 200_000) {
+      return {
+        matches: [],
+        replaced: text,
+        error: t('测试文本超过 200,000 字符上限，已暂停实时匹配以防卡死', 'Test text exceeds 200,000 chars; matching paused to prevent freeze', 'Testtext überschreitet 200.000 Zeichen; Abgleich pausiert'),
+      }
+    }
     try {
       const re = new RegExp(pattern, flags)
       const matches: { match: string; index: number; groups: string[]; named?: Record<string, string> }[] = []
