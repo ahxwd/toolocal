@@ -38,6 +38,7 @@ type Config struct {
 	PageSize           int             `json:"page_size"`
 	SiteName           string          `json:"site_name"`
 	SiteDescription    string          `json:"site_description"`
+	Timezone           string          `json:"timezone"`
 	AccessLog          LogConfig       `json:"access_log"`
 	ShareLog           LogConfig       `json:"share_log"`
 	Watermark          WatermarkConfig `json:"watermark"`
@@ -59,6 +60,7 @@ func Default() *Config {
 		PageSize:           20,
 		SiteName:           "TooLocal",
 		SiteDescription:    "内网效率工具箱",
+		Timezone:           "Asia/Shanghai",
 		AccessLog: LogConfig{
 			Enabled:       true,
 			File:          "./logs/access.log",
@@ -154,6 +156,10 @@ func Load(path string) *Config {
 		case "site_description":
 			if val != "" {
 				cfg.SiteDescription = val
+			}
+		case "timezone":
+			if val != "" {
+				cfg.Timezone = val
 			}
 		}
 		if !isIndented {

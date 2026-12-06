@@ -48,6 +48,13 @@ func main() {
 	flag.Parse()
 
 	cfg := config.Load(*configPath)
+	if cfg.Timezone != "" {
+		if loc, err := time.LoadLocation(cfg.Timezone); err == nil {
+			time.Local = loc
+		} else {
+			log.Printf("无效的时区配置 %q，保持系统默认时区: %v", cfg.Timezone, err)
+		}
+	}
 	listenPort := cfg.Port
 	if *port > 0 {
 		listenPort = *port

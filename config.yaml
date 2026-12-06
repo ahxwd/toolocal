@@ -6,6 +6,10 @@
 site_name: TooLocal
 site_description: 内网效率工具箱
 
+# 时区设置（用于服务端日志、水印时间与到期时间等）：
+#   常见值：Asia/Shanghai、UTC、Asia/Tokyo、Europe/London、Europe/Berlin、America/New_York
+timezone: "Asia/Shanghai"
+
 # 服务监听起始端口（若被占用将自动顺延，默认 8080）：
 #   也可通过命令行参数 --port 覆盖。
 port: 8080
