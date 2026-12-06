@@ -14,6 +14,7 @@ interface ShareItem {
   extract_code: string
   expires_at: string | null
   created_at: string
+  disk_status?: 'exists' | 'archived' | 'missing'
 }
 
 interface AuditLog {
@@ -84,6 +85,8 @@ export function AdminTool() {
 
   // Shares & Audit
   const [shares, setShares] = useState<ShareItem[]>([])
+  const [shareQuery, setShareQuery] = useState('')
+  const [shareTimeFilter, setShareTimeFilter] = useState<'all' | 'today' | '7d' | '30d'>('all')
   const [editingShare, setEditingShare] = useState<ShareItem | null>(null)
   const [editExtractCode, setEditExtractCode] = useState('')
   const [editMaxDownloads, setEditMaxDownloads] = useState('0')
@@ -487,6 +490,24 @@ export function AdminTool() {
 
         {tab === 'shares' && (
           <div className="space-y-5">
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <input
+                value={shareQuery}
+                onChange={(e) => setShareQuery(e.target.value)}
+                placeholder={t('按文件名或短码搜索...', 'Search by filename or code...', 'Nach Dateiname oder Code suchen...')}
+                className={`${inputCls} w-full sm:w-64`}
+              />
+              <select
+                value={shareTimeFilter}
+                onChange={(e) => setShareTimeFilter(e.target.value as 'all' | 'today' | '7d' | '30d')}
+                className={`${selectCls} w-auto`}
+              >
+                <option value="all">{t('全部时间', 'All Time', 'Alle Zeiten')}</option>
+                <option value="today">{t('今天', 'Today', 'Heute')}</option>
+                <option value="7d">{t('最近 7 天', 'Last 7 Days', 'Letzte 7 Tage')}</option>
+                <option value="30d">{t('最近 30 天', 'Last 30 Days', 'Letzte 30 Tage')}</option>
+              </select>
+            </div>
             <div className="overflow-x-auto rounded-xl border border-neutral-200/60 dark:border-neutral-800/50">
               <table className="w-full text-left text-xs">
                 <thead className="theme-surface bg-neutral-50 text-neutral-500 dark:bg-neutral-900 dark:text-neutral-400">
@@ -501,7 +522,28 @@ export function AdminTool() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-200/50 dark:divide-neutral-800/50">
-                  {shares.map((s) => {
+                  {shares
+                    .filter((s) => {
+                      const q = shareQuery.trim().toLowerCase()
+                      if (q && !s.original_name.toLowerCase().includes(q) && !s.code.toLowerCase().includes(q)) {
+                        return false
+                      }
+                      if (shareTimeFilter !== 'all') {
+                        const created = new Date(s.created_at).getTime()
+                        const now = Date.now()
+                        if (shareTimeFilter === 'today') {
+                          const start = new Date()
+                          start.setHours(0, 0, 0, 0)
+                          if (created < start.getTime()) return false
+                        } else if (shareTimeFilter === '7d' && now - created > 7 * 86400_000) {
+                          return false
+                        } else if (shareTimeFilter === '30d' && now - created > 30 * 86400_000) {
+                          return false
+                        }
+                      }
+                      return true
+                    })
+                    .map((s) => {
                     const status = (s as ShareItem & { status?: string }).status
                     const expired = status === 'expired' || (s.expires_at ? new Date(s.expires_at).getTime() < Date.now() : false)
                     const revoked = status === 'revoked'
@@ -523,24 +565,43 @@ export function AdminTool() {
                         <td className="px-3 py-2 font-mono">{s.download_count} / {s.max_downloads || '∞'}</td>
                         <td className="px-3 py-2 font-mono">{s.extract_code || t('无', 'None', 'Keine')}</td>
                         <td className="px-3 py-2">
-                          <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
-                            isValid
-                              ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
-                              : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
-                          }`}>
-                            {statusLabel}
-                          </span>
+                          <div className="flex flex-wrap items-center gap-1">
+                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                              isValid
+                                ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
+                            }`}>
+                              {statusLabel}
+                            </span>
+                            {!s.expires_at && (
+                              <span className="rounded bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300">
+                                {t('永久', 'Permanent', 'Dauerhaft')}
+                              </span>
+                            )}
+                            {s.disk_status === 'archived' && (
+                              <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:bg-amber-950/60 dark:text-amber-300">
+                                {t('已归档', 'Archived', 'Archiviert')}
+                              </span>
+                            )}
+                            {s.disk_status === 'missing' && (
+                              <span className="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-medium text-rose-700 dark:bg-rose-950/60 dark:text-rose-300">
+                                {t('磁盘已清理', 'Disk Cleaned', 'Gelöscht')}
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="px-3 py-2">
                           <div className="flex items-center justify-end gap-1.5">
                             <CopyButton text={fullUrl} label={t('链接', 'Link', 'Link')} />
-                            <button
-                              type="button"
-                              onClick={() => editShare(s)}
-                              className="rounded px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
-                            >
-                              {t('编辑', 'Edit', 'Bearbeiten')}
-                            </button>
+                            {s.disk_status !== 'missing' && (
+                              <button
+                                type="button"
+                                onClick={() => editShare(s)}
+                                className="rounded px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                              >
+                                {t('编辑', 'Edit', 'Bearbeiten')}
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setAuditCode(auditCode === s.code ? '' : s.code)}

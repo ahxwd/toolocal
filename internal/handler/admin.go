@@ -40,7 +40,24 @@ func (h *AdminHandler) ListShares(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "查询分享列表失败"})
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+	type shareWithDisk struct {
+		db.FileShare
+		DiskStatus string `json:"disk_status"`
+	}
+	out := make([]shareWithDisk, 0, len(items))
+	for _, it := range items {
+		diskStatus := "missing"
+		if _, err := os.Stat(filepath.Join(h.uploadDir, it.StorageName)); err == nil {
+			diskStatus = "exists"
+		} else if _, err := os.Stat(filepath.Join(h.uploadDir, it.StorageName+".gz")); err == nil {
+			diskStatus = "archived"
+		}
+		out = append(out, shareWithDisk{
+			FileShare:  it,
+			DiskStatus: diskStatus,
+		})
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"items": out})
 }
 
 func (h *AdminHandler) DeleteShare(w http.ResponseWriter, r *http.Request) {

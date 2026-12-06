@@ -36,7 +36,13 @@ func cleanOnce(store *db.Store, uploadDir string, archiveDays, deleteDays, maxDi
 	}
 
 	now := time.Now()
+	protected := make(map[string]bool)
 	for _, item := range items {
+		if item.ExpiresAt == nil {
+			protected[item.StorageName] = true
+			protected[item.StorageName+".gz"] = true
+			continue
+		}
 		filePath := filepath.Join(uploadDir, item.StorageName)
 		gzPath := filePath + ".gz"
 		age := now.Sub(item.CreatedAt)
@@ -60,7 +66,7 @@ func cleanOnce(store *db.Store, uploadDir string, archiveDays, deleteDays, maxDi
 	}
 
 	if maxDiskMB > 0 {
-		enforceMaxDisk(uploadDir, int64(maxDiskMB)*1024*1024)
+		enforceMaxDisk(uploadDir, int64(maxDiskMB)*1024*1024, protected)
 	}
 }
 
@@ -86,13 +92,14 @@ func gzipFile(src, dst string) error {
 	return gw.Close()
 }
 
-func enforceMaxDisk(dir string, maxBytes int64) {
+func enforceMaxDisk(dir string, maxBytes int64, protected map[string]bool) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return
 	}
 	type fileInfo struct {
 		path    string
+		name    string
 		size    int64
 		modTime time.Time
 	}
@@ -107,8 +114,12 @@ func enforceMaxDisk(dir string, maxBytes int64) {
 			continue
 		}
 		total += info.Size()
+		if protected[e.Name()] {
+			continue
+		}
 		files = append(files, fileInfo{
 			path:    filepath.Join(dir, e.Name()),
+			name:    e.Name(),
 			size:    info.Size(),
 			modTime: info.ModTime(),
 		})
