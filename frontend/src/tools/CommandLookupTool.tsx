@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Search, ChevronDown, ChevronUp, Plus, Pencil, Trash2 } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
@@ -358,6 +358,7 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
   const [pageSize, setPageSize] = useState(20)
   const [page, setPage] = useState(1)
   const [visibleCount, setVisibleCount] = useState(20)
+  const lazySentinelRef = useRef<HTMLDivElement | null>(null)
   const [cmdForm, setCmdForm] = useState<{
     id?: number
     cat: string
@@ -460,6 +461,22 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
       )
     })
   }, [cat, query, allCommands])
+
+  useEffect(() => {
+    if (listMode !== 'lazy' || visibleCount >= filtered.length) return
+    const el = lazySentinelRef.current
+    if (!el) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => c + pageSize)
+        }
+      },
+      { rootMargin: '120px' }
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [listMode, visibleCount, filtered.length, pageSize])
 
   const toggleExpand = (key: string) => {
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }))
@@ -743,10 +760,8 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
             </div>
           )}
           {listMode === 'lazy' && visibleCount < filtered.length && (
-            <div className="flex justify-center pt-2">
-              <button type="button" onClick={() => setVisibleCount((c) => c + pageSize)} className={btnSecondary}>
-                {t(`加载更多（剩余 ${filtered.length - visibleCount} 条）`, `Load More (${filtered.length - visibleCount} left)`, `Mehr laden (${filtered.length - visibleCount})`)}
-              </button>
+            <div ref={lazySentinelRef} className="flex justify-center py-3 text-xs text-neutral-400">
+              {t(`正在加载更多（剩余 ${filtered.length - visibleCount} 条）...`, `Loading more (${filtered.length - visibleCount} left)...`, `Lade mehr...`)}
             </div>
           )}
         </div>
