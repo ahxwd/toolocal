@@ -79,7 +79,11 @@ func main() {
 		TrustedProxies:     cfg.TrustedProxies,
 	})
 	sysSettings := store.GetSystemSettings()
-	authHandler := handler.NewAuthHandler(store, sysSettings.AuthEnabled)
+	if sysSettings.AuthEnabled != cfg.AuthEnabled {
+		sysSettings.AuthEnabled = cfg.AuthEnabled
+		_ = store.SaveSystemSettings(sysSettings)
+	}
+	authHandler := handler.NewAuthHandler(store, cfg.AuthEnabled)
 
 	store.InitWatermarkConfigIfEmpty(db.WatermarkConfig{
 		Enabled:    cfg.Watermark.Enabled,
