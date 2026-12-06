@@ -106,16 +106,18 @@ export function AdminTool() {
 
   const checkAccess = async () => {
     try {
-      const res = await fetch('api/admin/ping')
-      if (res.status === 403 || !res.ok) {
-        window.location.replace('/')
+      const base = window.location.pathname.replace(/\/admin\/?$/, '/')
+      const pingUrl = `${base.endsWith('/') ? base : `${base}/`}api/admin/ping`
+      const res = await fetch(pingUrl)
+      if (!res.ok) {
+        setAllowed(false)
         return
       }
       const data = await res.json()
       setAllowed(true)
       setClientIp(data.ip || '')
     } catch {
-      window.location.replace('/')
+      setAllowed(false)
     }
   }
 

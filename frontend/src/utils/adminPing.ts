@@ -7,7 +7,9 @@ let cachedAdminPromise: Promise<boolean> | null = null
  */
 export function checkIsAdmin(): Promise<boolean> {
   if (!cachedAdminPromise) {
-    cachedAdminPromise = fetch('api/admin/ping')
+    const base = window.location.pathname.replace(/\/admin\/?$/, '/')
+    const pingUrl = `${base.endsWith('/') ? base : `${base}/`}api/admin/ping`
+    cachedAdminPromise = fetch(pingUrl)
       .then((res) => res.ok)
       .catch(() => false)
   }
