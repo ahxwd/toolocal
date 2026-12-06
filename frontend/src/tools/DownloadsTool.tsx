@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { marked } from 'marked'
 import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck, Upload } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls, selectCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
@@ -47,6 +46,27 @@ function getPreviewKind(name: string): 'markdown' | 'text' | 'image' | 'pdf' | n
   if (IMAGE_EXTS.has(ext)) return 'image'
   if (ext === 'pdf') return 'pdf'
   return null
+}
+
+function MarkdownPreview({ content }: { content: string }) {
+  const [html, setHtml] = useState('')
+  useEffect(() => {
+    let cancelled = false
+    import('marked').then(({ marked }) => {
+      if (!cancelled) {
+        setHtml(marked.parse(content) as string)
+      }
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [content])
+  return (
+    <div
+      className="prose prose-sm max-w-none rounded-xl bg-neutral-50/70 p-5 dark:prose-invert dark:bg-neutral-950"
+      dangerouslySetInnerHTML={{ __html: html }}
+    />
+  )
 }
 
 export function DownloadsTool() {
@@ -988,10 +1008,7 @@ export function DownloadsTool() {
               ) : previewState.error ? (
                 <div className="py-12 text-center text-sm text-rose-500">{previewState.error}</div>
               ) : previewState.kind === 'markdown' ? (
-                <div
-                  className="prose prose-sm max-w-none rounded-xl bg-neutral-50/70 p-5 dark:prose-invert dark:bg-neutral-950"
-                  dangerouslySetInnerHTML={{ __html: marked.parse(previewState.textContent || '') as string }}
-                />
+                <MarkdownPreview content={previewState.textContent || ''} />
               ) : previewState.kind === 'text' ? (
                 <div className="flex flex-col gap-3">
                   <pre className="overflow-x-auto rounded-xl bg-neutral-50 p-4 font-mono text-xs leading-relaxed text-neutral-800 dark:bg-neutral-950 dark:text-neutral-200">

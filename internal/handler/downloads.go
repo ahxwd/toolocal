@@ -11,6 +11,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 )
 
@@ -38,7 +39,11 @@ type DownloadItem struct {
 }
 
 type DownloadsHandler struct {
-	dir string
+	dir        string
+	mu         sync.RWMutex
+	cachedAt   time.Time
+	cachedList []DownloadItem
+	cachedCats []DownloadCategory
 }
 
 func NewDownloadsHandler(dir string) *DownloadsHandler {
@@ -83,12 +88,21 @@ func (h *DownloadsHandler) loadMeta() DownloadsMeta {
 	return meta
 }
 
-func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
+func (h *DownloadsHandler) getDownloads() ([]DownloadItem, []DownloadCategory) {
+	h.mu.RLock()
+	if time.Since(h.cachedAt) < 10*time.Second && h.cachedList != nil {
+		items := h.cachedList
+		cats := h.cachedCats
+		h.mu.RUnlock()
+		return items, cats
+	}
+	h.mu.RUnlock()
+
 	meta := h.loadMeta()
 	items := make([]DownloadItem, 0)
 	catCount := map[string]int{}
 
-	err := filepath.WalkDir(h.dir, func(path string, d fs.DirEntry, err error) error {
+	_ = filepath.WalkDir(h.dir, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
@@ -153,11 +167,6 @@ func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
 		catCount[category]++
 		return nil
 	})
-	if err != nil {
-		http.Error(w, "读取工具目录失败", http.StatusInternalServerError)
-		return
-	}
-
 	sort.Slice(items, func(i, j int) bool {
 		if items[i].Category != items[j].Category {
 			if items[i].Category == "默认" {
@@ -188,6 +197,19 @@ func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
 		}
 		return categories[i].Name < categories[j].Name
 	})
+
+	h.mu.Lock()
+	h.cachedList = items
+	h.cachedCats = categories
+	h.cachedAt = time.Now()
+	h.mu.Unlock()
+
+	return items, categories
+}
+
+func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
+	items, categories := h.getDownloads()
+	w.Header().Set("Cache-Control", "private, max-age=5")
 
 	catFilter := strings.TrimSpace(r.URL.Query().Get("cat"))
 	qFilter := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
