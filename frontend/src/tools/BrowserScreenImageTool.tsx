@@ -39,6 +39,7 @@ interface UploadedImageInfo {
   height: number
   aspectRatio: string
   megapixels: string
+  lastModified: string
   previewUrl: string
 }
 
@@ -144,6 +145,7 @@ export function BrowserScreenImageTool() {
   const [browserInfo, setBrowserInfo] = useState<BrowserInfo>(() => parseBrowserInfo())
   const [screenInfo, setScreenInfo] = useState<ScreenInfo>(() => getScreenInfo())
   const [images, setImages] = useState<UploadedImageInfo[]>([])
+  const [zoomedUrl, setZoomedUrl] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
   useEffect(() => {
@@ -181,6 +183,7 @@ export function BrowserScreenImageTool() {
           height: h,
           aspectRatio: `${ratioW}:${ratioH}`,
           megapixels,
+          lastModified: file.lastModified ? new Date(file.lastModified).toLocaleString() : '-',
           previewUrl,
         }
         setImages((prev) => [item, ...prev])
@@ -438,7 +441,9 @@ export function BrowserScreenImageTool() {
                   <img
                     src={img.previewUrl}
                     alt={img.name}
-                    className="h-20 w-20 shrink-0 rounded-lg border border-slate-200 bg-white object-contain dark:border-slate-700 dark:bg-slate-900"
+                    onClick={() => setZoomedUrl(img.previewUrl)}
+                    title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
+                    className="h-28 w-28 shrink-0 cursor-zoom-in rounded-lg border border-slate-200 bg-white object-contain dark:border-slate-700 dark:bg-slate-900"
                   />
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="truncate text-xs font-medium text-slate-500 dark:text-slate-400" title={img.name}>
@@ -457,6 +462,15 @@ export function BrowserScreenImageTool() {
                       <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
                         {formatBytes(img.size)}
                       </span>
+                      <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
+                        {img.type}
+                      </span>
+                      <span className="rounded-md bg-white px-2 py-0.5 font-medium text-slate-700 shadow-xs ring-1 ring-slate-200/80 dark:bg-slate-900 dark:text-slate-300 dark:ring-slate-700">
+                        {img.width > img.height ? t('横屏', 'Landscape', 'Querformat') : img.width < img.height ? t('竖屏', 'Portrait', 'Hochformat') : t('正方形', 'Square', 'Quadratisch')}
+                      </span>
+                    </div>
+                    <div className="text-[11px] text-slate-400 dark:text-slate-500">
+                      {t('修改时间', 'Modified', 'Geändert')}: {img.lastModified}
                     </div>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1.5">
@@ -476,6 +490,19 @@ export function BrowserScreenImageTool() {
           )}
         </div>
       </div>
+      {zoomedUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setZoomedUrl(null)}
+        >
+          <img
+            src={zoomedUrl}
+            alt="preview zoomed"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </ToolCard>
   )
 }
