@@ -2,11 +2,6 @@
 
 > **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
 
-## Unreleased
-
-### ⚡ Optimizations
-- **Web 接口测试布局优化**：在 [ApiTesterTool.tsx](file:///data/code/toolocal/frontend/src/tools/ApiTesterTool.tsx) 中为「超时 (ms):」标签添加防换行处理，并将请求体类型切换与 JSON 美化/校验/压缩按钮调整为同一行紧凑显示。
-
 ## v0.1.6 (2026-12-06)
 
 ### ✨ Features
@@ -26,6 +21,8 @@
 - **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。
 - **资源仓库与常用命令服务端分页**：为 `/api/commands` 与软件下载列表新增服务端分页与懒加载模式，并与全局列表配置同步。
 - **站点名称与描述可配置化**：支持通过 `config.yaml` 配置 `site_name` 与 `site_description`，并在启动时将 `allow_ips` 同步至 SQLite。
+- **图片工具交互与预览增强**：为 [ImageBase64Tool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageBase64Tool.tsx)、[ImageCompressTool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageCompressTool.tsx)、[ImageRectCropTool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageRectCropTool.tsx) 与 [BrowserScreenImageTool.tsx](file:///data/code/toolocal/frontend/src/tools/BrowserScreenImageTool.tsx) 统一增加点击放大预览；图片压缩新增「开始压缩」与单张删除功能；分辨率检测新增 MIME 类型、方向与修改时间展示。
+- **批量重命名与 ZIP 打包增强**：[BatchRenameTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchRenameTool.tsx) 支持自定义序号分隔符与重命名结果 CSV 导出；[BatchRenameTool.tsx](file:///data/code/toolocal/frontend/src/tools/BatchRenameTool.tsx) 与 [ZipCreatorTool.tsx](file:///data/code/toolocal/frontend/src/tools/ZipCreatorTool.tsx) 统一增加 20000 文件 / 1 GB 上限保护与每页 50 条分页展示。
 - **全量工具组件德语（Deutsch）翻译与语言选择器**：
   - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将语言切换按钮升级为下拉选择器，支持直接选择中文 / English / Deutsch。
   - 为 `frontend/src/tools/` 下全部工具组件（含 [CommandLookupTool.tsx](file:///data/code/toolocal/frontend/src/tools/CommandLookupTool.tsx) 文档速查页与 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理页）补全中/英/德三语翻译。
@@ -37,6 +34,8 @@
 - **管理端上传加固**：禁止上传 `meta.json` 与 `*.desc.txt` 防止覆盖元数据；全局注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` 安全响应头。
 - **前端路由与组件懒加载**：将工具组件转为 `React.lazy` 实现代码分割，并跨文档与软件视图缓存 `/api/admin/ping` 结果。
 - **IP 白名单校验缓存**：通过签名 Cookie 缓存 IP 白名单校验结果，并在强制刷新时重新验证；管理后台无权限时自动跳转至根路径。
+- **Web 接口测试与图片 Base64 布局优化**：[ApiTesterTool.tsx](file:///data/code/toolocal/frontend/src/tools/ApiTesterTool.tsx) 修复超时标签折行、对齐 Headers/Body 文本框并移除冗余 JSON 校验成功提示；[ImageBase64Tool.tsx](file:///data/code/toolocal/frontend/src/tools/ImageBase64Tool.tsx) 固定文本框大小并对齐，解码结果独立成行居中展示。
+- **文本工具超长文本性能保护**：[TextDiffTool.tsx](file:///data/code/toolocal/frontend/src/tools/TextDiffTool.tsx) 与 [RegexTool.tsx](file:///data/code/toolocal/frontend/src/tools/RegexTool.tsx) 新增 200,000 字符上限保护，防止超长文本导致浏览器卡死。
 
 ### 🐞 Bug Fixes
 - **直链分享永久/临时转换**：修复后端 `UpdateFileShare` 将空字符串直接写入 `expires_at` 导致临时链接转为永久链接后被误判过期的问题，空值统一存为 SQL `NULL` 并支持常见时间格式解析。
