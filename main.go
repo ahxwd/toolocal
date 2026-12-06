@@ -75,6 +75,7 @@ func main() {
 	}
 	store.SeedListConfig(cfg.ListMode, cfg.PageSize)
 	sysSettings := db.SystemSettings{
+		Timezone:           cfg.Timezone,
 		AuthEnabled:        cfg.AuthEnabled,
 		ShareCodeLength:    cfg.ShareCodeLength,
 		ShareKDFIterations: cfg.ShareKDFIterations,

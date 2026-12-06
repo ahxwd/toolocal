@@ -276,7 +276,7 @@ func (s *Store) ListExpiredOrExhausted() ([]FileShare, error) {
 }
 
 func (s *Store) DeleteByID(id int64) error {
-	_, err := s.db.Exec(`DELETE FROM file_shares WHERE id = ?`, id)
+	_, err := s.db.Exec(`UPDATE file_shares SET status = 'expired' WHERE id = ? AND COALESCE(status, 'active') = 'active'`, id)
 	return err
 }
 
@@ -500,6 +500,7 @@ func (s *Store) SetListConfig(mode string, pageSize int) error {
 
 // SystemSettings holds configurable system settings persisted in SQLite.
 type SystemSettings struct {
+	Timezone           string   `json:"timezone"`
 	AuthEnabled        bool     `json:"auth_enabled"`
 	AccessPassword     string   `json:"access_password,omitempty"`
 	ShareCodeLength    int      `json:"share_code_length"`

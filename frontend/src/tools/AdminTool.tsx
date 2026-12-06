@@ -67,6 +67,7 @@ export function AdminTool() {
   const [pageSize, setPageSize] = useState(20)
   const [listSaving, setListSaving] = useState(false)
   const [sysSettings, setSysSettings] = useState({
+    timezone: 'Asia/Shanghai',
     auth_enabled: true,
     access_password: '',
     share_code_length: 4,
@@ -174,6 +175,7 @@ export function AdminTool() {
         const s = sysData?.settings
         if (s) {
           setSysSettings({
+            timezone: s.timezone || 'Asia/Shanghai',
             auth_enabled: !!s.auth_enabled,
             access_password: '',
             share_code_length: s.share_code_length ?? 4,
@@ -214,6 +216,7 @@ export function AdminTool() {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
+            timezone: sysSettings.timezone || 'Asia/Shanghai',
             auth_enabled: sysSettings.auth_enabled,
             access_password: sysSettings.access_password,
             share_code_length: Number(sysSettings.share_code_length) || 4,
@@ -499,8 +502,9 @@ export function AdminTool() {
                 </thead>
                 <tbody className="divide-y divide-neutral-200/50 dark:divide-neutral-800/50">
                   {shares.map((s) => {
-                    const expired = s.expires_at ? new Date(s.expires_at).getTime() < Date.now() : false
-                    const revoked = (s as ShareItem & { status?: string }).status === 'revoked'
+                    const status = (s as ShareItem & { status?: string }).status
+                    const expired = status === 'expired' || (s.expires_at ? new Date(s.expires_at).getTime() < Date.now() : false)
+                    const revoked = status === 'revoked'
                     const exhausted = s.max_downloads > 0 && s.download_count >= s.max_downloads
                     const statusLabel = revoked
                       ? t('已取消', 'Revoked', 'Widerrufen')
@@ -747,6 +751,23 @@ export function AdminTool() {
                 />
               </div>
 
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                  {t('系统时区', 'System Timezone', 'Systemzeitzone')}
+                </label>
+                <select
+                  value={sysSettings.timezone}
+                  onChange={(e) => setSysSettings({ ...sysSettings, timezone: e.target.value })}
+                  className={inputCls}
+                >
+                  <option value="Asia/Shanghai">Asia/Shanghai (UTC+8)</option>
+                  <option value="UTC">UTC (UTC+0)</option>
+                  <option value="Asia/Tokyo">Asia/Tokyo (UTC+9)</option>
+                  <option value="Europe/London">Europe/London</option>
+                  <option value="Europe/Berlin">Europe/Berlin</option>
+                  <option value="America/New_York">America/New_York</option>
+                </select>
+              </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
