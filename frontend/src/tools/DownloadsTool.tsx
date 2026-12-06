@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { marked } from 'marked'
 import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck, Upload } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
@@ -73,6 +73,12 @@ export function DownloadsTool() {
   const [fileTypeFilter, setFileTypeFilter] = useState<'all' | 'script' | 'archive' | 'installer' | 'doc'>('all')
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
+  const [listMode, setListMode] = useState<'pagination' | 'lazy'>('pagination')
+  const [pageSize, setPageSize] = useState(20)
+  const [page, setPage] = useState(1)
+  const [totalItems, setTotalItems] = useState(0)
+  const [visibleCount, setVisibleCount] = useState(20)
+  const lazySentinelRef = useRef<HTMLDivElement | null>(null)
   const [copiedCurl, setCopiedCurl] = useState<string | null>(null)
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
@@ -109,16 +115,22 @@ export function DownloadsTool() {
     error?: string
   } | null>(null)
 
-  const load = async () => {
+  const load = async (targetPage = page, targetSize = pageSize, targetMode = listMode, targetCat = selectedCat, targetQ = query) => {
     setLoading(true)
     setLoadError('')
     try {
-      const res = await fetch('api/downloads')
+      const catParam = targetCat === '全部' ? 'all' : targetCat
+      const url =
+        targetMode === 'pagination'
+          ? `api/downloads?page=${targetPage}&page_size=${targetSize}&cat=${encodeURIComponent(catParam)}&q=${encodeURIComponent(targetQ)}`
+          : 'api/downloads'
+      const res = await fetch(url)
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       const data = await res.json()
       setItems(data.items || [])
       setCategories(data.categories || [])
       setDir(data.dir || '')
+      setTotalItems(typeof data.total === 'number' ? data.total : (data.items || []).length)
     } catch (e: any) {
       setLoadError(`${t('加载工具列表失败', 'Failed to load tool list', 'Fehler beim Laden der Liste')}: ${e.message}`)
     } finally {
@@ -127,11 +139,36 @@ export function DownloadsTool() {
   }
 
   useEffect(() => {
-    load()
+    fetch('api/ui/list-config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        const mode = d?.list_mode === 'lazy' || d?.list_mode === 'pagination' ? d.list_mode : listMode
+        const size = typeof d?.page_size === 'number' && d.page_size >= 5 ? d.page_size : pageSize
+        if (mode !== listMode) setListMode(mode)
+        if (size !== pageSize) {
+          setPageSize(size)
+          setVisibleCount(size)
+        }
+        load(1, size, mode, selectedCat, query)
+      })
+      .catch(() => {
+        load(1, pageSize, listMode, selectedCat, query)
+      })
     checkIsAdmin().then((ok) => {
       if (ok) setIsAdmin(true)
     })
   }, [])
+
+  useEffect(() => {
+    if (listMode === 'pagination') {
+      load(page, pageSize, listMode, selectedCat, query)
+    }
+  }, [page, pageSize, listMode, selectedCat, query])
+
+  useEffect(() => {
+    setPage(1)
+    setVisibleCount(pageSize)
+  }, [selectedCat, query, fileTypeFilter, pageSize])
 
   const openPreview = async (item: DownloadItem) => {
     const kind = getPreviewKind(item.name)
@@ -308,15 +345,32 @@ export function DownloadsTool() {
     })
   }, [items, query, selectedCat, fileTypeFilter])
 
+  useEffect(() => {
+    if (listMode !== 'lazy' || visibleCount >= filtered.length) return
+    const el = lazySentinelRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((c) => c + pageSize)
+        }
+      },
+      { rootMargin: '200px' },
+    )
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [listMode, visibleCount, filtered.length, pageSize])
+
   const grouped = useMemo(() => {
+    const source = listMode === 'lazy' ? filtered.slice(0, visibleCount) : filtered
     const map = new Map<string, DownloadItem[]>()
-    for (const item of filtered) {
+    for (const item of source) {
       const list = map.get(item.category) || []
       list.push(item)
       map.set(item.category, list)
     }
     return Array.from(map.entries())
-  }, [filtered])
+  }, [filtered, listMode, visibleCount])
 
   const catDescMap = useMemo(() => {
     const m = new Map<string, string>()
@@ -629,7 +683,7 @@ export function DownloadsTool() {
               </a>
             </>
           )}
-          <button onClick={load} disabled={loading} className={btnSecondary}>
+          <button onClick={() => load()} disabled={loading} className={btnSecondary}>
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
             {t('刷新列表', 'Refresh', 'Aktualisieren')}
           </button>
@@ -870,6 +924,40 @@ export function DownloadsTool() {
                 </div>
               )
             })}
+            {listMode === 'pagination' && Math.ceil(totalItems / pageSize) > 1 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-neutral-500">
+                <span>
+                  {t(
+                    `第 ${Math.min(page, Math.ceil(totalItems / pageSize))} / ${Math.ceil(totalItems / pageSize)} 页（共 ${totalItems} 条）`,
+                    `Page ${Math.min(page, Math.ceil(totalItems / pageSize))} / ${Math.ceil(totalItems / pageSize)} (${totalItems} total)`,
+                    `Seite ${Math.min(page, Math.ceil(totalItems / pageSize))} / ${Math.ceil(totalItems / pageSize)}`,
+                  )}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={page <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="rounded-lg border border-neutral-200 px-3 py-1 disabled:opacity-40 dark:border-neutral-700"
+                  >
+                    {t('上一页', 'Prev', 'Zurück')}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={page >= Math.ceil(totalItems / pageSize)}
+                    onClick={() => setPage((p) => Math.min(Math.ceil(totalItems / pageSize), p + 1))}
+                    className="rounded-lg border border-neutral-200 px-3 py-1 disabled:opacity-40 dark:border-neutral-700"
+                  >
+                    {t('下一页', 'Next', 'Weiter')}
+                  </button>
+                </div>
+              </div>
+            )}
+            {listMode === 'lazy' && visibleCount < filtered.length && (
+              <div ref={lazySentinelRef} className="py-4 text-center text-xs text-neutral-400">
+                {t('下滑加载更多...', 'Scroll for more...', 'Scrollen für mehr...')}
+              </div>
+            )}
           </div>
         ) : (
           <div className="flex h-32 items-center justify-center rounded-xl border border-dashed border-neutral-200/60 text-sm text-neutral-400 dark:border-neutral-800/50">

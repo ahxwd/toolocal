@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -188,11 +189,48 @@ func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
 		return categories[i].Name < categories[j].Name
 	})
 
+	catFilter := strings.TrimSpace(r.URL.Query().Get("cat"))
+	qFilter := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("q")))
+	if (catFilter != "" && catFilter != "all") || qFilter != "" {
+		filtered := make([]DownloadItem, 0, len(items))
+		for _, it := range items {
+			if catFilter != "" && catFilter != "all" && it.Category != catFilter {
+				continue
+			}
+			if qFilter != "" {
+				hay := strings.ToLower(it.Name + " " + it.RelPath + " " + it.Category + " " + it.Description)
+				if !strings.Contains(hay, qFilter) {
+					continue
+				}
+			}
+			filtered = append(filtered, it)
+		}
+		items = filtered
+	}
+
+	total := len(items)
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	pageSize, _ := strconv.Atoi(r.URL.Query().Get("page_size"))
+	if page > 0 && pageSize > 0 {
+		start := (page - 1) * pageSize
+		if start > total {
+			start = total
+		}
+		end := start + pageSize
+		if end > total {
+			end = total
+		}
+		items = items[start:end]
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(map[string]any{
 		"dir":        h.dir,
 		"categories": categories,
 		"items":      items,
+		"total":      total,
+		"page":       page,
+		"page_size":  pageSize,
 	})
 }
 
