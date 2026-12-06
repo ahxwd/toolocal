@@ -73,6 +73,8 @@ export function DownloadsTool() {
     item: DownloadItem
     newName: string
     description: string
+    password: string
+    showPassword: boolean
     content: string
     isText: boolean
     loadingContent: boolean
@@ -173,12 +175,22 @@ export function DownloadsTool() {
       item,
       newName: item.name,
       description: item.description || '',
+      password: '',
+      showPassword: false,
       content: '',
       isText,
       loadingContent: isText && item.size <= 512 * 1024,
       saving: false,
       replaceFile: null,
     })
+    fetch(`api/admin/downloads/meta?path=${encodeURIComponent(item.relPath)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d && typeof d.password === 'string') {
+          setEditState((prev) => (prev ? { ...prev, password: d.password } : null))
+        }
+      })
+      .catch(() => {})
     if (isText && item.size <= 512 * 1024) {
       try {
         const res = await fetch(`${item.url}?inline=1`)
@@ -212,6 +224,7 @@ export function DownloadsTool() {
         relPath: editState.item.relPath,
         newName: editState.newName,
         description: editState.description,
+        password: editState.password,
       }
       if (editState.isText && !editState.loadingContent && !editState.replaceFile) {
         payload.content = editState.content
@@ -309,6 +322,27 @@ export function DownloadsTool() {
               onChange={(e) => setEditState((p) => (p ? { ...p, description: e.target.value } : null))}
               className={inputCls}
             />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">
+              {t('阅读 / 下载保护密码（留空表示不开启）', 'Read / Download Password (empty = none)', 'Passwort (leer = aus)')}
+            </span>
+            <div className="flex gap-2">
+              <input
+                type={editState.showPassword ? 'text' : 'password'}
+                value={editState.password}
+                onChange={(e) => setEditState((p) => (p ? { ...p, password: e.target.value } : null))}
+                placeholder={t('留空则不设置密码保护', 'Leave empty for no password', 'Leer lassen für kein Passwort')}
+                className={inputCls}
+              />
+              <button
+                type="button"
+                onClick={() => setEditState((p) => (p ? { ...p, showPassword: !p.showPassword } : null))}
+                className={btnSecondary}
+              >
+                {editState.showPassword ? t('隐藏', 'Hide', 'Verbergen') : t('查看', 'Show', 'Anzeigen')}
+              </button>
+            </div>
           </label>
           {editState.isText && (
             <label className="flex flex-col gap-1.5">

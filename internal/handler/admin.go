@@ -295,6 +295,7 @@ func (h *AdminHandler) UpdateDownloadFile(w http.ResponseWriter, r *http.Request
 		NewName     string  `json:"newName"`
 		Description *string `json:"description"`
 		Content     *string `json:"content"`
+		Password    *string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
@@ -346,21 +347,44 @@ func (h *AdminHandler) UpdateDownloadFile(w http.ResponseWriter, r *http.Request
 		}
 	}
 
-	if body.Description != nil || targetRel != filepath.ToSlash(cleanRel) {
+	if body.Description != nil || body.Password != nil || targetRel != filepath.ToSlash(cleanRel) {
 		meta := h.loadDownloadsMeta()
-		if targetRel != filepath.ToSlash(cleanRel) {
-			if oldDesc, ok := meta.Files[filepath.ToSlash(cleanRel)]; ok {
-				delete(meta.Files, filepath.ToSlash(cleanRel))
+		oldRel := filepath.ToSlash(cleanRel)
+		if targetRel != oldRel {
+			if oldDesc, ok := meta.Files[oldRel]; ok {
+				delete(meta.Files, oldRel)
 				meta.Files[targetRel] = oldDesc
+			}
+			if oldPwd, ok := meta.Passwords[oldRel]; ok {
+				delete(meta.Passwords, oldRel)
+				meta.Passwords[targetRel] = oldPwd
 			}
 		}
 		if body.Description != nil {
 			meta.Files[targetRel] = *body.Description
 		}
+		if body.Password != nil {
+			if meta.Passwords == nil {
+				meta.Passwords = map[string]string{}
+			}
+			if strings.TrimSpace(*body.Password) == "" {
+				delete(meta.Passwords, targetRel)
+			} else {
+				meta.Passwords[targetRel] = strings.TrimSpace(*body.Password)
+			}
+		}
 		_ = h.saveDownloadsMeta(meta)
 	}
 
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "relPath": targetRel})
+}
+
+func (h *AdminHandler) GetDownloadFileMeta(w http.ResponseWriter, r *http.Request) {
+	rel := filepath.ToSlash(filepath.Clean(filepath.FromSlash(strings.TrimSpace(r.URL.Query().Get("path")))))
+	meta := h.loadDownloadsMeta()
+	writeJSON(w, http.StatusOK, map[string]string{
+		"password": meta.Passwords[rel],
+	})
 }
 
 func (h *AdminHandler) UpdateShare(w http.ResponseWriter, r *http.Request) {

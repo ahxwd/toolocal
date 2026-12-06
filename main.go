@@ -120,6 +120,7 @@ func main() {
 	adminMux.HandleFunc("PUT /api/admin/commands/{id}", adminHandler.UpdateCommand)
 	adminMux.HandleFunc("DELETE /api/admin/commands/{id}", adminHandler.DeleteCommand)
 	adminMux.HandleFunc("POST /api/admin/downloads/upload", adminHandler.UploadDownloadFile)
+	adminMux.HandleFunc("GET /api/admin/downloads/meta", adminHandler.GetDownloadFileMeta)
 	adminMux.HandleFunc("PUT /api/admin/downloads/meta", adminHandler.UpdateDownloadMeta)
 	adminMux.HandleFunc("PUT /api/admin/downloads/file", adminHandler.UpdateDownloadFile)
 	adminMux.HandleFunc("DELETE /api/admin/downloads", adminHandler.DeleteDownloadFile)
