@@ -29,6 +29,10 @@ type AuthHandler struct {
 	authEnabled bool
 	mu          sync.Mutex
 	attempts    map[string]*loginAttempt
+	cacheMu     sync.RWMutex
+	cachedIPs   []string
+	cachedPW    string
+	cacheExpiry time.Time
 }
 
 func NewAuthHandler(store *db.Store, authEnabled bool) *AuthHandler {
@@ -58,9 +62,30 @@ func ValidatePasswordComplexity(pw string) bool {
 	return hasUpper && hasLower && hasDigit
 }
 
+func (h *AuthHandler) getAuthConfigCached() ([]string, string) {
+	now := time.Now()
+	h.cacheMu.RLock()
+	if now.Before(h.cacheExpiry) {
+		ips, pw := h.cachedIPs, h.cachedPW
+		h.cacheMu.RUnlock()
+		return ips, pw
+	}
+	h.cacheMu.RUnlock()
+
+	ips, _ := h.store.GetWhitelistIPs()
+	pw, _ := h.store.GetAccessPassword()
+
+	h.cacheMu.Lock()
+	h.cachedIPs = ips
+	h.cachedPW = pw
+	h.cacheExpiry = now.Add(5 * time.Second)
+	h.cacheMu.Unlock()
+	return ips, pw
+}
+
 func (h *AuthHandler) isIPWhitelisted(r *http.Request) bool {
-	ips, err := h.store.GetWhitelistIPs()
-	if err != nil || len(ips) == 0 {
+	ips, _ := h.getAuthConfigCached()
+	if len(ips) == 0 {
 		return false
 	}
 	clientIP := middleware.ClientIP(r)
@@ -92,8 +117,8 @@ func (h *AuthHandler) hasValidSession(r *http.Request) bool {
 	if err != nil || c.Value == "" {
 		return false
 	}
-	pw, err := h.store.GetAccessPassword()
-	if err != nil || pw == "" {
+	_, pw := h.getAuthConfigCached()
+	if pw == "" {
 		return false
 	}
 	today := time.Now().Format("2006-01-02")
