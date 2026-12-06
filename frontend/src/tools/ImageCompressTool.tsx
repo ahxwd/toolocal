@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { UploadCloud, Download, Trash2, Archive } from 'lucide-react'
+import { UploadCloud, Download, Trash2, Archive, X } from 'lucide-react'
 import JSZip from 'jszip'
 import { useI18n } from '../i18n'
 
@@ -23,6 +23,7 @@ function formatBytes(bytes: number) {
 export default function ImageCompressTool() {
   const { t } = useI18n()
   const [quality, setQuality] = useState(0.8)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [maxWidth, setMaxWidth] = useState(1920)
   const [format, setFormat] = useState<'image/webp' | 'image/jpeg' | 'image/png'>('image/webp')
   const [items, setItems] = useState<CompressedItem[]>([])
@@ -176,7 +177,13 @@ export default function ImageCompressTool() {
             const ratio = it.origSize > 0 ? Math.round(((it.origSize - it.compSize) / it.origSize) * 100) : 0
             return (
               <div key={it.id} className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-white p-3 dark:border-neutral-800 dark:bg-neutral-900">
-                <img src={it.url} alt={it.name} className="h-14 w-14 rounded-lg object-cover bg-neutral-100 dark:bg-neutral-800" />
+                <img
+                  src={it.url}
+                  alt={it.name}
+                  onClick={() => setPreviewUrl(it.url)}
+                  title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
+                  className="h-14 w-14 cursor-zoom-in rounded-lg object-cover bg-neutral-100 dark:bg-neutral-800"
+                />
                 <div className="min-w-0 flex-1 text-xs">
                   <p className="truncate font-medium">{it.name}</p>
                   <p className="mt-0.5 text-neutral-500">{it.width}×{it.height}</p>
@@ -207,6 +214,28 @@ export default function ImageCompressTool() {
         <p className="font-medium text-neutral-800 dark:text-neutral-200">{t('使用说明', 'Usage Guide', 'Bedienungsanleitung')}</p>
         <p className="mt-1">{t('适合网页配图、文档插图等场景快速减小图片体积。支持调整压缩质量、限制最大宽度、转换为 WebP/JPEG/PNG 并一键打包下载。', 'Ideal for quickly reducing image file sizes for web graphics and documents. Supports quality adjustment, max width limits, WebP/JPEG/PNG conversion, and one-click ZIP download.', 'Ideal zum schnellen Verkleinern von Bildern für Webgrafiken und Dokumente. Unterstützt Qualitätsanpassung, maximale Breite, WebP/JPEG/PNG-Konvertierung und Ein-Klick-ZIP-Download.')}</p>
       </div>
+
+      {previewUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setPreviewUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewUrl(null)}
+            className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={previewUrl}
+            alt="preview zoomed"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+          />
+        </div>
+      )}
     </div>
   )
 }

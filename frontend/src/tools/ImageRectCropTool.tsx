@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Download, Upload, Crop } from 'lucide-react'
+import { Download, Upload, Crop, X } from 'lucide-react'
 import { ToolCard, btnPrimary, btnSecondary, inputCls, textareaCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
 
@@ -21,6 +21,7 @@ export function ImageRectCropTool() {
   )
   const [jsonError, setJsonError] = useState<string>('')
   const [isDragging, setIsDragging] = useState(false)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
   const imgRef = useRef<HTMLImageElement | null>(null)
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
@@ -254,7 +255,13 @@ export function ImageRectCropTool() {
               {t('原图与目标框选预览', 'Original Image & Target Box', 'Originalbild & Zielbereich')}
             </div>
             <div className="relative inline-block max-w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 dark:border-neutral-800 dark:bg-neutral-950">
-              <img src={imageUrl} alt="Original" className="block max-h-[420px] w-full object-contain" />
+              <img
+                src={imageUrl}
+                alt="Original"
+                onClick={() => setPreviewUrl(imageUrl)}
+                title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
+                className="block max-h-[420px] w-full cursor-zoom-in object-contain"
+              />
               {overlayStyle && rect.width > 0 && rect.height > 0 && (
                 <div
                   style={overlayStyle}
@@ -284,7 +291,14 @@ export function ImageRectCropTool() {
             </div>
             <div className="flex min-h-[200px] items-center justify-center overflow-auto rounded-lg border border-neutral-200 bg-neutral-100 p-2 dark:border-neutral-800 dark:bg-neutral-950">
               {rect.width > 0 && rect.height > 0 ? (
-                <canvas ref={canvasRef} className="max-h-[400px] max-w-full rounded border border-neutral-200/60 bg-white dark:border-neutral-800" />
+                <canvas
+                  ref={canvasRef}
+                  onClick={() => {
+                    if (canvasRef.current) setPreviewUrl(canvasRef.current.toDataURL('image/png'))
+                  }}
+                  title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
+                  className="max-h-[400px] max-w-full cursor-zoom-in rounded border border-neutral-200/60 bg-white dark:border-neutral-800"
+                />
               ) : (
                 <span className="text-xs text-neutral-400">
                   {t('width 和 height 必须大于 0', 'width and height must be > 0', 'width und height müssen > 0 sein')}
@@ -292,6 +306,27 @@ export function ImageRectCropTool() {
               )}
             </div>
           </div>
+        </div>
+      )}
+      {previewUrl && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setPreviewUrl(null)}
+        >
+          <button
+            type="button"
+            onClick={() => setPreviewUrl(null)}
+            className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
+            aria-label="Close"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          <img
+            src={previewUrl}
+            alt="preview zoomed"
+            onClick={(e) => e.stopPropagation()}
+            className="max-h-[90vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+          />
         </div>
       )}
     </ToolCard>
