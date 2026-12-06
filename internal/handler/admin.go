@@ -66,12 +66,10 @@ func (h *AdminHandler) DeleteShare(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "缺少分享码"})
 		return
 	}
-	fs, err := h.store.DeleteFileShareByCode(code)
-	if err != nil {
+	if _, err := h.store.DeleteFileShareByCode(code); err != nil {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "分享记录不存在"})
 		return
 	}
-	_ = os.Remove(filepath.Join(h.uploadDir, fs.StorageName))
 	writeJSON(w, http.StatusOK, map[string]any{"deleted": code})
 }
 
