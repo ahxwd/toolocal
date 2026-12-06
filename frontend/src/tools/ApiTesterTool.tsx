@@ -51,7 +51,7 @@ export function ApiTesterTool() {
     try {
       const parsed = JSON.parse(bodyText)
       setBodyText(minify ? JSON.stringify(parsed) : JSON.stringify(parsed, null, 2))
-      setJsonStatus(minify ? t('JSON 校验通过，已压缩', 'Valid JSON, minified', 'Gültiges JSON, komprimiert') : t('JSON 校验通过，已美化', 'Valid JSON, formatted', 'Gültiges JSON, formatiert'))
+      setJsonStatus('')
     } catch (e: any) {
       setJsonStatus(t(`JSON 语法错误: ${e.message}`, `JSON syntax error: ${e.message}`, `JSON-Syntaxfehler: ${e.message}`))
     }
@@ -315,12 +315,14 @@ export function ApiTesterTool() {
         {/* Body & Headers */}
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-medium text-neutral-500">{t('自定义 Headers（每行 Key: Value）', 'Custom Headers (Key: Value per line)', 'Benutzerdefinierte Header (Key: Value pro Zeile)')}</span>
-            <textarea rows={7} value={headersText} onChange={(e) => setHeadersText(e.target.value)} placeholder="Accept: application/json" className={textareaCls} />
+            <div className="flex min-h-7 items-center">
+              <span className="text-xs font-medium text-neutral-500">{t('自定义 Headers（每行 Key: Value）', 'Custom Headers (Key: Value per line)', 'Benutzerdefinierte Header (Key: Value pro Zeile)')}</span>
+            </div>
+            <textarea rows={7} value={headersText} onChange={(e) => setHeadersText(e.target.value)} placeholder="Accept: application/json" className={`${textareaCls} flex-1 min-h-[160px]`} />
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between gap-2 overflow-x-auto">
+            <div className="flex min-h-7 items-center justify-between gap-2 overflow-x-auto">
               <div className="flex items-center gap-1.5 shrink-0">
                 <span className="text-xs font-medium text-neutral-500 whitespace-nowrap">{t('请求体:', 'Body:', 'Body:')}</span>
                 {(['none', 'json', 'form', 'multipart', 'raw'] as BodyType[]).map((bt) => (
@@ -355,7 +357,7 @@ export function ApiTesterTool() {
             )}
             {(bodyType === 'json' || bodyType === 'raw') && (
               <>
-                <textarea rows={7} value={bodyText} onChange={(e) => { setBodyText(e.target.value); setJsonStatus('') }} className={textareaCls} />
+                <textarea rows={7} value={bodyText} onChange={(e) => { setBodyText(e.target.value); setJsonStatus('') }} className={`${textareaCls} flex-1 min-h-[160px]`} />
                 {jsonStatus && <div className="text-xs text-neutral-500">{jsonStatus}</div>}
               </>
             )}
