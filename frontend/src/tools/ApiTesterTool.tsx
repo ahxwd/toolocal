@@ -263,8 +263,8 @@ export function ApiTesterTool() {
               <option value="include">{t('include (携带 Cookie)', 'include (With cookies)', 'include (Mit Cookies)')}</option>
             </select>
           </label>
-          <label className="flex items-center gap-1.5">
-            <span>{t('超时 (ms):', 'Timeout (ms):', 'Timeout (ms):')}</span>
+          <label className="flex items-center gap-1.5 whitespace-nowrap">
+            <span className="shrink-0">{t('超时 (ms):', 'Timeout (ms):', 'Timeout (ms):')}</span>
             <input
               type="number"
               min={1000}
@@ -320,15 +320,15 @@ export function ApiTesterTool() {
           </div>
 
           <div className="flex flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-medium text-neutral-500">{t('请求体:', 'Body:', 'Body:')}</span>
+            <div className="flex items-center justify-between gap-2 overflow-x-auto">
+              <div className="flex items-center gap-1.5 shrink-0">
+                <span className="text-xs font-medium text-neutral-500 whitespace-nowrap">{t('请求体:', 'Body:', 'Body:')}</span>
                 {(['none', 'json', 'form', 'multipart', 'raw'] as BodyType[]).map((bt) => (
                   <button
                     key={bt}
                     type="button"
                     onClick={() => setBodyType(bt)}
-                    className={`rounded px-2 py-0.5 text-xs font-medium ${
+                    className={`rounded px-1.5 py-0.5 text-xs font-medium whitespace-nowrap ${
                       bodyType === bt ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'bg-neutral-100 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400'
                     }`}
                   >
@@ -337,11 +337,11 @@ export function ApiTesterTool() {
                 ))}
               </div>
               {bodyType === 'json' && (
-                <div className="flex items-center gap-1.5">
-                  <button type="button" onClick={() => formatJsonBody(false)} className={`${btnSecondary} py-0.5 px-2 text-xs`}>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button type="button" onClick={() => formatJsonBody(false)} className={`${btnSecondary} py-0.5 px-2 text-xs whitespace-nowrap`}>
                     <Sparkles className="h-3 w-3" /> {t('美化/校验', 'Format/Validate', 'Formatieren/Prüfen')}
                   </button>
-                  <button type="button" onClick={() => formatJsonBody(true)} className={`${btnSecondary} py-0.5 px-2 text-xs`}>
+                  <button type="button" onClick={() => formatJsonBody(true)} className={`${btnSecondary} py-0.5 px-2 text-xs whitespace-nowrap`}>
                     {t('压缩', 'Minify', 'Komprimieren')}
                   </button>
                 </div>

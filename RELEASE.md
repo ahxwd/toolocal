@@ -2,6 +2,11 @@
 
 > **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
 
+## Unreleased
+
+### ⚡ Optimizations
+- **Web 接口测试布局优化**：在 [ApiTesterTool.tsx](file:///data/code/toolocal/frontend/src/tools/ApiTesterTool.tsx) 中为「超时 (ms):」标签添加防换行处理，并将请求体类型切换与 JSON 美化/校验/压缩按钮调整为同一行紧凑显示。
+
 ## v0.1.6 (2026-12-06)
 
 ### ✨ Features
