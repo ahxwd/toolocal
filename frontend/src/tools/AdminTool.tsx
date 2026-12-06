@@ -178,6 +178,32 @@ export function AdminTool() {
     }
   }
 
+  const editShare = async (s: ShareItem) => {
+    const nextCode = window.prompt(t('修改提取码（留空表示无提取码）：', 'Extract code (empty for none):', 'Abrufcode:'), s.extract_code || '')
+    if (nextCode === null) return
+    const nextMaxStr = window.prompt(t('修改最大下载次数（0 表示不限）：', 'Max downloads (0 for unlimited):', 'Max. Downloads:'), String(s.max_downloads || 0))
+    if (nextMaxStr === null) return
+    const nextExp = window.prompt(t('修改到期时间（如 2026-12-31 23:59:59，留空表示永久）：', 'Expires at (empty for never):', 'Ablaufzeit:'), s.expires_at || '')
+    if (nextExp === null) return
+
+    setErr(''); setMsg('')
+    const res = await fetch(`api/admin/shares/${encodeURIComponent(s.code)}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        extract_code: nextCode.trim(),
+        max_downloads: Math.max(0, parseInt(nextMaxStr, 10) || 0),
+        expires_at: nextExp.trim(),
+      }),
+    })
+    if (res.ok) {
+      setMsg(t(`已更新分享 ${s.code}`, `Updated share ${s.code}`, `Freigabe ${s.code} aktualisiert`))
+      loadShares()
+    } else {
+      setErr(t('更新分享失败', 'Failed to update share', 'Aktualisierung fehlgeschlagen'))
+    }
+  }
+
   const addCommand = async () => {
     setErr(''); setMsg('')
     if (!newCmd.title.trim() || !newCmd.cmd.trim()) {
@@ -368,9 +394,16 @@ export function AdminTool() {
                 <tbody className="divide-y divide-neutral-200/50 dark:divide-neutral-800/50">
                   {shares.map((s) => {
                     const expired = s.expires_at ? new Date(s.expires_at).getTime() < Date.now() : false
+                    const revoked = (s as ShareItem & { status?: string }).status === 'revoked'
                     const exhausted = s.max_downloads > 0 && s.download_count >= s.max_downloads
-                    const statusLabel = expired ? t('已过期', 'Expired', 'Abgelaufen') : exhausted ? t('已耗尽', 'Exhausted', 'Erschöpft') : t('有效', 'Active', 'Aktiv')
-                    const isValid = !expired && !exhausted
+                    const statusLabel = revoked
+                      ? t('已取消', 'Revoked', 'Widerrufen')
+                      : expired
+                      ? t('已过期', 'Expired', 'Abgelaufen')
+                      : exhausted
+                      ? t('已耗尽', 'Exhausted', 'Erschöpft')
+                      : t('有效', 'Active', 'Aktiv')
+                    const isValid = !revoked && !expired && !exhausted
                     const fullUrl = new URL(`d/${s.code}`, window.location.href).href
                     return (
                       <tr key={s.code} className="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
@@ -391,6 +424,15 @@ export function AdminTool() {
                         <td className="px-3 py-2">
                           <div className="flex items-center justify-end gap-1.5">
                             <CopyButton text={fullUrl} label={t('链接', 'Link', 'Link')} />
+                            {!revoked && (
+                              <button
+                                type="button"
+                                onClick={() => editShare(s)}
+                                className="rounded px-2 py-1 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                              >
+                                {t('编辑', 'Edit', 'Bearbeiten')}
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => setAuditCode(auditCode === s.code ? '' : s.code)}

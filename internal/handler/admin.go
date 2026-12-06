@@ -362,3 +362,25 @@ func (h *AdminHandler) UpdateDownloadFile(w http.ResponseWriter, r *http.Request
 
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "relPath": targetRel})
 }
+
+func (h *AdminHandler) UpdateShare(w http.ResponseWriter, r *http.Request) {
+	code := r.PathValue("code")
+	if code == "" {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "缺少短链 code"})
+		return
+	}
+	var body struct {
+		ExtractCode  string `json:"extract_code"`
+		MaxDownloads int    `json:"max_downloads"`
+		ExpiresAt    string `json:"expires_at"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	if err := h.store.UpdateFileShare(code, body.ExtractCode, body.MaxDownloads, body.ExpiresAt); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "更新分享失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}

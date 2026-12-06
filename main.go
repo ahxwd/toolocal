@@ -113,6 +113,7 @@ func main() {
 	mux.HandleFunc("GET /api/watermark", adminHandler.GetWatermark)
 	adminMux.HandleFunc("PUT /api/admin/watermark", adminHandler.UpdateWatermark)
 	adminMux.HandleFunc("GET /api/admin/shares", adminHandler.ListShares)
+	adminMux.HandleFunc("PUT /api/admin/shares/{code}", adminHandler.UpdateShare)
 	adminMux.HandleFunc("DELETE /api/admin/shares/{code}", adminHandler.DeleteShare)
 	adminMux.HandleFunc("GET /api/admin/audit", adminHandler.ListAuditLogs)
 	adminMux.HandleFunc("POST /api/admin/commands", adminHandler.CreateCommand)

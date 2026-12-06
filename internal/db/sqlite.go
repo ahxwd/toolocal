@@ -20,6 +20,7 @@ type FileShare struct {
 	MaxDownloads  int        `json:"max_downloads"`
 	DownloadCount int        `json:"download_count"`
 	ExtractCode   string     `json:"extract_code"`
+	Status        string     `json:"status"`
 	ExpiresAt     *time.Time `json:"expires_at"`
 	CreatedAt     time.Time  `json:"created_at"`
 }
@@ -106,6 +107,7 @@ func NewStore(dataDir string) (*Store, error) {
 	}
 	// 兼容旧库迁移
 	_, _ = sqlDB.Exec(`ALTER TABLE file_shares ADD COLUMN extract_code TEXT DEFAULT ''`)
+	_, _ = sqlDB.Exec(`ALTER TABLE file_shares ADD COLUMN status TEXT DEFAULT 'active'`)
 
 	return &Store{db: sqlDB}, nil
 }
@@ -173,14 +175,17 @@ func (s *Store) CreateFileShare(fs *FileShare) error {
 
 func (s *Store) GetFileShareByCode(code string) (*FileShare, error) {
 	query := `
-		SELECT id, code, original_name, storage_name, size, max_downloads, download_count, extract_code, expires_at, created_at
+		SELECT id, code, original_name, storage_name, size, max_downloads, download_count, extract_code, COALESCE(status, 'active'), expires_at, created_at
 		FROM file_shares WHERE code = ?
 	`
 	row := s.db.QueryRow(query, code)
 	var fs FileShare
-	err := row.Scan(&fs.ID, &fs.Code, &fs.OriginalName, &fs.StorageName, &fs.Size, &fs.MaxDownloads, &fs.DownloadCount, &fs.ExtractCode, &fs.ExpiresAt, &fs.CreatedAt)
+	err := row.Scan(&fs.ID, &fs.Code, &fs.OriginalName, &fs.StorageName, &fs.Size, &fs.MaxDownloads, &fs.DownloadCount, &fs.ExtractCode, &fs.Status, &fs.ExpiresAt, &fs.CreatedAt)
 	if err != nil {
 		return nil, err
+	}
+	if fs.Status == "revoked" {
+		return nil, sql.ErrNoRows
 	}
 	return &fs, nil
 }
@@ -251,7 +256,7 @@ func (s *Store) DeleteByID(id int64) error {
 
 func (s *Store) ListFileShares() ([]FileShare, error) {
 	rows, err := s.db.Query(`
-		SELECT id, code, original_name, storage_name, size, max_downloads, download_count, extract_code, expires_at, created_at
+		SELECT id, code, original_name, storage_name, size, max_downloads, download_count, extract_code, COALESCE(status, 'active'), expires_at, created_at
 		FROM file_shares ORDER BY created_at DESC LIMIT 500
 	`)
 	if err != nil {
@@ -261,7 +266,7 @@ func (s *Store) ListFileShares() ([]FileShare, error) {
 	list := make([]FileShare, 0)
 	for rows.Next() {
 		var fs FileShare
-		if err := rows.Scan(&fs.ID, &fs.Code, &fs.OriginalName, &fs.StorageName, &fs.Size, &fs.MaxDownloads, &fs.DownloadCount, &fs.ExtractCode, &fs.ExpiresAt, &fs.CreatedAt); err != nil {
+		if err := rows.Scan(&fs.ID, &fs.Code, &fs.OriginalName, &fs.StorageName, &fs.Size, &fs.MaxDownloads, &fs.DownloadCount, &fs.ExtractCode, &fs.Status, &fs.ExpiresAt, &fs.CreatedAt); err != nil {
 			return nil, err
 		}
 		list = append(list, fs)
@@ -269,12 +274,20 @@ func (s *Store) ListFileShares() ([]FileShare, error) {
 	return list, nil
 }
 
+func (s *Store) UpdateFileShare(code, extractCode string, maxDownloads int, expiresAt string) error {
+	_, err := s.db.Exec(
+		`UPDATE file_shares SET extract_code = ?, max_downloads = ?, expires_at = ? WHERE code = ?`,
+		extractCode, maxDownloads, expiresAt, code,
+	)
+	return err
+}
+
 func (s *Store) DeleteFileShareByCode(code string) (*FileShare, error) {
 	fs, err := s.GetFileShareByCode(code)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.db.Exec(`DELETE FROM file_shares WHERE code = ?`, code); err != nil {
+	if _, err := s.db.Exec(`UPDATE file_shares SET status = 'revoked' WHERE code = ?`, code); err != nil {
 		return nil, err
 	}
 	return fs, nil
