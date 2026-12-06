@@ -83,6 +83,11 @@ export function AdminTool() {
 
   // Shares & Audit
   const [shares, setShares] = useState<ShareItem[]>([])
+  const [editingShare, setEditingShare] = useState<ShareItem | null>(null)
+  const [editExtractCode, setEditExtractCode] = useState('')
+  const [editMaxDownloads, setEditMaxDownloads] = useState('0')
+  const [editIsPermanent, setEditIsPermanent] = useState(true)
+  const [editExpiresAt, setEditExpiresAt] = useState('')
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([])
   const [auditCode, setAuditCode] = useState('')
 
@@ -257,29 +262,54 @@ export function AdminTool() {
     }
   }
 
-  const editShare = async (s: ShareItem) => {
-    const nextCode = window.prompt(t('修改提取码（留空表示无提取码）：', 'Extract code (empty for none):', 'Abrufcode:'), s.extract_code || '')
-    if (nextCode === null) return
-    const nextMaxStr = window.prompt(t('修改最大下载次数（0 表示不限）：', 'Max downloads (0 for unlimited):', 'Max. Downloads:'), String(s.max_downloads || 0))
-    if (nextMaxStr === null) return
-    const nextExp = window.prompt(t('修改到期时间（如 2026-12-31 23:59:59，留空表示永久）：', 'Expires at (empty for never):', 'Ablaufzeit:'), s.expires_at || '')
-    if (nextExp === null) return
+  const toLocalDatetimeInput = (iso?: string | null) => {
+    const d = iso ? new Date(iso) : new Date(Date.now() + 24 * 60 * 60 * 1000)
+    if (Number.isNaN(d.getTime())) return ''
+    const pad = (n: number) => String(n).padStart(2, '0')
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+  }
 
+  const editShare = (s: ShareItem) => {
+    setEditingShare(s)
+    setEditExtractCode(s.extract_code || '')
+    setEditMaxDownloads(String(s.max_downloads || 0))
+    const permanent = !s.expires_at
+    setEditIsPermanent(permanent)
+    setEditExpiresAt(toLocalDatetimeInput(s.expires_at))
+  }
+
+  const saveShareEdit = async () => {
+    if (!editingShare) return
     setErr(''); setMsg('')
-    const res = await fetch(`api/admin/shares/${encodeURIComponent(s.code)}`, {
+    let expiresAtPayload = ''
+    if (!editIsPermanent) {
+      if (!editExpiresAt.trim()) {
+        setErr(t('请选择到期时间', 'Please select an expiration time', 'Bitte Ablaufzeit wählen'))
+        return
+      }
+      const parsed = new Date(editExpiresAt)
+      if (Number.isNaN(parsed.getTime())) {
+        setErr(t('到期时间格式无效', 'Invalid expiration time', 'Ungültige Ablaufzeit'))
+        return
+      }
+      expiresAtPayload = parsed.toISOString()
+    }
+    const res = await fetch(`api/admin/shares/${encodeURIComponent(editingShare.code)}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        extract_code: nextCode.trim(),
-        max_downloads: Math.max(0, parseInt(nextMaxStr, 10) || 0),
-        expires_at: nextExp.trim(),
+        extract_code: editExtractCode.trim(),
+        max_downloads: Math.max(0, parseInt(editMaxDownloads, 10) || 0),
+        expires_at: expiresAtPayload,
       }),
     })
     if (res.ok) {
-      setMsg(t(`已更新分享 ${s.code}`, `Updated share ${s.code}`, `Freigabe ${s.code} aktualisiert`))
+      setMsg(t(`已更新分享 ${editingShare.code}`, `Updated share ${editingShare.code}`, `Freigabe ${editingShare.code} aktualisiert`))
+      setEditingShare(null)
       loadShares()
     } else {
-      setErr(t('更新分享失败', 'Failed to update share', 'Aktualisierung fehlgeschlagen'))
+      const data = await res.json().catch(() => ({}))
+      setErr(data.error || t('更新分享失败', 'Failed to update share', 'Aktualisierung fehlgeschlagen'))
     }
   }
 
@@ -815,6 +845,111 @@ export function AdminTool() {
           </div>
         )}
       </div>
+
+      {editingShare && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+            <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+              {t(`编辑分享 ${editingShare.code}`, `Edit Share ${editingShare.code}`, `Freigabe ${editingShare.code} bearbeiten`)}
+            </h3>
+            <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+              {editingShare.original_name}
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {t('提取码（留空表示无提取码）', 'Extract code (empty for none)', 'Abrufcode (leer = keiner)')}
+                </label>
+                <input
+                  type="text"
+                  value={editExtractCode}
+                  onChange={(e) => setEditExtractCode(e.target.value)}
+                  placeholder={t('留空表示无提取码', 'Empty for none', 'Leer für keinen')}
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {t('最大下载次数（0 表示不限）', 'Max downloads (0 for unlimited)', 'Max. Downloads (0 = unbegrenzt)')}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={editMaxDownloads}
+                  onChange={(e) => setEditMaxDownloads(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                  {t('有效期类型', 'Expiration Type', 'Ablauftyp')}
+                </label>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditIsPermanent(true)}
+                    className={`flex-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                      editIsPermanent
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    {t('永久有效', 'Permanent', 'Dauerhaft')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditIsPermanent(false)
+                      if (!editExpiresAt) setEditExpiresAt(toLocalDatetimeInput(null))
+                    }}
+                    className={`flex-1 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                      !editIsPermanent
+                        ? 'border-blue-600 bg-blue-600 text-white'
+                        : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200'
+                    }`}
+                  >
+                    {t('临时有效', 'Temporary', 'Temporär')}
+                  </button>
+                </div>
+              </div>
+
+              {!editIsPermanent && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
+                    {t('到期时间', 'Expires At', 'Ablaufzeit')}
+                  </label>
+                  <input
+                    type="datetime-local"
+                    value={editExpiresAt}
+                    onChange={(e) => setEditExpiresAt(e.target.value)}
+                    className={inputCls}
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setEditingShare(null)}
+                className={btnSecondary}
+              >
+                {t('取消', 'Cancel', 'Abbrechen')}
+              </button>
+              <button
+                type="button"
+                onClick={saveShareEdit}
+                className={btnPrimary}
+              >
+                {t('保存', 'Save', 'Speichern')}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </ToolCard>
   )
 }

@@ -275,10 +275,17 @@ func (s *Store) ListFileShares() ([]FileShare, error) {
 	return list, nil
 }
 
-func (s *Store) UpdateFileShare(code, extractCode string, maxDownloads int, expiresAt string) error {
+func (s *Store) UpdateFileShare(code, extractCode string, maxDownloads int, expiresAt *time.Time) error {
+	if maxDownloads < 0 {
+		maxDownloads = 0
+	}
+	var expVal any
+	if expiresAt != nil {
+		expVal = expiresAt.UTC()
+	}
 	_, err := s.db.Exec(
 		`UPDATE file_shares SET extract_code = ?, max_downloads = ?, expires_at = ? WHERE code = ?`,
-		extractCode, maxDownloads, expiresAt, code,
+		extractCode, maxDownloads, expVal, code,
 	)
 	return err
 }

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"io"
 	"io/fs"
 	"net/http"
@@ -395,6 +396,27 @@ func (h *AdminHandler) GetDownloadFileMeta(w http.ResponseWriter, r *http.Reques
 	})
 }
 
+func parseShareExpiresAt(raw string) (*time.Time, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return nil, nil
+	}
+	if t, err := time.Parse(time.RFC3339, s); err == nil {
+		return &t, nil
+	}
+	for _, layout := range []string{
+		"2006-01-02T15:04:05",
+		"2006-01-02T15:04",
+		"2006-01-02 15:04:05",
+		"2006-01-02 15:04",
+	} {
+		if t, err := time.ParseInLocation(layout, s, time.Local); err == nil {
+			return &t, nil
+		}
+	}
+	return nil, fmt.Errorf("invalid expires_at format")
+}
+
 func (h *AdminHandler) UpdateShare(w http.ResponseWriter, r *http.Request) {
 	code := r.PathValue("code")
 	if code == "" {
@@ -410,7 +432,12 @@ func (h *AdminHandler) UpdateShare(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
 		return
 	}
-	if err := h.store.UpdateFileShare(code, body.ExtractCode, body.MaxDownloads, body.ExpiresAt); err != nil {
+	expiresAt, err := parseShareExpiresAt(body.ExpiresAt)
+	if err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "到期时间格式错误"})
+		return
+	}
+	if err := h.store.UpdateFileShare(code, body.ExtractCode, body.MaxDownloads, expiresAt); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "更新分享失败"})
 		return
 	}
