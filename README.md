@@ -42,3 +42,25 @@ cd .. && go build -o toolocal .
 - **首页公告与后台管理**：支持在 `/admin` 后台「公告」页发布、编辑、删除历史公告并设置有效期，首页「我的收藏」上方自动展示有效公告（过期或无公告自动隐藏），支持在 `config.yaml` 与系统设置中配置 `announcement_max_length`。
 - **直链分享磁盘生命周期**：支持配置 `share_archive_days`（默认 90 天压缩归档）、`share_delete_days`（默认 180 天清理磁盘）与 `share_max_disk_mb`（默认不限制），始终保留数据库记录并保护永久分享文件，后台支持查看磁盘状态与按名称/时间范围筛选。
 - **时区与默认免密**：支持 `timezone` 配置（默认 `Asia/Shanghai`），`auth_enabled` 默认关闭。
+
+## Docker 部署
+
+项目已提供 [Dockerfile](file:///data/code/toolocal/Dockerfile) 与 [docker-compose.yml](file:///data/code/toolocal/docker-compose.yml)：
+
+```bash
+# 使用 Docker Compose 一键构建并启动
+docker compose up -d
+```
+
+或直接使用 `docker build` / `docker run`：
+
+```bash
+docker build -t toolocal:latest .
+docker run -d --name toolocal \
+  -p 8080:8080 \
+  -v $(pwd)/config.yaml:/app/config.yaml \
+  -v $(pwd)/data:/app/data \
+  -v $(pwd)/downloads:/app/downloads \
+  --restart unless-stopped \
+  toolocal:latest
+```
