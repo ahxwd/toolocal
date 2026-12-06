@@ -72,18 +72,22 @@ export function ImageBase64Tool() {
       </div>
 
       {previewSrc && (
-        <div className="mt-6 flex flex-col items-start gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <h3 className="text-sm font-semibold">{t('Base64 转图片结果', 'Decoded Image Result', 'Dekodiertes Bild')}</h3>
-          <img
-            src={previewSrc}
-            alt="preview"
-            onClick={() => setZoomed(true)}
-            title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
-            className="h-48 w-full max-w-sm cursor-zoom-in rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-700 dark:bg-slate-950"
-          />
-          <a href={previewSrc} download="decoded-image.png" className={btnPrimary}>
-            {t('下载图片', 'Download Image', 'Bild herunterladen')}
-          </a>
+        <div className="mt-6 flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex w-full items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">{t('Base64 转图片结果', 'Decoded Image Result', 'Dekodiertes Bild')}</h3>
+            <a href={previewSrc} download="decoded-image.png" className={btnPrimary}>
+              {t('下载图片', 'Download Image', 'Bild herunterladen')}
+            </a>
+          </div>
+          <div className="flex w-full justify-center">
+            <img
+              src={previewSrc}
+              alt="preview"
+              onClick={() => setZoomed(true)}
+              title={t('点击放大预览', 'Click to zoom', 'Zum Vergrößern klicken')}
+              className="h-48 w-full max-w-sm cursor-zoom-in rounded-lg border border-slate-200 bg-slate-50 object-contain dark:border-slate-700 dark:bg-slate-950"
+            />
+          </div>
         </div>
       )}
 
