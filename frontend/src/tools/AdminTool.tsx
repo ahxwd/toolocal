@@ -54,7 +54,7 @@ export function AdminTool() {
   const { t } = useI18n()
   const [allowed, setAllowed] = useState<boolean | null>(null)
   const [clientIp, setClientIp] = useState('')
-  const [tab, setTab] = useState<'shares' | 'commands' | 'downloads' | 'watermark'>('shares')
+  const [tab, setTab] = useState<'shares' | 'watermark'>('shares')
   const [wmConfig, setWmConfig] = useState<WatermarkConfig>({
     enabled: true,
     text_prefix: 'TooLocal',
@@ -190,9 +190,7 @@ export function AdminTool() {
   useEffect(() => {
     if (!allowed) return
     if (tab === 'shares') loadShares()
-    else if (tab === 'commands') loadCommands()
-    else if (tab === 'downloads') loadDownloads()
-    else if (tab === 'watermark') loadWatermark()
+    else loadWatermark()
   }, [allowed, tab, auditCode])
 
   const cancelShare = async (code: string) => {
@@ -367,9 +365,7 @@ export function AdminTool() {
           <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">
             {[
               { id: 'shares' as const, label: t('直链分享与审计', 'Shares & Audit', 'Freigaben & Audit') },
-              { id: 'commands' as const, label: t('文档命令管理', 'Commands', 'Befehle') },
-              { id: 'downloads' as const, label: t('软件目录管理', 'Software', 'Software') },
-              { id: 'watermark' as const, label: t('防泄漏水印', 'Watermark', 'Wasserzeichen') },
+              { id: 'watermark' as const, label: t('防泄漏水印与系统设置', 'Watermark & Settings', 'Wasserzeichen & Einstellungen') },
             ].map((tabItem) => (
               <button
                 key={tabItem.id}
@@ -387,10 +383,7 @@ export function AdminTool() {
             type="button"
             onClick={() => {
               if (tab === 'shares') loadShares()
-              else if (tab === 'commands') loadCommands()
-              else if (tab === 'downloads') loadDownloads()
-              else if (tab === 'watermark') loadWatermark()
-              else loadDownloads()
+              else loadWatermark()
             }}
             className={btnSecondary}
           >
@@ -528,144 +521,6 @@ export function AdminTool() {
                   </tbody>
                 </table>
               </div>
-            </div>
-          </div>
-        )}
-
-        {tab === 'commands' && (
-          <div className="space-y-4">
-            <div className="theme-surface rounded-xl border border-neutral-200/60 bg-neutral-50/50 p-4 space-y-3 dark:border-neutral-800/50 dark:bg-neutral-900/40">
-              <div className="text-xs font-semibold text-neutral-600 dark:text-neutral-300">{t('新增自定义命令（将合并显示在「文档 · 常用命令」中）', 'Add Custom Command (merged into Docs · Common Commands)', 'Benutzerdefinierten Befehl hinzufügen (wird in Häufige Befehle angezeigt)')}</div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <select value={newCmd.cat} onChange={(e) => setNewCmd({ ...newCmd, cat: e.target.value })} className={selectCls}>
-                  <option value="linux">Linux</option>
-                  <option value="sql">{t('关系型数据库 SQL', 'Relational DB SQL', 'Relationale DB SQL')}</option>
-                  <option value="kafka">Kafka</option>
-                  <option value="es">Elasticsearch</option>
-                  <option value="k8s">Kubernetes</option>
-                </select>
-                <input value={newCmd.title} onChange={(e) => setNewCmd({ ...newCmd, title: e.target.value })} placeholder={t('命令标题...', 'Command title...', 'Befehlstitel...')} className={inputCls} />
-                <input value={newCmd.desc} onChange={(e) => setNewCmd({ ...newCmd, desc: e.target.value })} placeholder={t('简短说明...', 'Short description...', 'Kurzbeschreibung...')} className={inputCls} />
-              </div>
-              <textarea rows={2} value={newCmd.cmd} onChange={(e) => setNewCmd({ ...newCmd, cmd: e.target.value })} placeholder={t('命令内容...', 'Command content...', 'Befehlsinhalt...')} className={textareaCls} />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input value={newCmd.params} onChange={(e) => setNewCmd({ ...newCmd, params: e.target.value })} placeholder={t('参数说明（可选）', 'Parameter notes (optional)', 'Parameterhinweise (optional)')} className={inputCls} />
-                <input value={newCmd.metrics} onChange={(e) => setNewCmd({ ...newCmd, metrics: e.target.value })} placeholder={t('输出指标解读（可选）', 'Output metrics notes (optional)', 'Ausgabemetriken (optional)')} className={inputCls} />
-              </div>
-              <button type="button" onClick={addCommand} className={btnPrimary}>
-                <Plus className="h-3.5 w-3.5" />
-                {t('添加命令', 'Add Command', 'Befehl hinzufügen')}
-              </button>
-            </div>
-
-            <div className="space-y-2">
-              {cmds.map((c) => (
-                <div key={c.id} className="theme-surface flex items-center justify-between gap-3 rounded-xl border border-neutral-200/60 p-3 dark:border-neutral-800/50">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 text-xs">
-                      <span className="rounded bg-neutral-200/70 px-1.5 py-0.5 font-mono uppercase dark:bg-neutral-800">{c.cat}</span>
-                      <span className="font-semibold text-sm">{c.title}</span>
-                      <span className="text-neutral-400 truncate">{c.desc}</span>
-                    </div>
-                    <pre className="mt-1 font-mono text-xs text-neutral-600 dark:text-neutral-300 truncate">{c.cmd}</pre>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => deleteCommand(c.id)}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-rose-50 px-2.5 text-xs text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                    {t('删除', 'Delete', 'Löschen')}
-                  </button>
-                </div>
-              ))}
-              {cmds.length === 0 && <div className="py-6 text-center text-xs text-neutral-400">{t('暂无自定义命令（内置 39 条命令始终保留）', 'No custom commands yet (built-in commands are always kept)', 'Noch keine benutzerdefinierten Befehle')}</div>}
-            </div>
-          </div>
-        )}
-
-        {tab === 'downloads' && (
-          <div className="space-y-4">
-            <div className="theme-surface flex flex-wrap items-center gap-2.5 rounded-xl border border-neutral-200/60 bg-neutral-50/50 p-4 dark:border-neutral-800/50 dark:bg-neutral-900/40">
-              <input value={dlCat} onChange={(e) => setDlCat(e.target.value)} placeholder={t('分类目录名（如 运维工具）', 'Category folder (e.g. Ops Tools)', 'Kategorieordner (z.B. Ops-Tools)')} className={`${inputCls} w-44`} />
-              <input value={dlDesc} onChange={(e) => setDlDesc(e.target.value)} placeholder={t('文件说明（可选，如版本/用途）', 'File description (optional, version/usage)', 'Dateibeschreibung (optional, Version/Zweck)')} className={`${inputCls} min-w-[220px] flex-1`} />
-              <input type="file" onChange={(e) => setDlFile(e.target.files?.[0] || null)} className="text-xs text-neutral-600 dark:text-neutral-300" />
-              <button type="button" onClick={uploadSoftware} className={btnPrimary}>
-                <Upload className="h-3.5 w-3.5" />
-                {t('上传到软件目录', 'Upload to Software Dir', 'In Softwareverzeichnis hochladen')}
-              </button>
-            </div>
-
-            <div className="divide-y divide-neutral-200/50 rounded-xl border border-neutral-200/60 dark:divide-neutral-800/50 dark:border-neutral-800/50">
-              {dlFiles.map((f) => {
-                const isExpanded = !!expandedDl[f.relPath]
-                const isEditing = editingDl?.relPath === f.relPath
-                return (
-                  <div key={f.relPath} className="p-3 text-xs space-y-2">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="font-mono font-semibold text-sm truncate">{f.relPath}</div>
-                        <div className="text-neutral-400">
-                          {f.category} · {formatSize(f.size)} · {f.modTime}
-                          {f.description ? t(' · 含说明', ' · Has notes', ' · Mit Notiz') : ''}
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        {f.description && (
-                          <button
-                            type="button"
-                            onClick={() => setExpandedDl((prev) => ({ ...prev, [f.relPath]: !prev[f.relPath] }))}
-                            className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700/50 dark:bg-neutral-800 dark:text-neutral-300"
-                          >
-                            <Eye className="h-3.5 w-3.5" />
-                            {isExpanded ? t('收起说明', 'Hide Notes', 'Notiz ausblenden') : t('展开说明', 'Show Notes', 'Notiz anzeigen')}
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setEditingDl(isEditing ? null : { relPath: f.relPath, desc: f.description || '' })}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200/60 bg-white px-2.5 text-xs text-neutral-700 hover:bg-neutral-50 dark:border-neutral-700/50 dark:bg-neutral-800 dark:text-neutral-200"
-                        >
-                          {isEditing ? t('取消编辑', 'Cancel', 'Abbrechen') : f.description ? t('编辑说明', 'Edit Notes', 'Notiz bearbeiten') : t('添加说明', 'Add Notes', 'Notiz hinzufügen')}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteSoftware(f.relPath)}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-rose-50 px-2.5 text-xs text-rose-600 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-400"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          {t('删除', 'Delete', 'Löschen')}
-                        </button>
-                      </div>
-                    </div>
-
-                    {isExpanded && f.description && !isEditing && (
-                      <div className="rounded-lg bg-neutral-100/70 px-3 py-2 text-xs text-neutral-700 whitespace-pre-wrap dark:bg-neutral-800/60 dark:text-neutral-300">
-                        {f.description}
-                      </div>
-                    )}
-
-                    {isEditing && (
-                      <div className="flex flex-col sm:flex-row gap-2 pt-1">
-                        <input
-                          value={editingDl.desc}
-                          onChange={(e) => setEditingDl({ relPath: f.relPath, desc: e.target.value })}
-                          placeholder={t('输入文件说明（留空保存即清除说明）', 'Enter file description (leave empty to clear)', 'Dateibeschreibung eingeben (leer lassen zum Löschen)')}
-                          className={`${inputCls} flex-1`}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => saveSoftwareDesc(f.relPath, editingDl.desc)}
-                          className={btnPrimary}
-                        >
-                          {t('保存说明', 'Save Notes', 'Notiz speichern')}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                )
-              })}
-              {dlFiles.length === 0 && <div className="py-8 text-center text-xs text-neutral-400">{t('软件目录下暂无文件', 'No files in software directory', 'Keine Dateien im Softwareverzeichnis')}</div>}
             </div>
           </div>
         )}
