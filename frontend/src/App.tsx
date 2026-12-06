@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ComponentType } from 'react'
 import {
   Braces,
   Binary,
@@ -44,47 +44,49 @@ import {
   Monitor,
   Star,
 } from 'lucide-react'
-import { JsonYamlTool } from './tools/JsonYamlTool'
-import { Base64Tool } from './tools/Base64Tool'
-import { RegexTool } from './tools/RegexTool'
-import { TimestampTool } from './tools/TimestampTool'
-import { UuidTool } from './tools/UuidTool'
-import { UrlTool } from './tools/UrlTool'
-import { CronTool } from './tools/CronTool'
-import { HttpStatusTool } from './tools/HttpStatusTool'
-import { SqlTool } from './tools/SqlTool'
-import { RadixTool } from './tools/RadixTool'
-import { ApiTesterTool } from './tools/ApiTesterTool'
-import { ImageBase64Tool } from './tools/ImageBase64Tool'
-import { QrCodeTool } from './tools/QrCodeTool'
-import { PasswordTool } from './tools/PasswordTool'
-import { WordCountTool, DedupTool, TextProcessTool } from './tools/TextTools'
-import { HashTool } from './tools/HashTool'
-import { IpTool } from './tools/IpTool'
-import { NetTestTool } from './tools/NetTestTool'
-import { PinyinTool } from './tools/PinyinTool'
-import { ExcelCsvTool } from './tools/ExcelCsvTool'
-import { FileShareTool } from './tools/FileShareTool'
-import { TextDiffTool } from './tools/TextDiffTool'
-import { DateCalcTool } from './tools/DateCalcTool'
-import { CommandLookupTool } from './tools/CommandLookupTool'
-import { DownloadsTool } from './tools/DownloadsTool'
-import { FullHalfWidthTool } from './tools/FullHalfWidthTool'
-import { ByteUnitTool } from './tools/ByteUnitTool'
-import { RegionCodeTool } from './tools/RegionCodeTool'
-import { AdminTool } from './tools/AdminTool'
-import { MarkdownHtmlTool } from './tools/MarkdownHtmlTool'
-import { BatchRenameTool } from './tools/BatchRenameTool'
-import { ZipCreatorTool } from './tools/ZipCreatorTool'
-import { BrowserScreenImageTool } from './tools/BrowserScreenImageTool'
-import BatchTimestampTool from './tools/BatchTimestampTool'
-import ImageCompressTool from './tools/ImageCompressTool'
-import MorseCodeTool from './tools/MorseCodeTool'
-import { RaidCalcTool } from './tools/RaidCalcTool'
-import { ImageRectCropTool } from './tools/ImageRectCropTool'
-import { SmartctlTool } from './tools/SmartctlTool'
-import { JsonKeyExtractTool } from './tools/JsonKeyExtractTool'
-import { MyIpTool } from './tools/MyIpTool'
+const JsonYamlTool = lazy(() => import('./tools/JsonYamlTool').then((m) => ({ default: m.JsonYamlTool })))
+const Base64Tool = lazy(() => import('./tools/Base64Tool').then((m) => ({ default: m.Base64Tool })))
+const RegexTool = lazy(() => import('./tools/RegexTool').then((m) => ({ default: m.RegexTool })))
+const TimestampTool = lazy(() => import('./tools/TimestampTool').then((m) => ({ default: m.TimestampTool })))
+const UuidTool = lazy(() => import('./tools/UuidTool').then((m) => ({ default: m.UuidTool })))
+const UrlTool = lazy(() => import('./tools/UrlTool').then((m) => ({ default: m.UrlTool })))
+const CronTool = lazy(() => import('./tools/CronTool').then((m) => ({ default: m.CronTool })))
+const HttpStatusTool = lazy(() => import('./tools/HttpStatusTool').then((m) => ({ default: m.HttpStatusTool })))
+const SqlTool = lazy(() => import('./tools/SqlTool').then((m) => ({ default: m.SqlTool })))
+const RadixTool = lazy(() => import('./tools/RadixTool').then((m) => ({ default: m.RadixTool })))
+const ApiTesterTool = lazy(() => import('./tools/ApiTesterTool').then((m) => ({ default: m.ApiTesterTool })))
+const ImageBase64Tool = lazy(() => import('./tools/ImageBase64Tool').then((m) => ({ default: m.ImageBase64Tool })))
+const QrCodeTool = lazy(() => import('./tools/QrCodeTool').then((m) => ({ default: m.QrCodeTool })))
+const PasswordTool = lazy(() => import('./tools/PasswordTool').then((m) => ({ default: m.PasswordTool })))
+const WordCountTool = lazy(() => import('./tools/TextTools').then((m) => ({ default: m.WordCountTool })))
+const DedupTool = lazy(() => import('./tools/TextTools').then((m) => ({ default: m.DedupTool })))
+const TextProcessTool = lazy(() => import('./tools/TextTools').then((m) => ({ default: m.TextProcessTool })))
+const HashTool = lazy(() => import('./tools/HashTool').then((m) => ({ default: m.HashTool })))
+const IpTool = lazy(() => import('./tools/IpTool').then((m) => ({ default: m.IpTool })))
+const NetTestTool = lazy(() => import('./tools/NetTestTool').then((m) => ({ default: m.NetTestTool })))
+const PinyinTool = lazy(() => import('./tools/PinyinTool').then((m) => ({ default: m.PinyinTool })))
+const ExcelCsvTool = lazy(() => import('./tools/ExcelCsvTool').then((m) => ({ default: m.ExcelCsvTool })))
+const FileShareTool = lazy(() => import('./tools/FileShareTool').then((m) => ({ default: m.FileShareTool })))
+const TextDiffTool = lazy(() => import('./tools/TextDiffTool').then((m) => ({ default: m.TextDiffTool })))
+const DateCalcTool = lazy(() => import('./tools/DateCalcTool').then((m) => ({ default: m.DateCalcTool })))
+const CommandLookupTool = lazy(() => import('./tools/CommandLookupTool').then((m) => ({ default: m.CommandLookupTool })))
+const DownloadsTool = lazy(() => import('./tools/DownloadsTool').then((m) => ({ default: m.DownloadsTool })))
+const FullHalfWidthTool = lazy(() => import('./tools/FullHalfWidthTool').then((m) => ({ default: m.FullHalfWidthTool })))
+const ByteUnitTool = lazy(() => import('./tools/ByteUnitTool').then((m) => ({ default: m.ByteUnitTool })))
+const RegionCodeTool = lazy(() => import('./tools/RegionCodeTool').then((m) => ({ default: m.RegionCodeTool })))
+const AdminTool = lazy(() => import('./tools/AdminTool').then((m) => ({ default: m.AdminTool })))
+const MarkdownHtmlTool = lazy(() => import('./tools/MarkdownHtmlTool').then((m) => ({ default: m.MarkdownHtmlTool })))
+const BatchRenameTool = lazy(() => import('./tools/BatchRenameTool').then((m) => ({ default: m.BatchRenameTool })))
+const ZipCreatorTool = lazy(() => import('./tools/ZipCreatorTool').then((m) => ({ default: m.ZipCreatorTool })))
+const BrowserScreenImageTool = lazy(() => import('./tools/BrowserScreenImageTool').then((m) => ({ default: m.BrowserScreenImageTool })))
+const BatchTimestampTool = lazy(() => import('./tools/BatchTimestampTool'))
+const ImageCompressTool = lazy(() => import('./tools/ImageCompressTool'))
+const MorseCodeTool = lazy(() => import('./tools/MorseCodeTool'))
+const RaidCalcTool = lazy(() => import('./tools/RaidCalcTool').then((m) => ({ default: m.RaidCalcTool })))
+const ImageRectCropTool = lazy(() => import('./tools/ImageRectCropTool').then((m) => ({ default: m.ImageRectCropTool })))
+const SmartctlTool = lazy(() => import('./tools/SmartctlTool').then((m) => ({ default: m.SmartctlTool })))
+const JsonKeyExtractTool = lazy(() => import('./tools/JsonKeyExtractTool').then((m) => ({ default: m.JsonKeyExtractTool })))
+const MyIpTool = lazy(() => import('./tools/MyIpTool').then((m) => ({ default: m.MyIpTool })))
 import { WatermarkOverlay, WatermarkConfig } from './components/WatermarkOverlay'
 import { useI18n, type Language } from './i18n'
 
@@ -95,7 +97,7 @@ interface ToolItem {
   nameDe: string
   category: 'encode' | 'network' | 'text' | 'file' | 'life' | 'doc' | 'soft'
   icon: any
-  component: () => JSX.Element
+  component: ComponentType<any>
   hidden?: boolean
 }
 
@@ -821,9 +823,13 @@ const TOOL_KEYWORDS: Record<string, string> = {
           </div>
         )}
         {activeId === 'cmd-lookup' ? (
-          <CommandLookupTool initialCat={cmdCat} />
+          <Suspense fallback={<div className="py-12 text-center text-sm text-neutral-400">{t('加载中...', 'Loading...', 'Wird geladen...')}</div>}>
+            <CommandLookupTool initialCat={cmdCat} />
+          </Suspense>
         ) : ActiveComponent ? (
-          <ActiveComponent />
+          <Suspense fallback={<div className="py-12 text-center text-sm text-neutral-400">{t('加载中...', 'Loading...', 'Wird geladen...')}</div>}>
+            <ActiveComponent />
+          </Suspense>
         ) : (
           <div className="flex flex-col gap-6">
             {/* 首页顶部：收藏 + 最近使用（各最多显示 5 个） */}
