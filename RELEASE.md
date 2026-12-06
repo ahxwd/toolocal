@@ -2,14 +2,28 @@
 
 > **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
 
-## Unreleased
+## v0.1.6 (2026-12-06)
 
 ### ✨ Features
+- **首页收藏与最近使用**：首页顶部新增「我的收藏」和「最近使用」（默认各显示 5 个，支持展开/收起，缓存于 `localStorage`），顶部导航栏新增「首页」入口。
+- **软件直链复制**：软件下载列表每个资源新增「复制直链」按钮，方便 Linux 下 `curl` / `wget` 下载。
+- **RAID 容量计算器**：支持 RAID 0/1/5/6/10、热备盘、SSD（240G~3840G）与 SATA（4T/8T/16T）快捷规格，底部附计算规则与适用场景。
+- **图片区域抠图**：支持上传图片并输入 `0~1` 归一化 `rect`（`x, y, width, height`）或 JSON 对象，实时框选预览并导出 PNG。
+- **smartctl 磁盘健康分析**：支持粘贴不同版本 `smartctl -a` 输出，自动翻译基本信息、健康状态、SMART 属性与评判规则，底部附参数说明。
+- **JSON 键值提取**：支持按关键字（如 `rowkey`、`url`、`time`、`uuid`）或路径提取 JSON 值，支持模糊匹配、去重与按行输出。
+- **时间差计算增强**：支持毫秒级 `datetime-local` 输入，并同步展示毫秒、秒、小时、天、约月、约年。
+- **二维码生成增强**：增加字节上限提示与超限保护、固定文本框大小，支持点击放大至最大 `760px` 方便手机扫码。
 - **全量工具组件德语（Deutsch）翻译与语言选择器**：
   - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将语言切换按钮升级为下拉选择器，支持直接选择中文 / English / Deutsch。
   - 为 `frontend/src/tools/` 下全部工具组件（含 [CommandLookupTool.tsx](file:///data/code/toolocal/frontend/src/tools/CommandLookupTool.tsx) 文档速查页与 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理页）补全中/英/德三语翻译。
 
+### ⚡ Optimizations & Security
+- **受信任代理 IP 提取**：`config.yaml` 新增 `trusted_proxies`，统一 `middleware.ClientIP` 与 `handler.extractIP`，防止未受信任来源伪造 `X-Forwarded-For` / `X-Real-IP`。
+- **直链提取码限流**：同一 `code + IP` 连续输错 5 次提取码锁定 5 分钟（返回 `429`）。
+- **管理端上传加固**：禁止上传 `meta.json` 与 `*.desc.txt` 防止覆盖元数据；全局注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` 安全响应头。
+
 ### 🐞 Bug Fixes
+- **图片分辨率工具**：修复图片上传预览 URL 提前释放问题，并优化上传栏与大号分辨率卡片布局。
 - **菜单栏与搜索下拉多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中顶部「工具」下拉菜单分组标题、工具名称、「文档」下拉项及搜索结果列表未随语言切换（始终显示中文）的问题。
 
 ## v0.1.5 (2026-12-05)
