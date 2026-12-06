@@ -210,6 +210,16 @@ export default function App() {
     }
   })
   const [favoritesExpanded, setFavoritesExpanded] = useState(false)
+  const [announcement, setAnnouncement] = useState<{ title: string; content: string; expires_at: string | null } | null>(null)
+
+  useEffect(() => {
+    fetch('api/announcement')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.item) setAnnouncement(d.item)
+      })
+      .catch(() => {})
+  }, [])
   const [recentExpanded, setRecentExpanded] = useState(false)
   const [authChecked, setAuthChecked] = useState(false)
   const [authenticated, setAuthenticated] = useState(false)
@@ -846,6 +856,19 @@ const TOOL_KEYWORDS: Record<string, string> = {
           </Suspense>
         ) : (
           <div className="flex flex-col gap-6">
+            {announcement && (
+              <div className="max-h-32 overflow-y-auto rounded-2xl border border-amber-200/80 bg-amber-50/70 px-4 py-3 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{announcement.title || t('系统公告', 'Announcement', 'Ankündigung')}</span>
+                  {announcement.expires_at && (
+                    <span className="text-[11px] opacity-75">
+                      {t('有效期至', 'Expires', 'Gültig bis')}: {new Date(announcement.expires_at).toLocaleString()}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-1 whitespace-pre-wrap leading-relaxed">{announcement.content}</p>
+              </div>
+            )}
             {/* 首页顶部：收藏 + 最近使用（各最多显示 5 个） */}
             <div className="flex flex-col gap-4 rounded-2xl border border-neutral-200/60 bg-white/60 p-4 dark:border-neutral-800/50 dark:bg-neutral-900/30">
               <section className="flex flex-col gap-2.5">

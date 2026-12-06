@@ -59,10 +59,13 @@ upload_allow_ips:
 admin_allow_ips:
   - 127.0.0.1
 
-# 全局登入口令验证开关（默认开启；与全局 IP 白名单为“或”关系：命中白名单或验证口令通过即可访问）
-auth_enabled: true
+# 全局登入口令验证开关（默认关闭；开启后与全局 IP 白名单为“或”关系：命中白名单或验证口令通过即可访问）
+auth_enabled: false
 # 初始访问口令（首次启动时写入 SQLite 数据库，后续可直接连接 SQLite 维护）
 access_password: "Toolocal@2026"
+
+# 首页公告最大字符长度限制（默认 500）
+announcement_max_length: 500
 
 # 受信任的反向代理 IP/CIDR（仅当直连来源命中此列表时才解析 X-Real-IP / X-Forwarded-For）
 trusted_proxies:

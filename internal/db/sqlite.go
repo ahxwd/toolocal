@@ -92,6 +92,13 @@ func NewStore(dataDir string) (*Store, error) {
 		params TEXT DEFAULT '',
 		metrics TEXT DEFAULT ''
 	);
+	CREATE TABLE IF NOT EXISTS announcements (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		title TEXT NOT NULL DEFAULT '',
+		content TEXT NOT NULL,
+		expires_at DATETIME,
+		created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+	);
 	CREATE TABLE IF NOT EXISTS site_settings (
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL
@@ -501,7 +508,8 @@ func (s *Store) SetListConfig(mode string, pageSize int) error {
 // SystemSettings holds configurable system settings persisted in SQLite.
 type SystemSettings struct {
 	Timezone           string   `json:"timezone"`
-	AuthEnabled        bool     `json:"auth_enabled"`
+	AuthEnabled           bool     `json:"auth_enabled"`
+	AnnouncementMaxLength int      `json:"announcement_max_length"`
 	AccessPassword     string   `json:"access_password,omitempty"`
 	ShareCodeLength    int      `json:"share_code_length"`
 	ShareKDFIterations int      `json:"share_kdf_iterations"`
@@ -598,4 +606,56 @@ func (s *Store) SaveSystemSettings(cfg SystemSettings) error {
 		string(data),
 	)
 	return err
+}
+
+type Announcement struct {
+	ID        int64      `json:"id"`
+	Title     string     `json:"title"`
+	Content   string     `json:"content"`
+	ExpiresAt *time.Time `json:"expires_at"`
+	CreatedAt time.Time  `json:"created_at"`
+}
+
+func (s *Store) CreateAnnouncement(title, content string, expiresAt *time.Time) error {
+	_, err := s.db.Exec(
+		`INSERT INTO announcements (title, content, expires_at) VALUES (?, ?, ?)`,
+		title, content, expiresAt,
+	)
+	return err
+}
+
+func (s *Store) GetActiveAnnouncement() (*Announcement, error) {
+	row := s.db.QueryRow(
+		`SELECT id, title, content, expires_at, created_at FROM announcements
+		 WHERE expires_at IS NULL OR expires_at > ?
+		 ORDER BY id DESC LIMIT 1`,
+		time.Now(),
+	)
+	var a Announcement
+	if err := row.Scan(&a.ID, &a.Title, &a.Content, &a.ExpiresAt, &a.CreatedAt); err != nil {
+		return nil, err
+	}
+	return &a, nil
+}
+
+func (s *Store) ListAnnouncements(limit int) ([]Announcement, error) {
+	if limit <= 0 {
+		limit = 50
+	}
+	rows, err := s.db.Query(
+		`SELECT id, title, content, expires_at, created_at FROM announcements ORDER BY id DESC LIMIT ?`,
+		limit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var list []Announcement
+	for rows.Next() {
+		var a Announcement
+		if err := rows.Scan(&a.ID, &a.Title, &a.Content, &a.ExpiresAt, &a.CreatedAt); err == nil {
+			list = append(list, a)
+		}
+	}
+	return list, nil
 }

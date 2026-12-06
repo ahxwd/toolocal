@@ -35,7 +35,8 @@ type Config struct {
 	AllowIPs           []string        `json:"allow_ips"`
 	AdminAllowIPs      []string        `json:"admin_allow_ips"`
 	TrustedProxies     []string        `json:"trusted_proxies"`
-	AuthEnabled        bool            `json:"auth_enabled"`
+	AuthEnabled           bool            `json:"auth_enabled"`
+	AnnouncementMaxLength int             `json:"announcement_max_length"`
 	AccessPassword     string          `json:"access_password"`
 	ListMode           string          `json:"list_mode"`
 	PageSize           int             `json:"page_size"`
@@ -60,7 +61,8 @@ func Default() *Config {
 		AllowIPs:           []string{},
 		AdminAllowIPs:      []string{},
 		TrustedProxies:     []string{"127.0.0.1", "::1"},
-		AuthEnabled:        true,
+		AuthEnabled:           false,
+		AnnouncementMaxLength: 500,
 		AccessPassword:     "toolocal",
 		ListMode:           "pagination",
 		PageSize:           20,
@@ -143,6 +145,10 @@ func Load(path string) *Config {
 		switch key {
 		case "auth_enabled":
 			cfg.AuthEnabled = val == "true" || val == "1"
+		case "announcement_max_length":
+			if n, err := strconv.Atoi(val); err == nil && n >= 50 {
+				cfg.AnnouncementMaxLength = n
+			}
 		case "access_password":
 			if val != "" {
 				cfg.AccessPassword = val

@@ -55,7 +55,11 @@ export function AdminTool() {
   const { t } = useI18n()
   const [allowed, setAllowed] = useState<boolean | null>(null)
   const [clientIp, setClientIp] = useState('')
-  const [tab, setTab] = useState<'shares' | 'watermark'>('shares')
+  const [tab, setTab] = useState<'shares' | 'announcement' | 'watermark'>('shares')
+  const [announcements, setAnnouncements] = useState<{ id: number; title: string; content: string; expires_at: string | null; created_at: string }[]>([])
+  const [annTitle, setAnnTitle] = useState('')
+  const [annContent, setAnnContent] = useState('')
+  const [annExpiresAt, setAnnExpiresAt] = useState('')
   const [wmConfig, setWmConfig] = useState<WatermarkConfig>({
     enabled: true,
     text_prefix: 'TooLocal',
@@ -69,7 +73,8 @@ export function AdminTool() {
   const [listSaving, setListSaving] = useState(false)
   const [sysSettings, setSysSettings] = useState({
     timezone: 'Asia/Shanghai',
-    auth_enabled: true,
+    auth_enabled: false,
+    announcement_max_length: 500,
     access_password: '',
     share_code_length: 4,
     share_kdf_iterations: 10000,
@@ -182,6 +187,7 @@ export function AdminTool() {
           setSysSettings({
             timezone: s.timezone || 'Asia/Shanghai',
             auth_enabled: !!s.auth_enabled,
+            announcement_max_length: s.announcement_max_length ?? 500,
             access_password: '',
             share_code_length: s.share_code_length ?? 4,
             share_kdf_iterations: s.share_kdf_iterations ?? 10000,
@@ -223,6 +229,7 @@ export function AdminTool() {
           body: JSON.stringify({
             timezone: sysSettings.timezone || 'Asia/Shanghai',
             auth_enabled: sysSettings.auth_enabled,
+            announcement_max_length: Number(sysSettings.announcement_max_length) || 500,
             access_password: sysSettings.access_password,
             share_code_length: Number(sysSettings.share_code_length) || 4,
             share_kdf_iterations: Number(sysSettings.share_kdf_iterations) || 10000,
@@ -255,9 +262,42 @@ export function AdminTool() {
     }
   }
 
+  const loadAnnouncements = async () => {
+    const res = await fetch('api/admin/announcements')
+    if (res.ok) setAnnouncements((await res.json()).items || [])
+  }
+
+  const publishAnnouncement = async () => {
+    setErr('')
+    setMsg('')
+    if (!annContent.trim()) {
+      setErr(t('公告内容不能为空', 'Announcement content cannot be empty', 'Inhalt darf nicht leer sein'))
+      return
+    }
+    const res = await fetch('api/admin/announcements', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: annTitle.trim(),
+        content: annContent.trim(),
+        expires_at: annExpiresAt.trim(),
+      }),
+    })
+    if (!res.ok) {
+      setErr(await res.text())
+      return
+    }
+    setAnnTitle('')
+    setAnnContent('')
+    setAnnExpiresAt('')
+    setMsg(t('公告已发布', 'Announcement published', 'Ankündigung veröffentlicht'))
+    loadAnnouncements()
+  }
+
   useEffect(() => {
     if (!allowed) return
     if (tab === 'shares') loadShares()
+    else if (tab === 'announcement') loadAnnouncements()
     else loadWatermark()
   }, [allowed, tab, auditCode])
 
@@ -458,6 +498,7 @@ export function AdminTool() {
           <div className="flex bg-neutral-100 dark:bg-neutral-800 p-1 rounded-lg">
             {[
               { id: 'shares' as const, label: t('直链分享与审计', 'Shares & Audit', 'Freigaben & Audit') },
+              { id: 'announcement' as const, label: t('公告', 'Announcement', 'Ankündigung') },
               { id: 'watermark' as const, label: t('系统设置', 'System Settings', 'Systemeinstellungen') },
             ].map((tabItem) => (
               <button
@@ -476,6 +517,7 @@ export function AdminTool() {
             type="button"
             onClick={() => {
               if (tab === 'shares') loadShares()
+              else if (tab === 'announcement') loadAnnouncements()
               else loadWatermark()
             }}
             className={btnSecondary}
@@ -702,6 +744,84 @@ export function AdminTool() {
           </div>
         )}
 
+        {tab === 'announcement' && (
+          <div className="space-y-6">
+            <div className="space-y-3 rounded-xl border border-neutral-200/70 p-4 dark:border-neutral-800/60">
+              <h3 className="text-sm font-semibold">{t('发布新公告', 'Publish Announcement', 'Ankündigung veröffentlichen')}</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label className="mb-1 block text-xs text-neutral-500">{t('公告标题（可选）', 'Title (optional)', 'Titel (optional)')}</label>
+                  <input
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    placeholder={t('例如：系统维护通知', 'e.g. Maintenance Notice', 'z. B. Wartungshinweis')}
+                    className={inputCls}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs text-neutral-500">{t('有效期至（留空表示永久）', 'Expires At (empty = permanent)', 'Gültig bis (leer = dauerhaft)')}</label>
+                  <input
+                    type="datetime-local"
+                    value={annExpiresAt}
+                    onChange={(e) => setAnnExpiresAt(e.target.value)}
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+              <div>
+                <div className="mb-1 flex items-center justify-between text-xs text-neutral-500">
+                  <span>{t('公告内容', 'Content', 'Inhalt')}</span>
+                  <span className="font-mono">{annContent.length} / {sysSettings.announcement_max_length}</span>
+                </div>
+                <textarea
+                  rows={4}
+                  maxLength={sysSettings.announcement_max_length}
+                  value={annContent}
+                  onChange={(e) => setAnnContent(e.target.value)}
+                  placeholder={t('输入公告内容...', 'Enter announcement content...', 'Inhalt eingeben...')}
+                  className={textareaCls}
+                />
+              </div>
+              <div className="flex justify-end">
+                <button type="button" onClick={publishAnnouncement} className={btnPrimary}>
+                  {t('发布公告', 'Publish', 'Veröffentlichen')}
+                </button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-semibold">{t('历史公告记录', 'Announcement History', 'Verlauf')}</h3>
+              {announcements.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-neutral-200 p-6 text-center text-xs text-neutral-400 dark:border-neutral-800">
+                  {t('暂无历史公告', 'No announcements yet', 'Noch keine Ankündigungen')}
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {announcements.map((a) => {
+                    const isExpired = a.expires_at ? new Date(a.expires_at).getTime() < Date.now() : false
+                    return (
+                      <div key={a.id} className="rounded-xl border border-neutral-200/70 p-3 text-xs dark:border-neutral-800/60">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-semibold">{a.title || t('系统公告', 'Announcement', 'Ankündigung')}</span>
+                          <div className="flex items-center gap-2 text-[11px] text-neutral-500">
+                            <span>{new Date(a.created_at).toLocaleString()}</span>
+                            <span className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                              isExpired ? 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                            }`}>
+                              {isExpired ? t('已过期', 'Expired', 'Abgelaufen') : a.expires_at ? `${t('至', 'Until', 'Bis')} ${new Date(a.expires_at).toLocaleString()}` : t('永久', 'Permanent', 'Dauerhaft')}
+                            </span>
+                          </div>
+                        </div>
+                        <p className="mt-1 whitespace-pre-wrap text-neutral-600 dark:text-neutral-300">{a.content}</p>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {tab === 'watermark' && (
           <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
             <div className="space-y-6">
@@ -839,6 +959,19 @@ export function AdminTool() {
                 />
               </div>
 
+              <div className="space-y-1.5">
+                <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
+                  {t('公告最大长度 (字符)', 'Announcement Max Length', 'Max. Ankündigungslänge')}
+                </label>
+                <input
+                  type="number"
+                  min={50}
+                  max={5000}
+                  value={sysSettings.announcement_max_length}
+                  onChange={(e) => setSysSettings({ ...sysSettings, announcement_max_length: Number(e.target.value) || 500 })}
+                  className={inputCls}
+                />
+              </div>
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-neutral-600 dark:text-neutral-300">
                   {t('系统时区', 'System Timezone', 'Systemzeitzone')}

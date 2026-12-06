@@ -75,8 +75,9 @@ func main() {
 	}
 	store.SeedListConfig(cfg.ListMode, cfg.PageSize)
 	sysSettings := db.SystemSettings{
-		Timezone:           cfg.Timezone,
-		AuthEnabled:        cfg.AuthEnabled,
+		Timezone:              cfg.Timezone,
+		AuthEnabled:           cfg.AuthEnabled,
+		AnnouncementMaxLength: cfg.AnnouncementMaxLength,
 		ShareCodeLength:    cfg.ShareCodeLength,
 		ShareKDFIterations: cfg.ShareKDFIterations,
 		ListMode:           cfg.ListMode,
@@ -145,6 +146,66 @@ func main() {
 	mux.HandleFunc("GET /api/commands", adminHandler.ListCommands)
 
 	adminMux := http.NewServeMux()
+	mux.HandleFunc("GET /api/announcement", func(w http.ResponseWriter, r *http.Request) {
+		a, err := store.GetActiveAnnouncement()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		if err != nil || a == nil {
+			_, _ = w.Write([]byte(`{"item":null}`))
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"item": a})
+	})
+
+	adminMux.HandleFunc("GET /api/admin/announcements", func(w http.ResponseWriter, r *http.Request) {
+		items, err := store.ListAnnouncements(50)
+		if err != nil {
+			http.Error(w, "failed to list announcements", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{"items": items})
+	})
+
+	adminMux.HandleFunc("POST /api/admin/announcements", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Title     string `json:"title"`
+			Content   string `json:"content"`
+			ExpiresAt string `json:"expires_at"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, "invalid json", http.StatusBadRequest)
+			return
+		}
+		content := strings.TrimSpace(body.Content)
+		if content == "" {
+			http.Error(w, "公告内容不能为空", http.StatusBadRequest)
+			return
+		}
+		maxLen := store.GetSystemSettings().AnnouncementMaxLength
+		if maxLen <= 0 {
+			maxLen = 500
+		}
+		if len([]rune(content)) > maxLen {
+			http.Error(w, fmt.Sprintf("公告内容不能超过 %d 字符", maxLen), http.StatusBadRequest)
+			return
+		}
+		var expPtr *time.Time
+		if expStr := strings.TrimSpace(body.ExpiresAt); expStr != "" {
+			for _, layout := range []string{time.RFC3339, "2006-01-02T15:04", "2006-01-02 15:04:05", "2006-01-02"} {
+				if t, err := time.ParseInLocation(layout, expStr, time.Local); err == nil {
+					expPtr = &t
+					break
+				}
+			}
+		}
+		if err := store.CreateAnnouncement(strings.TrimSpace(body.Title), content, expPtr); err != nil {
+			http.Error(w, "保存公告失败", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
+
 	adminMux.HandleFunc("GET /api/admin/ping", adminHandler.Ping)
 	adminMux.HandleFunc("GET /api/admin/settings", func(w http.ResponseWriter, r *http.Request) {
 		s := store.GetSystemSettings()
