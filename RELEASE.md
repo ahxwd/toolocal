@@ -4,6 +4,9 @@
 
 ## Unreleased
 
+### ⚡ Optimizations
+- **管理后台无权限自动跳转**：当访问 IP 无 admin 权限时，[AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 自动通过 `window.location.replace('/')` 跳转至根路径，不再停留在 `/admin` 路径。
+
 ## v0.1.6 (2026-12-06)
 
 ### ✨ Features
