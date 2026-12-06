@@ -31,6 +31,7 @@ type Config struct {
 	UploadAllowIPs     []string        `json:"upload_allow_ips"`
 	AllowIPs           []string        `json:"allow_ips"`
 	AdminAllowIPs      []string        `json:"admin_allow_ips"`
+	TrustedProxies     []string        `json:"trusted_proxies"`
 	AccessLog          LogConfig       `json:"access_log"`
 	ShareLog           LogConfig       `json:"share_log"`
 	Watermark          WatermarkConfig `json:"watermark"`
@@ -45,6 +46,7 @@ func Default() *Config {
 		UploadAllowIPs:     []string{},
 		AllowIPs:           []string{},
 		AdminAllowIPs:      []string{},
+		TrustedProxies:     []string{"127.0.0.1", "::1"},
 		AccessLog: LogConfig{
 			Enabled:       true,
 			File:          "./logs/access.log",
@@ -88,7 +90,7 @@ func Load(path string) *Config {
 		}
 
 		isIndented := strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")
-		if strings.HasPrefix(trimmed, "- ") && (section == "upload_allow_ips" || section == "allow_ips" || section == "admin_allow_ips") {
+		if strings.HasPrefix(trimmed, "- ") && (section == "upload_allow_ips" || section == "allow_ips" || section == "admin_allow_ips" || section == "trusted_proxies") {
 			val := strings.TrimSpace(strings.TrimPrefix(trimmed, "- "))
 			val = strings.Trim(val, `"'`)
 			if val != "" {
@@ -99,6 +101,8 @@ func Load(path string) *Config {
 					cfg.AllowIPs = append(cfg.AllowIPs, val)
 				case "admin_allow_ips":
 					cfg.AdminAllowIPs = append(cfg.AdminAllowIPs, val)
+				case "trusted_proxies":
+					cfg.TrustedProxies = append(cfg.TrustedProxies, val)
 				}
 			}
 			continue

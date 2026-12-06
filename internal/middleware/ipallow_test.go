@@ -23,6 +23,8 @@ func TestIPAllowlist(t *testing.T) {
 	})
 
 	t.Run("exact IP and CIDR", func(t *testing.T) {
+		SetTrustedProxies([]string{"127.0.0.1", "10.0.0.1"})
+		defer SetTrustedProxies(nil)
 		h := IPAllowlist([]string{"127.0.0.1", "192.168.1.0/24"}, okHandler)
 
 		cases := []struct {

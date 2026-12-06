@@ -154,6 +154,11 @@ func (h *AdminHandler) UploadDownloadFile(w http.ResponseWriter, r *http.Request
 	}
 
 	baseName := filepath.Base(header.Filename)
+	lowerName := strings.ToLower(baseName)
+	if lowerName == "meta.json" || strings.HasSuffix(lowerName, ".desc.txt") {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "禁止上传元数据文件 (meta.json 或 *.desc.txt)"})
+		return
+	}
 	dstPath := filepath.Join(targetDir, baseName)
 	dst, err := os.Create(dstPath)
 	if err != nil {

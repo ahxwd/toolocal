@@ -15,13 +15,20 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"toolocal/internal/db"
+	"toolocal/internal/middleware"
 	"toolocal/internal/logger"
 )
 
 const maxUploadSize = 512 << 20 // 512 MB
+
+type codeAttempt struct {
+	failures    int
+	lockedUntil time.Time
+}
 
 type FileHandler struct {
 	store         *db.Store
@@ -30,6 +37,8 @@ type FileHandler struct {
 	shareLogger   *logger.RotatingLogger
 	codeLen       int
 	kdfIterations int
+	attemptMu     sync.Mutex
+	attempts      map[string]*codeAttempt
 }
 
 func NewFileHandler(store *db.Store, uploadDir string, allowIPs []string, shareLogger *logger.RotatingLogger, codeLen, kdfIterations int) *FileHandler {
@@ -47,6 +56,7 @@ func NewFileHandler(store *db.Store, uploadDir string, allowIPs []string, shareL
 		shareLogger:   shareLogger,
 		codeLen:       codeLen,
 		kdfIterations: kdfIterations,
+		attempts:      make(map[string]*codeAttempt),
 	}
 }
 
@@ -68,20 +78,7 @@ func randomShortCode(length int) string {
 }
 
 func extractIP(r *http.Request) string {
-	if xff := r.Header.Get("X-Forwarded-For"); xff != "" {
-		parts := strings.Split(xff, ",")
-		if len(parts) > 0 {
-			return strings.TrimSpace(parts[0])
-		}
-	}
-	if xrip := r.Header.Get("X-Real-IP"); xrip != "" {
-		return strings.TrimSpace(xrip)
-	}
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		return r.RemoteAddr
-	}
-	return host
+	return middleware.ClientIP(r)
 }
 
 func isIPAllowed(ipStr string, allowList []string) bool {
@@ -235,14 +232,38 @@ func (h *FileHandler) Download(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if meta.ExtractCode != "" {
+		clientIP := extractIP(r)
+		attemptKey := code + ":" + clientIP
+		h.attemptMu.Lock()
+		att := h.attempts[attemptKey]
+		if att != nil && time.Now().Before(att.lockedUntil) {
+			h.attemptMu.Unlock()
+			http.Error(w, "提取码错误次数过多，请 5 分钟后再试", http.StatusTooManyRequests)
+			return
+		}
+		h.attemptMu.Unlock()
+
 		provided := r.URL.Query().Get("code")
 		if provided != meta.ExtractCode {
 			errMsg := ""
 			if provided != "" {
-				h.store.RecordShareAccess(code, extractIP(r), r.UserAgent(), "wrong_code")
+				h.attemptMu.Lock()
+				att = h.attempts[attemptKey]
+				if att == nil {
+					att = &codeAttempt{}
+					h.attempts[attemptKey] = att
+				}
+				att.failures++
+				if att.failures >= 5 {
+					att.lockedUntil = time.Now().Add(5 * time.Minute)
+					att.failures = 0
+				}
+				h.attemptMu.Unlock()
+
+				h.store.RecordShareAccess(code, clientIP, r.UserAgent(), "wrong_code")
 				errMsg = `<p style="color:#e11d48;font-size:13px;margin-top:8px;">提取码错误，请重试</p>`
 			} else {
-				h.store.RecordShareAccess(code, extractIP(r), r.UserAgent(), "prompt")
+				h.store.RecordShareAccess(code, clientIP, r.UserAgent(), "prompt")
 			}
 			w.Header().Set("Content-Type", "text/html; charset=utf-8")
 			w.WriteHeader(http.StatusOK)
@@ -260,6 +281,9 @@ func (h *FileHandler) Download(w http.ResponseWriter, r *http.Request) {
 </body></html>`, errMsg)
 			return
 		}
+		h.attemptMu.Lock()
+		delete(h.attempts, attemptKey)
+		h.attemptMu.Unlock()
 	}
 
 	fs, err := h.store.ConsumeDownload(code)

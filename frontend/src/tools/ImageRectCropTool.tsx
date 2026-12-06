@@ -90,10 +90,15 @@ export function ImageRectCropTool() {
       ctx?.clearRect(0, 0, canvas.width, canvas.height)
       return
     }
-    const sx = rect.x * naturalSize.w
-    const sy = rect.y * naturalSize.h
-    const sw = rect.width * naturalSize.w
-    const sh = rect.height * naturalSize.h
+    const clamp01 = (v: number) => Math.max(0, Math.min(1, v))
+    const cx = clamp01(rect.x)
+    const cy = clamp01(rect.y)
+    const cw = Math.min(clamp01(rect.width), 1 - cx)
+    const ch = Math.min(clamp01(rect.height), 1 - cy)
+    const sx = cx * naturalSize.w
+    const sy = cy * naturalSize.h
+    const sw = cw * naturalSize.w
+    const sh = ch * naturalSize.h
     const w = Math.max(1, Math.round(sw))
     const h = Math.max(1, Math.round(sh))
     canvas.width = w

@@ -118,10 +118,11 @@ export function RaidCalcTool() {
   const spec = useMemo(() => RAID_SPECS.find((s) => s.id === level)!, [level])
 
   const result = useMemo(() => {
-    const totalDisks = Math.max(0, Math.floor(diskCount))
+    const totalDisks = Math.max(0, Math.min(1024, Math.floor(diskCount)))
     const spares = Math.max(0, Math.min(totalDisks, Math.floor(hotSpare)))
     const activeDisks = totalDisks - spares
-    const perDiskGB = unit === 'TB' ? Math.max(0, diskSize) * 1000 : Math.max(0, diskSize)
+    const clampedSize = Math.max(0, Math.min(100000, diskSize))
+    const perDiskGB = unit === 'TB' ? clampedSize * 1000 : clampedSize
 
     const rawGB = totalDisks * perDiskGB
     let error = ''

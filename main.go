@@ -161,8 +161,17 @@ func main() {
 		log.Fatalf("端口监听失败: %v", err)
 	}
 
+	middleware.SetTrustedProxies(cfg.TrustedProxies)
+
+	secHandler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		rootHandler.ServeHTTP(w, r)
+	})
+
 	srv := &http.Server{
-		Handler:           middleware.AccessLogger(cfg.AccessLog, middleware.IPAllowlist(cfg.AllowIPs, rootHandler)),
+		Handler:           middleware.AccessLogger(cfg.AccessLog, middleware.IPAllowlist(cfg.AllowIPs, secHandler)),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       60 * time.Second,
 	}
