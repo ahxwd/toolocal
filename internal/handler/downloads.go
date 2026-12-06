@@ -231,6 +231,10 @@ func (h *DownloadsHandler) Download(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	w.Header().Set("Content-Disposition", `attachment; filename="`+filepath.Base(fullPath)+`"`)
+	if r.URL.Query().Get("inline") == "1" {
+		w.Header().Set("Content-Disposition", `inline; filename="`+filepath.Base(fullPath)+`"`)
+	} else {
+		w.Header().Set("Content-Disposition", `attachment; filename="`+filepath.Base(fullPath)+`"`)
+	}
 	http.ServeFile(w, r, fullPath)
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Download, RefreshCw, FolderDown, FolderOpen, Link2 } from 'lucide-react'
-import { ToolCard, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
+import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck } from 'lucide-react'
+import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
 
 interface DownloadItem {
@@ -27,6 +27,25 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
 }
 
+const TEXT_EXTS = new Set([
+  'txt', 'md', 'markdown', 'sh', 'bash', 'py', 'js', 'ts', 'tsx', 'jsx',
+  'json', 'yaml', 'yml', 'toml', 'ini', 'conf', 'cfg', 'log', 'sql', 'xml', 'csv', 'go', 'rs', 'java', 'c', 'cpp', 'h', 'css', 'html'
+])
+const IMAGE_EXTS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp', 'ico'])
+
+function getFileExt(name: string): string {
+  const idx = name.lastIndexOf('.')
+  return idx >= 0 ? name.slice(idx + 1).toLowerCase() : ''
+}
+
+function getPreviewKind(name: string): 'text' | 'image' | 'pdf' | null {
+  const ext = getFileExt(name)
+  if (TEXT_EXTS.has(ext)) return 'text'
+  if (IMAGE_EXTS.has(ext)) return 'image'
+  if (ext === 'pdf') return 'pdf'
+  return null
+}
+
 export function DownloadsTool() {
   const { t } = useI18n()
   const [items, setItems] = useState<DownloadItem[]>([])
@@ -39,6 +58,15 @@ export function DownloadsTool() {
   const [loadError, setLoadError] = useState('')
   const [copiedCurl, setCopiedCurl] = useState<string | null>(null)
   const [copiedUrl, setCopiedUrl] = useState<string | null>(null)
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [previewState, setPreviewState] = useState<{
+    item: DownloadItem
+    kind: 'text' | 'image' | 'pdf'
+    url: string
+    textContent?: string
+    loading?: boolean
+    error?: string
+  } | null>(null)
 
   const load = async () => {
     setLoading(true)
@@ -59,7 +87,56 @@ export function DownloadsTool() {
 
   useEffect(() => {
     load()
+    fetch('api/admin/ping')
+      .then((res) => {
+        if (res.ok) setIsAdmin(true)
+      })
+      .catch(() => {})
   }, [])
+
+  const openPreview = async (item: DownloadItem) => {
+    const kind = getPreviewKind(item.name)
+    if (!kind) return
+    let url = `${item.url}?inline=1`
+    if (item.has_password) {
+      const pwd = window.prompt(t('该资源已设置阅读/下载密码，请输入密码：', 'Enter password:', 'Passwort eingeben:'))
+      if (pwd === null) return
+      url += `&pwd=${encodeURIComponent(pwd)}`
+    }
+    if (kind === 'image' || kind === 'pdf') {
+      setPreviewState({ item, kind, url })
+      return
+    }
+    setPreviewState({ item, kind, url, loading: true })
+    try {
+      const res = await fetch(url)
+      if (!res.ok) {
+        setPreviewState({ item, kind, url, error: res.status === 401 ? t('密码错误，无法预览', 'Wrong password', 'Falsches Passwort') : t('预览加载失败', 'Failed to load preview', 'Laden fehlgeschlagen') })
+        return
+      }
+      const text = await res.text()
+      setPreviewState({ item, kind, url, textContent: text })
+    } catch {
+      setPreviewState({ item, kind, url, error: t('网络请求失败', 'Network error', 'Netzwerkfehler') })
+    }
+  }
+
+  const handleAdminEditDesc = async (item: DownloadItem) => {
+    const nextDesc = window.prompt(t(`编辑 ${item.name} 的说明：`, `Edit description for ${item.name}:`, `Beschreibung für ${item.name}:`), item.description || '')
+    if (nextDesc === null) return
+    const res = await fetch('api/admin/downloads/meta', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ relPath: item.relPath, description: nextDesc }),
+    })
+    if (res.ok) load()
+  }
+
+  const handleAdminDelete = async (item: DownloadItem) => {
+    if (!window.confirm(t(`确定删除 ${item.name}？`, `Delete ${item.name}?`, `${item.name} löschen?`))) return
+    const res = await fetch(`api/admin/downloads?path=${encodeURIComponent(item.relPath)}`, { method: 'DELETE' })
+    if (res.ok) load()
+  }
 
   const getFileType = (name: string): 'script' | 'archive' | 'installer' | 'doc' | 'other' => {
     const lower = name.toLowerCase()
@@ -111,10 +188,18 @@ export function DownloadsTool() {
         'Zentraler Download-Hub für Installer, Linux-Ops-Skripte und Tools mit Kategorie-/Typfilter und Ein-Klick-curl'
       )}
       actions={
-        <button onClick={load} disabled={loading} className={btnSecondary}>
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          {t('刷新列表', 'Refresh', 'Aktualisieren')}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isAdmin && (
+            <a href="#admin" className={btnSecondary} title={t('进入后台管理', 'Open Admin Panel', 'Admin-Bereich')}>
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
+              {t('后台管理', 'Admin', 'Admin')}
+            </a>
+          )}
+          <button onClick={load} disabled={loading} className={btnSecondary}>
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            {t('刷新列表', 'Refresh', 'Aktualisieren')}
+          </button>
+        </div>
       }
       guide={
         <div className="space-y-1.5">
@@ -231,6 +316,37 @@ export function DownloadsTool() {
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
+                          {getPreviewKind(item.name) && (
+                            <button
+                              type="button"
+                              onClick={() => openPreview(item)}
+                              className={btnSecondary}
+                              title={t('在线预览', 'Preview', 'Vorschau')}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              {t('预览', 'Preview', 'Vorschau')}
+                            </button>
+                          )}
+                          {isAdmin && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => handleAdminEditDesc(item)}
+                                className={btnSecondary}
+                                title={t('管理员：编辑说明', 'Admin: Edit description', 'Beschreibung bearbeiten')}
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleAdminDelete(item)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400"
+                                title={t('管理员：删除文件', 'Admin: Delete file', 'Datei löschen')}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
@@ -304,6 +420,53 @@ export function DownloadsTool() {
           </div>
         )}
       </div>
+
+      {previewState && (
+        <div
+          onClick={() => setPreviewState(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[85vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+          >
+            <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-3 dark:border-neutral-800">
+              <div className="truncate text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                {previewState.item.name}
+              </div>
+              <div className="flex items-center gap-2">
+                {previewState.kind === 'text' && previewState.textContent !== undefined && (
+                  <CopyButton text={previewState.textContent} label={t('复制内容', 'Copy', 'Kopieren')} />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setPreviewState(null)}
+                  className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-neutral-800 dark:hover:text-neutral-200"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 overflow-auto p-4">
+              {previewState.loading ? (
+                <div className="py-12 text-center text-sm text-neutral-400">{t('加载中...', 'Loading...', 'Wird geladen...')}</div>
+              ) : previewState.error ? (
+                <div className="py-12 text-center text-sm text-rose-500">{previewState.error}</div>
+              ) : previewState.kind === 'text' ? (
+                <pre className="overflow-x-auto rounded-xl bg-neutral-50 p-4 font-mono text-xs leading-relaxed text-neutral-800 dark:bg-neutral-950 dark:text-neutral-200">
+                  {previewState.textContent}
+                </pre>
+              ) : previewState.kind === 'image' ? (
+                <div className="flex justify-center">
+                  <img src={previewState.url} alt={previewState.item.name} className="max-h-[70vh] rounded-lg object-contain" />
+                </div>
+              ) : (
+                <iframe src={previewState.url} title={previewState.item.name} className="h-[70vh] w-full rounded-lg border-0" />
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </ToolCard>
   )
 }
