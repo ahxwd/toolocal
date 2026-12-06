@@ -811,10 +811,10 @@ export function DownloadsTool() {
                   </div>
                   <div className="divide-y divide-neutral-200/50 dark:divide-neutral-800/40">
                     {catItems.map((item) => (
-                      <div key={item.relPath} className="flex flex-wrap items-center justify-between gap-3 p-3.5">
+                      <div key={item.relPath} className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-center sm:justify-between">
                         <div className="flex min-w-0 flex-1 items-start gap-3">
                           <FolderDown className="mt-0.5 h-5 w-5 shrink-0 text-neutral-400" />
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="truncate font-mono text-sm font-medium">{item.name}</div>
                             {item.description && (
                               <div className="mt-0.5 text-xs text-neutral-600 dark:text-neutral-300">
