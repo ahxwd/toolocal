@@ -659,3 +659,16 @@ func (s *Store) ListAnnouncements(limit int) ([]Announcement, error) {
 	}
 	return list, nil
 }
+
+func (s *Store) UpdateAnnouncement(id int64, title, content string, expiresAt *time.Time) error {
+	_, err := s.db.Exec(
+		`UPDATE announcements SET title = ?, content = ?, expires_at = ? WHERE id = ?`,
+		title, content, expiresAt, id,
+	)
+	return err
+}
+
+func (s *Store) DeleteAnnouncement(id int64) error {
+	_, err := s.db.Exec(`DELETE FROM announcements WHERE id = ?`, id)
+	return err
+}

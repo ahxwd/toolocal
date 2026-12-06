@@ -15,6 +15,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -200,6 +201,65 @@ func main() {
 		}
 		if err := store.CreateAnnouncement(strings.TrimSpace(body.Title), content, expPtr); err != nil {
 			http.Error(w, "保存公告失败", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
+
+	adminMux.HandleFunc("PUT /api/admin/announcements/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil || id <= 0 {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		var body struct {
+			Title     string `json:"title"`
+			Content   string `json:"content"`
+			ExpiresAt string `json:"expires_at"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, "invalid json", http.StatusBadRequest)
+			return
+		}
+		content := strings.TrimSpace(body.Content)
+		if content == "" {
+			http.Error(w, "公告内容不能为空", http.StatusBadRequest)
+			return
+		}
+		maxLen := store.GetSystemSettings().AnnouncementMaxLength
+		if maxLen <= 0 {
+			maxLen = 500
+		}
+		if len([]rune(content)) > maxLen {
+			http.Error(w, fmt.Sprintf("公告内容不能超过 %d 字符", maxLen), http.StatusBadRequest)
+			return
+		}
+		var expPtr *time.Time
+		if expStr := strings.TrimSpace(body.ExpiresAt); expStr != "" {
+			for _, layout := range []string{time.RFC3339, "2006-01-02T15:04", "2006-01-02 15:04:05", "2006-01-02"} {
+				if t, err := time.ParseInLocation(layout, expStr, time.Local); err == nil {
+					expPtr = &t
+					break
+				}
+			}
+		}
+		if err := store.UpdateAnnouncement(id, strings.TrimSpace(body.Title), content, expPtr); err != nil {
+			http.Error(w, "更新公告失败", http.StatusInternalServerError)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_, _ = w.Write([]byte(`{"ok":true}`))
+	})
+
+	adminMux.HandleFunc("DELETE /api/admin/announcements/{id}", func(w http.ResponseWriter, r *http.Request) {
+		id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+		if err != nil || id <= 0 {
+			http.Error(w, "invalid id", http.StatusBadRequest)
+			return
+		}
+		if err := store.DeleteAnnouncement(id); err != nil {
+			http.Error(w, "删除公告失败", http.StatusInternalServerError)
 			return
 		}
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")

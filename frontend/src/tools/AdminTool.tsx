@@ -60,6 +60,7 @@ export function AdminTool() {
   const [annTitle, setAnnTitle] = useState('')
   const [annContent, setAnnContent] = useState('')
   const [annExpiresAt, setAnnExpiresAt] = useState('')
+  const [editingAnnId, setEditingAnnId] = useState<number | null>(null)
   const [wmConfig, setWmConfig] = useState<WatermarkConfig>({
     enabled: true,
     text_prefix: 'TooLocal',
@@ -274,8 +275,10 @@ export function AdminTool() {
       setErr(t('公告内容不能为空', 'Announcement content cannot be empty', 'Inhalt darf nicht leer sein'))
       return
     }
-    const res = await fetch('api/admin/announcements', {
-      method: 'POST',
+    const url = editingAnnId ? `api/admin/announcements/${editingAnnId}` : 'api/admin/announcements'
+    const method = editingAnnId ? 'PUT' : 'POST'
+    const res = await fetch(url, {
+      method,
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         title: annTitle.trim(),
@@ -290,8 +293,41 @@ export function AdminTool() {
     setAnnTitle('')
     setAnnContent('')
     setAnnExpiresAt('')
-    setMsg(t('公告已发布', 'Announcement published', 'Ankündigung veröffentlicht'))
+    setEditingAnnId(null)
+    setMsg(editingAnnId ? t('公告已更新', 'Announcement updated', 'Ankündigung aktualisiert') : t('公告已发布', 'Announcement published', 'Ankündigung veröffentlicht'))
     loadAnnouncements()
+  }
+
+  const startEditAnnouncement = (a: { id: number; title: string; content: string; expires_at: string | null }) => {
+    setEditingAnnId(a.id)
+    setAnnTitle(a.title || '')
+    setAnnContent(a.content || '')
+    if (a.expires_at) {
+      const d = new Date(a.expires_at)
+      if (!isNaN(d.getTime())) {
+        const pad = (n: number) => String(n).padStart(2, '0')
+        setAnnExpiresAt(`${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`)
+      } else {
+        setAnnExpiresAt('')
+      }
+    } else {
+      setAnnExpiresAt('')
+    }
+  }
+
+  const deleteAnnouncement = async (id: number) => {
+    if (!window.confirm(t('确定删除该公告？', 'Delete this announcement?', 'Diese Ankündigung löschen?'))) return
+    const res = await fetch(`api/admin/announcements/${id}`, { method: 'DELETE' })
+    if (res.ok) {
+      if (editingAnnId === id) {
+        setEditingAnnId(null)
+        setAnnTitle('')
+        setAnnContent('')
+        setAnnExpiresAt('')
+      }
+      setMsg(t('公告已删除', 'Announcement deleted', 'Ankündigung gelöscht'))
+      loadAnnouncements()
+    }
   }
 
   useEffect(() => {
@@ -747,7 +783,9 @@ export function AdminTool() {
         {tab === 'announcement' && (
           <div className="space-y-6">
             <div className="space-y-3 rounded-xl border border-neutral-200/70 p-4 dark:border-neutral-800/60">
-              <h3 className="text-sm font-semibold">{t('发布新公告', 'Publish Announcement', 'Ankündigung veröffentlichen')}</h3>
+              <h3 className="text-sm font-semibold">
+                {editingAnnId ? t('编辑历史公告', 'Edit Announcement', 'Ankündigung bearbeiten') : t('发布新公告', 'Publish Announcement', 'Ankündigung veröffentlichen')}
+              </h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs text-neutral-500">{t('公告标题（可选）', 'Title (optional)', 'Titel (optional)')}</label>
@@ -782,9 +820,23 @@ export function AdminTool() {
                   className={textareaCls}
                 />
               </div>
-              <div className="flex justify-end">
+              <div className="flex justify-end gap-2">
+                {editingAnnId && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingAnnId(null)
+                      setAnnTitle('')
+                      setAnnContent('')
+                      setAnnExpiresAt('')
+                    }}
+                    className={btnSecondary}
+                  >
+                    {t('取消编辑', 'Cancel', 'Abbrechen')}
+                  </button>
+                )}
                 <button type="button" onClick={publishAnnouncement} className={btnPrimary}>
-                  {t('发布公告', 'Publish', 'Veröffentlichen')}
+                  {editingAnnId ? t('保存修改', 'Save Changes', 'Änderungen speichern') : t('发布公告', 'Publish', 'Veröffentlichen')}
                 </button>
               </div>
             </div>
@@ -810,6 +862,20 @@ export function AdminTool() {
                             }`}>
                               {isExpired ? t('已过期', 'Expired', 'Abgelaufen') : a.expires_at ? `${t('至', 'Until', 'Bis')} ${new Date(a.expires_at).toLocaleString()}` : t('永久', 'Permanent', 'Dauerhaft')}
                             </span>
+                            <button
+                              type="button"
+                              onClick={() => startEditAnnouncement(a)}
+                              className="rounded px-1.5 py-0.5 text-[11px] font-medium text-indigo-600 hover:bg-indigo-50 dark:text-indigo-400 dark:hover:bg-indigo-950/40"
+                            >
+                              {t('编辑', 'Edit', 'Bearbeiten')}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteAnnouncement(a.id)}
+                              className="rounded px-1.5 py-0.5 text-[11px] font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                            >
+                              {t('删除', 'Delete', 'Löschen')}
+                            </button>
                           </div>
                         </div>
                         <p className="mt-1 whitespace-pre-wrap text-neutral-600 dark:text-neutral-300">{a.content}</p>
