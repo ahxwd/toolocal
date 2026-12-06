@@ -235,6 +235,7 @@ function genRandomCode(len = 8) {
 export function FileShareTool() {
   const { lang, t } = useI18n()
   const [tab, setTab] = useState<'file' | 'text' | 'decrypt'>('file')
+  const [qrZoomed, setQrZoomed] = useState(false)
   const [file, setFile] = useState<File | null>(null)
   const [textContent, setTextContent] = useState('')
   const [ttlMinutes, setTtlMinutes] = useState(60)
@@ -545,9 +546,31 @@ export function FileShareTool() {
                       <span>{t('过期时间:', 'Expires At:', 'Läuft ab am:')} {result.expires_at ? new Date(result.expires_at).toLocaleString(lang === 'zh' ? 'zh-CN' : lang === 'de' ? 'de-DE' : 'en-US', { hour12: false }) : t('永久', 'Never', 'Nie')}</span>
                     </div>
                   </div>
-                  <div className="shrink-0 self-start rounded-lg bg-white p-2 shadow-xs">
+                  <button
+                    type="button"
+                    onClick={() => setQrZoomed(true)}
+                    title={t('点击放大二维码', 'Click to zoom QR code', 'Zum Vergrößern klicken')}
+                    className="shrink-0 self-start cursor-pointer rounded-lg bg-white p-2 shadow-xs transition hover:scale-105"
+                  >
                     <QRCodeCanvas value={fullUrl} size={76} />
-                  </div>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {qrZoomed && fullUrl && (
+              <div
+                onClick={() => setQrZoomed(false)}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="flex flex-col items-center gap-3 rounded-2xl bg-white p-6 shadow-2xl"
+                >
+                  <QRCodeCanvas value={fullUrl} size={280} />
+                  <p className="text-xs text-neutral-500">
+                    {t('请使用手机扫描二维码（点击空白处关闭）', 'Scan with your phone (click outside to close)', 'Mit dem Handy scannen (außerhalb klicken zum Schließen)')}
+                  </p>
                 </div>
               </div>
             )}
