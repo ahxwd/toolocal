@@ -81,9 +81,9 @@ func (h *AuthHandler) isIPWhitelisted(r *http.Request) bool {
 	return false
 }
 
-func (h *AuthHandler) signToken(password string) string {
+func (h *AuthHandler) signToken(password, dateStr string) string {
 	mac := hmac.New(sha256.New, []byte("toolocal-auth:"+password))
-	mac.Write([]byte("authenticated"))
+	mac.Write([]byte("authenticated:" + dateStr))
 	return hex.EncodeToString(mac.Sum(nil))
 }
 
@@ -96,7 +96,8 @@ func (h *AuthHandler) hasValidSession(r *http.Request) bool {
 	if err != nil || pw == "" {
 		return false
 	}
-	expected := h.signToken(pw)
+	today := time.Now().Format("2006-01-02")
+	expected := h.signToken(pw, today)
 	return subtle.ConstantTimeCompare([]byte(c.Value), []byte(expected)) == 1
 }
 
@@ -167,13 +168,16 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	delete(h.attempts, ip)
 	h.mu.Unlock()
+	now := time.Now()
+	today := now.Format("2006-01-02")
+	endOfDay := time.Date(now.Year(), now.Month(), now.Day(), 23, 59, 59, 0, now.Location())
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
-		Value:    h.signToken(expectedPW),
+		Value:    h.signToken(expectedPW, today),
 		Path:     "/",
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Expires:  time.Now().Add(7 * 24 * time.Hour),
+		Expires:  endOfDay,
 	})
 	writeJSON(w, http.StatusOK, map[string]bool{"authenticated": true})
 }
