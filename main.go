@@ -123,6 +123,8 @@ func main() {
 	adminMux.HandleFunc("GET /api/admin/downloads/meta", adminHandler.GetDownloadFileMeta)
 	adminMux.HandleFunc("PUT /api/admin/downloads/meta", adminHandler.UpdateDownloadMeta)
 	adminMux.HandleFunc("PUT /api/admin/downloads/file", adminHandler.UpdateDownloadFile)
+	adminMux.HandleFunc("GET /api/admin/downloads/archives", adminHandler.ListDownloadArchives)
+	adminMux.HandleFunc("POST /api/admin/downloads/archives/restore", adminHandler.RestoreDownloadArchive)
 	adminMux.HandleFunc("DELETE /api/admin/downloads", adminHandler.DeleteDownloadFile)
 	mux.Handle("/api/admin/", middleware.AdminIPAllowlist(cfg.AdminAllowIPs, adminMux))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

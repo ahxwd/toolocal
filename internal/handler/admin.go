@@ -3,11 +3,14 @@ package handler
 import (
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"toolocal/internal/db"
 )
@@ -160,6 +163,11 @@ func (h *AdminHandler) UploadDownloadFile(w http.ResponseWriter, r *http.Request
 		return
 	}
 	dstPath := filepath.Join(targetDir, baseName)
+	if _, err := os.Stat(dstPath); err == nil {
+		// 归档旧版本到 .archive 目录，并限制归档总空间不超过 2GB
+		relPath, _ := filepath.Rel(h.downloadsDir, dstPath)
+		h.archiveExistingFile(dstPath, filepath.ToSlash(relPath))
+	}
 	dst, err := os.Create(dstPath)
 	if err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "写入文件失败"})
@@ -404,6 +412,114 @@ func (h *AdminHandler) UpdateShare(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := h.store.UpdateFileShare(code, body.ExtractCode, body.MaxDownloads, body.ExpiresAt); err != nil {
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "更新分享失败"})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})
+}
+
+const maxArchiveTotalBytes int64 = 2 << 30 // 2 GB
+
+func (h *AdminHandler) archiveExistingFile(srcPath, relSlash string) {
+	archiveDir := filepath.Join(h.downloadsDir, ".archive", filepath.Dir(filepath.FromSlash(relSlash)))
+	_ = os.MkdirAll(archiveDir, 0755)
+	ts := time.Now().Format("20060102-150405")
+	dstArchive := filepath.Join(archiveDir, filepath.Base(srcPath)+"."+ts)
+	if err := os.Rename(srcPath, dstArchive); err != nil {
+		return
+	}
+	h.pruneArchiveDir()
+}
+
+func (h *AdminHandler) pruneArchiveDir() {
+	root := filepath.Join(h.downloadsDir, ".archive")
+	type entry struct {
+		path    string
+		size    int64
+		modTime time.Time
+	}
+	var files []entry
+	var total int64
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if info, err := d.Info(); err == nil {
+			total += info.Size()
+			files = append(files, entry{path: p, size: info.Size(), modTime: info.ModTime()})
+		}
+		return nil
+	})
+	if total <= maxArchiveTotalBytes {
+		return
+	}
+	sort.Slice(files, func(i, j int) bool {
+		return files[i].modTime.Before(files[j].modTime)
+	})
+	for _, f := range files {
+		if total <= maxArchiveTotalBytes {
+			break
+		}
+		if os.Remove(f.path) == nil {
+			total -= f.size
+		}
+	}
+}
+
+func (h *AdminHandler) ListDownloadArchives(w http.ResponseWriter, r *http.Request) {
+	rel := filepath.ToSlash(filepath.Clean(filepath.FromSlash(strings.TrimSpace(r.URL.Query().Get("path")))))
+	if rel == "." || strings.HasPrefix(rel, "..") {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "非法路径"})
+		return
+	}
+	archiveDir := filepath.Join(h.downloadsDir, ".archive", filepath.Dir(filepath.FromSlash(rel)))
+	base := filepath.Base(rel) + "."
+	entries, err := os.ReadDir(archiveDir)
+	type archItem struct {
+		Name    string `json:"name"`
+		Size    int64  `json:"size"`
+		ModTime string `json:"modTime"`
+	}
+	items := make([]archItem, 0)
+	if err == nil {
+		for _, e := range entries {
+			if e.IsDir() || !strings.HasPrefix(e.Name(), base) {
+				continue
+			}
+			if info, err := e.Info(); err == nil {
+				items = append(items, archItem{
+					Name:    e.Name(),
+					Size:    info.Size(),
+					ModTime: info.ModTime().Format("2006-01-02 15:04:05"),
+				})
+			}
+		}
+	}
+	sort.Slice(items, func(i, j int) bool { return items[i].Name > items[j].Name })
+	writeJSON(w, http.StatusOK, map[string]any{"items": items})
+}
+
+func (h *AdminHandler) RestoreDownloadArchive(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		RelPath     string `json:"relPath"`
+		ArchiveName string `json:"archiveName"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	cleanRel := filepath.Clean(filepath.FromSlash(strings.TrimSpace(body.RelPath)))
+	if cleanRel == "." || strings.HasPrefix(cleanRel, "..") || filepath.IsAbs(cleanRel) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "非法路径"})
+		return
+	}
+	archBase := filepath.Base(strings.TrimSpace(body.ArchiveName))
+	archPath := filepath.Join(h.downloadsDir, ".archive", filepath.Dir(cleanRel), archBase)
+	dstPath := filepath.Join(h.downloadsDir, cleanRel)
+	if _, err := os.Stat(dstPath); err == nil {
+		h.archiveExistingFile(dstPath, filepath.ToSlash(cleanRel))
+	}
+	if err := os.Rename(archPath, dstPath); err != nil {
+		writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "恢复归档失败"})
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]string{"status": "ok"})

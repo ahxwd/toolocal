@@ -80,6 +80,7 @@ export function DownloadsTool() {
     loadingContent: boolean
     saving: boolean
     replaceFile: File | null
+    archives: { name: string; size: number; modTime: string }[]
     error?: string
   } | null>(null)
 
@@ -182,12 +183,21 @@ export function DownloadsTool() {
       loadingContent: isText && item.size <= 512 * 1024,
       saving: false,
       replaceFile: null,
+      archives: [],
     })
     fetch(`api/admin/downloads/meta?path=${encodeURIComponent(item.relPath)}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d && typeof d.password === 'string') {
           setEditState((prev) => (prev ? { ...prev, password: d.password } : null))
+        }
+      })
+      .catch(() => {})
+    fetch(`api/admin/downloads/archives?path=${encodeURIComponent(item.relPath)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.items) {
+          setEditState((prev) => (prev ? { ...prev, archives: d.items } : null))
         }
       })
       .catch(() => {})
@@ -361,14 +371,66 @@ export function DownloadsTool() {
               )}
             </label>
           )}
-          <label className="flex flex-col gap-1.5">
-            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('重新上传替换文件（可选）', 'Replace File (Optional)', 'Datei ersetzen (Optional)')}</span>
-            <input
-              type="file"
-              onChange={(e) => setEditState((p) => (p ? { ...p, replaceFile: e.target.files?.[0] || null } : null))}
-              className="text-xs text-neutral-600 dark:text-neutral-400"
-            />
-          </label>
+          <div className="flex flex-col gap-1.5">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">
+              {t('重新上传替换文件（旧版本将自动归档，归档总上限 2GB）', 'Replace File (Old version auto-archived, 2GB cap)', 'Datei ersetzen')}
+            </span>
+            <label className="flex cursor-pointer items-center justify-between gap-3 rounded-xl border-2 border-dashed border-indigo-300/80 bg-indigo-50/40 px-4 py-3 transition hover:border-indigo-400 hover:bg-indigo-50/70 dark:border-indigo-500/30 dark:bg-indigo-950/20">
+              <div className="min-w-0">
+                <div className="truncate text-xs font-medium text-indigo-900 dark:text-indigo-200">
+                  {editState.replaceFile
+                    ? `${editState.replaceFile.name} (${formatSize(editState.replaceFile.size)})`
+                    : t('点击选择新文件进行替换上传', 'Click to select replacement file', 'Ersatzdatei wählen')}
+                </div>
+                <div className="text-[11px] text-indigo-600/80 dark:text-indigo-400/80">
+                  {t('同名覆盖时会自动将原文件归档至历史版本', 'Existing file will be archived automatically', 'Alte Version wird archiviert')}
+                </div>
+              </div>
+              <span className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white">
+                {t('选择文件', 'Browse', 'Durchsuchen')}
+              </span>
+              <input
+                type="file"
+                className="hidden"
+                onChange={(e) => setEditState((p) => (p ? { ...p, replaceFile: e.target.files?.[0] || null } : null))}
+              />
+            </label>
+          </div>
+          {editState.archives.length > 0 && (
+            <div className="flex flex-col gap-2 rounded-xl border border-neutral-200/70 bg-neutral-50/60 p-3.5 dark:border-neutral-800/60 dark:bg-neutral-900/30">
+              <span className="font-medium text-neutral-600 dark:text-neutral-300">
+                {t(`历史归档版本 (${editState.archives.length})`, `Archived Versions (${editState.archives.length})`, `Archiv (${editState.archives.length})`)}
+              </span>
+              <div className="space-y-1.5">
+                {editState.archives.map((arch) => (
+                  <div key={arch.name} className="flex items-center justify-between gap-2 rounded-lg bg-white px-3 py-2 dark:bg-neutral-900">
+                    <div className="min-w-0">
+                      <div className="truncate font-mono text-xs text-neutral-800 dark:text-neutral-200">{arch.name}</div>
+                      <div className="text-[11px] text-neutral-400">{formatSize(arch.size)} · {arch.modTime}</div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!window.confirm(t(`确定恢复归档版本 ${arch.name}？当前版本将被归档。`, `Restore ${arch.name}?`, `${arch.name} wiederherstellen?`))) return
+                        const res = await fetch('api/admin/downloads/archives/restore', {
+                          method: 'POST',
+                          headers: { 'Content-Type': 'application/json' },
+                          body: JSON.stringify({ relPath: editState.item.relPath, archiveName: arch.name }),
+                        })
+                        if (res.ok) {
+                          setEditState(null)
+                          load()
+                        }
+                      }}
+                      className={btnSecondary}
+                    >
+                      {t('恢复此版本', 'Restore', 'Wiederherstellen')}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           {editState.error && <div className="text-rose-500">{editState.error}</div>}
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={() => setEditState(null)} className={btnSecondary}>

@@ -99,6 +99,9 @@ func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
 			return nil
 		}
 		if d.IsDir() {
+			if d.Name() == ".archive" {
+				return fs.SkipDir
+			}
 			return nil
 		}
 		if name == "meta.json" || strings.HasSuffix(name, ".desc.txt") {
