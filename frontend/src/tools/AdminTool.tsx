@@ -189,70 +189,54 @@ export function AdminTool() {
   const parseLines = (text: string) =>
     text.split('\n').map((s) => s.trim()).filter(Boolean)
 
-  const saveSystemSettings = async () => {
+  const saveAllSettings = async () => {
     setSysSaving(true); setErr(''); setMsg('')
     try {
-      const res = await fetch('api/admin/settings', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          auth_enabled: sysSettings.auth_enabled,
-          access_password: sysSettings.access_password,
-          share_code_length: Number(sysSettings.share_code_length) || 4,
-          share_kdf_iterations: Number(sysSettings.share_kdf_iterations) || 10000,
-          list_mode: listMode,
-          page_size: pageSize,
-          allow_ips: parseLines(sysSettings.allow_ips_text),
-          upload_allow_ips: parseLines(sysSettings.upload_allow_ips_text),
-          admin_allow_ips: parseLines(sysSettings.admin_allow_ips_text),
-          trusted_proxies: parseLines(sysSettings.trusted_proxies_text),
+      const [wmRes, lcRes, sysRes] = await Promise.all([
+        fetch('api/admin/watermark', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(wmConfig),
         }),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || t('保存系统设置失败', 'Failed to save system settings', 'Systemeinstellungen konnten nicht gespeichert werden'))
+        fetch('api/admin/ui/list-config', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ list_mode: listMode, page_size: pageSize }),
+        }),
+        fetch('api/admin/settings', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            auth_enabled: sysSettings.auth_enabled,
+            access_password: sysSettings.access_password,
+            share_code_length: Number(sysSettings.share_code_length) || 4,
+            share_kdf_iterations: Number(sysSettings.share_kdf_iterations) || 10000,
+            list_mode: listMode,
+            page_size: pageSize,
+            allow_ips: parseLines(sysSettings.allow_ips_text),
+            upload_allow_ips: parseLines(sysSettings.upload_allow_ips_text),
+            admin_allow_ips: parseLines(sysSettings.admin_allow_ips_text),
+            trusted_proxies: parseLines(sysSettings.trusted_proxies_text),
+          }),
+        }),
+      ])
+
+      const wmData = await wmRes.json()
+      if (!wmRes.ok) throw new Error(wmData.error || t('保存水印配置失败', 'Failed to save watermark config', 'Wasserzeichen-Konfiguration konnte nicht gespeichert werden'))
+      if (wmData?.config) setWmConfig(wmData.config)
+      window.dispatchEvent(new Event('watermark-updated'))
+
+      if (!lcRes.ok) throw new Error(t('保存列表设置失败', 'Failed to save list settings', 'Speichern fehlgeschlagen'))
+
+      const sysData = await sysRes.json()
+      if (!sysRes.ok) throw new Error(sysData.error || t('保存系统设置失败', 'Failed to save system settings', 'Systemeinstellungen konnten nicht gespeichert werden'))
       setSysSettings((prev) => ({ ...prev, access_password: '' }))
-      setMsg(t('系统设置已保存并持久化', 'System settings saved', 'Systemeinstellungen gespeichert'))
+
+      setMsg(t('所有系统设置已保存并生效', 'All system settings saved and applied', 'Alle Systemeinstellungen gespeichert und aktiv'))
     } catch (e: any) {
       setErr(e.message || t('保存系统设置失败', 'Failed to save system settings', 'Systemeinstellungen konnten nicht gespeichert werden'))
     } finally {
       setSysSaving(false)
-    }
-  }
-
-  const saveListConfig = async () => {
-    setListSaving(true); setErr(''); setMsg('')
-    const res = await fetch('api/admin/ui/list-config', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ list_mode: listMode, page_size: pageSize }),
-    })
-    setListSaving(false)
-    if (res.ok) {
-      setMsg(t('列表展示设置已保存，对全部用户生效', 'List display settings saved for all users', 'Listeneinstellungen gespeichert'))
-    } else {
-      setErr(t('保存列表设置失败', 'Failed to save list settings', 'Speichern fehlgeschlagen'))
-    }
-  }
-
-  const saveWatermark = async () => {
-    setWmSaving(true)
-    setErr('')
-    setMsg('')
-    try {
-      const res = await fetch('api/admin/watermark', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(wmConfig),
-      })
-      const data = await res.json()
-      if (!res.ok) throw new Error(data.error || t('保存水印配置失败', 'Failed to save watermark config', 'Wasserzeichen-Konfiguration konnte nicht gespeichert werden'))
-      if (data?.config) setWmConfig(data.config)
-      window.dispatchEvent(new Event('watermark-updated'))
-      setMsg(t('防泄漏水印配置已保存并实时生效', 'Anti-leak watermark config saved and applied', 'Anti-Leak-Wasserzeichen-Konfiguration gespeichert und aktiv'))
-    } catch (e: any) {
-      setErr(e.message || t('保存水印配置失败', 'Failed to save watermark config', 'Wasserzeichen-Konfiguration konnte nicht gespeichert werden'))
-    } finally {
-      setWmSaving(false)
     }
   }
 
@@ -595,9 +579,11 @@ export function AdminTool() {
         )}
 
         {tab === 'watermark' && (
-          <div className="max-w-xl space-y-4 rounded-xl border border-neutral-200/70 bg-neutral-50/50 p-5 dark:border-neutral-800 dark:bg-neutral-900/40">
-            <div>
-              <h3 className="text-sm font-semibold">{t('全站防泄漏水印配置', 'Site-wide Anti-leak Watermark', 'Websiteweites Anti-Leak-Wasserzeichen')}</h3>
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+            <div className="space-y-6">
+              <div className="space-y-4 rounded-xl border border-neutral-200/70 bg-neutral-50/50 p-5 dark:border-neutral-800 dark:bg-neutral-900/40">
+                <div>
+                  <h3 className="text-sm font-semibold">{t('全站防泄漏水印配置', 'Site-wide Anti-leak Watermark', 'Websiteweites Anti-Leak-Wasserzeichen')}</h3>
               <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
                 {t('开启后，所有访问网站的页面将自动叠加包含当前访问者 IP 的斜向透明水印。', 'When enabled, all pages automatically overlay a diagonal transparent watermark containing the visitor IP.', 'Wenn aktiviert, zeigen alle Seiten ein diagonales transparentes Wasserzeichen mit der Besucher-IP.')}
               </p>
@@ -667,17 +653,10 @@ export function AdminTool() {
               />
             </label>
 
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <button type="button" onClick={loadWatermark} className={btnSecondary}>
-                {t('重置', 'Reset', 'Zurücksetzen')}
-              </button>
-              <button type="button" onClick={saveWatermark} disabled={wmSaving} className={btnPrimary}>
-                {wmSaving ? t('保存中...', 'Saving...', 'Speichern...') : t('保存并应用', 'Save & Apply', 'Speichern & Anwenden')}
-              </button>
-            </div>
+              </div>
 
-            <div className="mt-6 space-y-3 rounded-xl border border-neutral-200/70 p-4 dark:border-neutral-800/60">
-              <h3 className="text-sm font-semibold">{t('列表展示模式（对全部用户生效）', 'List Display Mode (Global)', 'Listenanzeigemodus (Global)')}</h3>
+              <div className="space-y-4 rounded-xl border border-neutral-200/70 bg-neutral-50/50 p-5 dark:border-neutral-800 dark:bg-neutral-900/40">
+                <h3 className="text-sm font-semibold">{t('列表展示模式（对全部用户生效）', 'List Display Mode (Global)', 'Listenanzeigemodus (Global)')}</h3>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
                 <label className="flex flex-col gap-1">
                   <span className="text-neutral-500">{t('展示模式', 'Mode', 'Modus')}</span>
@@ -702,12 +681,10 @@ export function AdminTool() {
                   />
                 </label>
               </div>
-              <button type="button" onClick={saveListConfig} disabled={listSaving} className={btnPrimary}>
-                {listSaving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存列表设置', 'Save List Settings', 'Einstellungen speichern')}
-              </button>
+              </div>
             </div>
 
-            <div className="mt-6 space-y-4 rounded-xl border border-neutral-200/70 p-4 dark:border-neutral-800/60">
+            <div className="space-y-4 rounded-xl border border-neutral-200/70 bg-neutral-50/50 p-5 dark:border-neutral-800 dark:bg-neutral-900/40">
               <div>
                 <h3 className="text-sm font-semibold">{t('安全与访问控制', 'Security & Access Control', 'Sicherheit & Zugriffskontrolle')}</h3>
                 <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
@@ -825,15 +802,15 @@ export function AdminTool() {
                 </div>
                 <div>Port: {runtimeInfo.port} | Base Path: {runtimeInfo.base_path || '/'} | Downloads: {runtimeInfo.downloads_dir}</div>
               </div>
+            </div>
 
-              <div className="flex items-center justify-end gap-2">
-                <button type="button" onClick={loadWatermark} className={btnSecondary}>
-                  {t('重置', 'Reset', 'Zurücksetzen')}
-                </button>
-                <button type="button" onClick={saveSystemSettings} disabled={sysSaving} className={btnPrimary}>
-                  {sysSaving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存系统设置', 'Save System Settings', 'Systemeinstellungen speichern')}
-                </button>
-              </div>
+            <div className="lg:col-span-2 flex items-center justify-end gap-2 pt-2">
+              <button type="button" onClick={loadWatermark} className={btnSecondary}>
+                {t('重置', 'Reset', 'Zurücksetzen')}
+              </button>
+              <button type="button" onClick={saveAllSettings} disabled={sysSaving} className={btnPrimary}>
+                {sysSaving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存所有设置', 'Save All Settings', 'Alle Einstellungen speichern')}
+              </button>
             </div>
           </div>
         )}
