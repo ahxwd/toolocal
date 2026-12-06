@@ -425,41 +425,43 @@ const TOOL_KEYWORDS: Record<string, string> = {
 
   if (!authenticated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-neutral-950 px-4 text-neutral-100">
+        <div className="pointer-events-none absolute -top-40 left-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-indigo-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-40 right-1/4 h-80 w-80 rounded-full bg-cyan-500/10 blur-3xl" />
+
         <form
           onSubmit={handleLogin}
-          className="w-full max-w-sm rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
+          className="relative w-full max-w-sm rounded-2xl border border-white/10 bg-neutral-900/70 p-7 shadow-2xl backdrop-blur-xl"
         >
-          <div className="mb-4 flex items-center gap-2.5">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
+          <div className="mb-6 flex flex-col items-center text-center">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-500 to-cyan-500 text-white shadow-lg shadow-indigo-500/25">
               <KeyRound className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-                {t('TooLocal 访问验证', 'TooLocal Access', 'TooLocal Zugang')}
-              </h1>
-              <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                {t('请输入访问口令以进入工具箱', 'Enter access password to continue', 'Zugangspasswort eingeben')}
-              </p>
-            </div>
+            <h1 className="text-lg font-semibold tracking-tight text-white">
+              TooLocal
+            </h1>
+            <p className="mt-1 text-xs text-neutral-400">
+              {t('请输入访问口令以解锁工作台', 'Enter access password to unlock workspace', 'Zugangspasswort eingeben')}
+            </p>
           </div>
+
           <input
             type="password"
             value={loginPassword}
             onChange={(e) => setLoginPassword(e.target.value)}
-            placeholder={t('请输入访问口令', 'Enter password', 'Passwort eingeben')}
+            placeholder={t('输入访问口令...', 'Enter password...', 'Passwort eingeben...')}
             autoFocus
-            className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+            className="w-full rounded-xl border border-white/10 bg-neutral-950/70 px-4 py-3 text-sm text-white placeholder-neutral-500 outline-none transition focus:border-indigo-500/70 focus:ring-2 focus:ring-indigo-500/20"
           />
           {loginError && (
-            <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{loginError}</p>
+            <p className="mt-2.5 text-center text-xs text-rose-400">{loginError}</p>
           )}
           <button
             type="submit"
             disabled={loginLoading || !loginPassword.trim()}
-            className="mt-4 w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+            className="mt-4 w-full rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 py-3 text-sm font-medium text-white shadow-lg shadow-indigo-500/20 transition hover:brightness-110 active:scale-[0.99] disabled:opacity-40"
           >
-            {loginLoading ? t('验证中...', 'Verifying...', 'Prüfe...') : t('验证并进入', 'Unlock', 'Entsperren')}
+            {loginLoading ? t('验证中...', 'Verifying...', 'Prüfe...') : t('进入工作台', 'Unlock', 'Entsperren')}
           </button>
         </form>
       </div>
