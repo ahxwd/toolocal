@@ -70,7 +70,7 @@ export function DownloadsTool() {
   const [dir, setDir] = useState('')
   const [query, setQuery] = useState('')
   const [selectedCat, setSelectedCat] = useState<string>('全部')
-  const [fileTypeFilter, setFileTypeFilter] = useState<'all' | 'script' | 'archive' | 'installer' | 'doc'>('all')
+  const [fileTypeFilters, setFileTypeFilters] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
   const [loadError, setLoadError] = useState('')
   const [listMode, setListMode] = useState<'pagination' | 'lazy'>('pagination')
@@ -168,7 +168,7 @@ export function DownloadsTool() {
   useEffect(() => {
     setPage(1)
     setVisibleCount(pageSize)
-  }, [selectedCat, query, fileTypeFilter, pageSize])
+  }, [selectedCat, query, fileTypeFilters, pageSize])
 
   const openPreview = async (item: DownloadItem) => {
     const kind = getPreviewKind(item.name)
@@ -335,7 +335,7 @@ export function DownloadsTool() {
     const q = query.trim().toLowerCase()
     return items.filter((i) => {
       if (selectedCat !== '全部' && i.category !== selectedCat) return false
-      if (fileTypeFilter !== 'all' && getFileType(i.name) !== fileTypeFilter) return false
+      if (fileTypeFilters.length > 0 && !fileTypeFilters.includes(getFileType(i.name))) return false
       if (!q) return true
       return (
         i.name.toLowerCase().includes(q) ||
@@ -343,7 +343,7 @@ export function DownloadsTool() {
         i.category.toLowerCase().includes(q)
       )
     })
-  }, [items, query, selectedCat, fileTypeFilter])
+  }, [items, query, selectedCat, fileTypeFilters])
 
   useEffect(() => {
     if (listMode !== 'lazy' || visibleCount >= filtered.length) return
@@ -704,36 +704,39 @@ export function DownloadsTool() {
     >
       <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3">
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('搜索文件名、分类或说明...', 'Search filename, category, or description...', 'Dateiname, Kategorie oder Beschreibung suchen...')}
-              className={`${inputCls} max-w-xs`}
+              className={`${inputCls} w-full sm:w-56`}
             />
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex flex-wrap items-center gap-3">
               {(
                 [
-                  { id: 'all', label: t('全部类型', 'All Types', 'Alle Typen') },
                   { id: 'script', label: t('脚本', 'Scripts', 'Skripte') },
                   { id: 'archive', label: t('压缩包', 'Archives', 'Archive') },
                   { id: 'installer', label: t('安装包', 'Installers', 'Installer') },
                   { id: 'doc', label: t('文档', 'Docs', 'Doku') },
                 ] as const
-              ).map((ft) => (
-                <button
-                  key={ft.id}
-                  type="button"
-                  onClick={() => setFileTypeFilter(ft.id)}
-                  className={`rounded-lg px-2 py-1 text-xs transition ${
-                    fileTypeFilter === ft.id
-                      ? 'bg-blue-600 text-white'
-                      : 'theme-input border border-neutral-200/60 bg-white text-neutral-600 hover:bg-neutral-100 dark:border-neutral-700/50 dark:bg-neutral-800/80 dark:text-neutral-300'
-                  }`}
-                >
-                  {ft.label}
-                </button>
-              ))}
+              ).map((ft) => {
+                const checked = fileTypeFilters.includes(ft.id)
+                return (
+                  <label key={ft.id} className="inline-flex cursor-pointer items-center gap-1.5 text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={() =>
+                        setFileTypeFilters((prev) =>
+                          checked ? prev.filter((x) => x !== ft.id) : [...prev, ft.id]
+                        )
+                      }
+                      className="h-3.5 w-3.5 rounded border-neutral-300 text-blue-600 focus:ring-blue-500"
+                    />
+                    <span>{ft.label}</span>
+                  </label>
+                )
+              })}
             </div>
           </div>
           {categories.length > 0 && (
