@@ -350,7 +350,13 @@ export function FileShareTool() {
     }
   }
 
-  const fullUrl = result ? new URL(result.url, window.location.href).href : ''
+  const fullUrl = result
+    ? (() => {
+        const u = new URL(result.url, window.location.href)
+        if (result.extract_code) u.searchParams.set('code', result.extract_code)
+        return u.href
+      })()
+    : ''
 
   return (
     <ToolCard
