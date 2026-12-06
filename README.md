@@ -36,3 +36,9 @@ cd .. && go build -o toolocal .
 - `allow_ips` / `admin_allow_ips`：全局与管理端 IP/CIDR 访问白名单
 - `trusted_proxies`：受信任的反向代理 IP/CIDR（仅当直连来源命中时才解析 `X-Forwarded-For` / `X-Real-IP`）
 - `access_log` / `share_log`：访问日志与分享审计日志路径、保留天数与单文件压缩阈值（MB）
+
+## 最新特性补充
+
+- **首页公告与后台管理**：支持在 `/admin` 后台「公告」页发布、编辑、删除历史公告并设置有效期，首页「我的收藏」上方自动展示有效公告（过期或无公告自动隐藏），支持在 `config.yaml` 与系统设置中配置 `announcement_max_length`。
+- **直链分享磁盘生命周期**：支持配置 `share_archive_days`（默认 90 天压缩归档）、`share_delete_days`（默认 180 天清理磁盘）与 `share_max_disk_mb`（默认不限制），始终保留数据库记录并保护永久分享文件，后台支持查看磁盘状态与按名称/时间范围筛选。
+- **时区与默认免密**：支持 `timezone` 配置（默认 `Asia/Shanghai`），`auth_enabled` 默认关闭。

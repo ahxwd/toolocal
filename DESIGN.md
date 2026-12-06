@@ -47,3 +47,10 @@ toolocal/
 - **IP 白名单**：支持全局 `allow_ips` 与管理端 `admin_allow_ips`（为空时默认仅放行 `127.0.0.1` 与 `::1`）。
 - **直链提取码限流**：按 `code + ":" + clientIP` 记录连续错误次数，达 5 次锁定 5 分钟（返回 `429`）。
 - **HTTP 安全响应头**：全局注入 `X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy: strict-origin-when-cross-origin`。
+
+## 新增数据表与接口补充
+
+- **公告表（`announcements`）**：存储 `id`、`title`、`content`、`expires_at`、`created_at`。
+  - 公开接口：`GET /api/announcement` 返回当前未过期的最新公告。
+  - 管理接口：`GET /api/admin/announcements`、`POST /api/admin/announcements`、`PUT /api/admin/announcements/{id}`、`DELETE /api/admin/announcements/{id}`。
+- **分享磁盘生命周期（`internal/cleaner`）**：按 `share_archive_days` / `share_delete_days` / `share_max_disk_mb` 对物理文件执行 `.gz` 压缩归档或清理（跳过永久分享 `expires_at IS NULL`），数据库记录始终保留并通过 `GET /api/admin/shares` 返回 `disk_status`（`exists` / `archived` / `missing`）。
