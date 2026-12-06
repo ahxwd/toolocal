@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search, ChevronDown, ChevronUp } from 'lucide-react'
-import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
+import { Search, ChevronDown, ChevronUp, Plus, Pencil, Trash2 } from 'lucide-react'
+import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
 
 type Category = 'all' | 'kafka' | 'es' | 'k8s' | 'linux' | 'sql'
@@ -352,20 +352,72 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
   const [cat, setCat] = useState<Category>(initialCat)
   const [query, setQuery] = useState('')
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
-  const [customCmds, setCustomCmds] = useState<CmdItem[]>([])
+  const [customCmds, setCustomCmds] = useState<(CmdItem & { id?: number })[]>([])
+  const [isAdmin, setIsAdmin] = useState(false)
+  const [cmdForm, setCmdForm] = useState<{
+    id?: number
+    cat: string
+    title: string
+    cmd: string
+    desc: string
+    params: string
+    metrics: string
+    saving?: boolean
+  } | null>(null)
+
+  const loadCustomCmds = () => {
+    fetch('api/commands')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.items) setCustomCmds(d.items)
+      })
+      .catch(() => {})
+  }
 
   useEffect(() => {
     setCat(initialCat)
   }, [initialCat])
 
   useEffect(() => {
-    fetch('api/commands')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (d?.items?.length) setCustomCmds(d.items)
+    loadCustomCmds()
+    fetch('api/admin/ping')
+      .then((r) => {
+        if (r.ok) setIsAdmin(true)
       })
       .catch(() => {})
   }, [])
+
+  const saveCmdForm = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!cmdForm) return
+    setCmdForm((p) => (p ? { ...p, saving: true } : null))
+    const url = cmdForm.id ? `api/admin/commands/${cmdForm.id}` : 'api/admin/commands'
+    const method = cmdForm.id ? 'PUT' : 'POST'
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        cat: cmdForm.cat,
+        title: cmdForm.title,
+        cmd: cmdForm.cmd,
+        desc: cmdForm.desc,
+        params: cmdForm.params,
+        metrics: cmdForm.metrics,
+      }),
+    })
+    if (res.ok) {
+      setCmdForm(null)
+      loadCustomCmds()
+    } else {
+      setCmdForm((p) => (p ? { ...p, saving: false } : null))
+    }
+  }
+
+  const deleteCustomCmd = async (id: number) => {
+    if (!window.confirm(t('确定删除该自定义命令？', 'Delete this command?', 'Befehl löschen?'))) return
+    const res = await fetch(`api/admin/commands/${id}`, { method: 'DELETE' })
+    if (res.ok) loadCustomCmds()
+  }
 
   const allCommands = useMemo(() => [...customCmds, ...COMMANDS], [customCmds])
 
@@ -388,8 +440,108 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
     setExpanded((prev) => ({ ...prev, [key]: !prev[key] }))
   }
 
+  if (cmdForm) {
+    return (
+      <ToolCard
+        title={cmdForm.id ? t('编辑常用命令', 'Edit Command', 'Befehl bearbeiten') : t('新增常用命令', 'New Command', 'Neuer Befehl')}
+        description={t('保存后将写入数据库并在常用命令列表中展示', 'Saved to database and shown in command list', 'Wird in der Datenbank gespeichert')}
+        actions={
+          <button type="button" onClick={() => setCmdForm(null)} className={btnSecondary}>
+            {t('← 返回命令列表', '← Back to Commands', '← Zurück')}
+          </button>
+        }
+      >
+        <form onSubmit={saveCmdForm} className="space-y-3 text-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('分类', 'Category', 'Kategorie')}</span>
+              <select
+                value={cmdForm.cat}
+                onChange={(e) => setCmdForm((p) => (p ? { ...p, cat: e.target.value } : null))}
+                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-neutral-900"
+              >
+                <option value="linux">Linux</option>
+                <option value="sql">SQL</option>
+                <option value="kafka">Kafka</option>
+                <option value="es">Elasticsearch</option>
+                <option value="k8s">Kubernetes</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('标题', 'Title', 'Titel')}</span>
+              <input
+                required
+                type="text"
+                value={cmdForm.title}
+                onChange={(e) => setCmdForm((p) => (p ? { ...p, title: e.target.value } : null))}
+                className={inputCls}
+              />
+            </label>
+          </div>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('命令内容', 'Command', 'Befehl')}</span>
+            <textarea
+              required
+              rows={3}
+              value={cmdForm.cmd}
+              onChange={(e) => setCmdForm((p) => (p ? { ...p, cmd: e.target.value } : null))}
+              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-2.5 font-mono text-xs dark:border-neutral-700 dark:bg-neutral-950"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('功能说明', 'Description', 'Beschreibung')}</span>
+            <input
+              type="text"
+              value={cmdForm.desc}
+              onChange={(e) => setCmdForm((p) => (p ? { ...p, desc: e.target.value } : null))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('参数说明', 'Parameters', 'Parameter')}</span>
+            <textarea
+              rows={2}
+              value={cmdForm.params}
+              onChange={(e) => setCmdForm((p) => (p ? { ...p, params: e.target.value } : null))}
+              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-2.5 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+            />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('输出指标解读', 'Metrics', 'Metriken')}</span>
+            <textarea
+              rows={2}
+              value={cmdForm.metrics}
+              onChange={(e) => setCmdForm((p) => (p ? { ...p, metrics: e.target.value } : null))}
+              className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-2.5 text-xs dark:border-neutral-700 dark:bg-neutral-950"
+            />
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setCmdForm(null)} className={btnSecondary}>
+              {t('取消', 'Cancel', 'Abbrechen')}
+            </button>
+            <button type="submit" disabled={cmdForm.saving} className={btnPrimary}>
+              {cmdForm.saving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存', 'Save', 'Speichern')}
+            </button>
+          </div>
+        </form>
+      </ToolCard>
+    )
+  }
+
   return (
     <ToolCard
+      actions={
+        isAdmin ? (
+          <button
+            type="button"
+            onClick={() => setCmdForm({ cat: cat === 'all' ? 'linux' : cat, title: '', cmd: '', desc: '', params: '', metrics: '' })}
+            className={btnPrimary}
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {t('新增命令', 'New Command', 'Neuer Befehl')}
+          </button>
+        ) : undefined
+      }
       title={t('常用命令', 'Common Commands', 'Häufige Befehle')}
       description={t(
         '速查 Kafka、Elasticsearch、Kubernetes 与 Linux 高频运维查询命令（只读无删改）',
@@ -462,7 +614,41 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
                       <span>{t('参数与指标说明', 'Params & Metrics', 'Parameter & Metriken')}</span>
                       {isOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
                     </button>
-                    <CopyButton text={item.cmd} />
+                    <div className="flex items-center gap-2">
+                      {isAdmin && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setCmdForm({
+                                id: (item as CmdItem & { id?: number }).id,
+                                cat: item.cat,
+                                title: item.title,
+                                cmd: item.cmd,
+                                desc: item.desc,
+                                params: item.params,
+                                metrics: item.metrics,
+                              })
+                            }
+                            className={btnSecondary}
+                            title={t('编辑命令', 'Edit command', 'Befehl bearbeiten')}
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </button>
+                          {(item as CmdItem & { id?: number }).id && (
+                            <button
+                              type="button"
+                              onClick={() => deleteCustomCmd((item as CmdItem & { id: number }).id)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 py-1.5 text-xs font-medium text-rose-600 transition hover:bg-rose-100 dark:border-rose-500/30 dark:bg-rose-500/10 dark:text-rose-400"
+                              title={t('删除命令', 'Delete command', 'Befehl löschen')}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </>
+                      )}
+                      <CopyButton text={item.cmd} />
+                    </div>
                   </div>
                 </div>
                 <pre className="theme-input overflow-x-auto rounded-lg border border-neutral-200/40 bg-white/80 p-2.5 font-mono text-xs text-neutral-800 dark:border-neutral-800/40 dark:bg-neutral-950/60 dark:text-neutral-200">

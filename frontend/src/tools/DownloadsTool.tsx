@@ -280,6 +280,75 @@ export function DownloadsTool() {
     return m
   }, [categories])
 
+  if (editState) {
+    return (
+      <ToolCard
+        title={`${t('编辑资源', 'Edit Resource', 'Ressource bearbeiten')}: ${editState.item.name}`}
+        description={t('修改文件名、资源说明、脚本/文本内容或重新上传替换文件', 'Edit filename, description, content, or replace file', 'Dateiname, Beschreibung, Inhalt bearbeiten oder Datei ersetzen')}
+        actions={
+          <button type="button" onClick={() => setEditState(null)} className={btnSecondary}>
+            {t('← 返回软件列表', '← Back to Downloads', '← Zurück')}
+          </button>
+        }
+      >
+        <form onSubmit={saveAdminEdit} className="space-y-4 text-xs">
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('文件名 / 标题', 'Filename', 'Dateiname')}</span>
+            <input
+              type="text"
+              value={editState.newName}
+              onChange={(e) => setEditState((p) => (p ? { ...p, newName: e.target.value } : null))}
+              className={inputCls}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('资源说明', 'Description', 'Beschreibung')}</span>
+            <input
+              type="text"
+              value={editState.description}
+              onChange={(e) => setEditState((p) => (p ? { ...p, description: e.target.value } : null))}
+              className={inputCls}
+            />
+          </label>
+          {editState.isText && (
+            <label className="flex flex-col gap-1.5">
+              <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('脚本 / 文本内容', 'File Content', 'Dateiinhalt')}</span>
+              {editState.loadingContent ? (
+                <div className="rounded-lg border border-neutral-200 p-4 text-center text-neutral-400 dark:border-neutral-800">
+                  {t('正在加载文件内容...', 'Loading content...', 'Lädt...')}
+                </div>
+              ) : (
+                <textarea
+                  rows={16}
+                  value={editState.content}
+                  onChange={(e) => setEditState((p) => (p ? { ...p, content: e.target.value } : null))}
+                  className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 font-mono text-xs text-neutral-800 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200"
+                />
+              )}
+            </label>
+          )}
+          <label className="flex flex-col gap-1.5">
+            <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('重新上传替换文件（可选）', 'Replace File (Optional)', 'Datei ersetzen (Optional)')}</span>
+            <input
+              type="file"
+              onChange={(e) => setEditState((p) => (p ? { ...p, replaceFile: e.target.files?.[0] || null } : null))}
+              className="text-xs text-neutral-600 dark:text-neutral-400"
+            />
+          </label>
+          {editState.error && <div className="text-rose-500">{editState.error}</div>}
+          <div className="flex justify-end gap-2 pt-2">
+            <button type="button" onClick={() => setEditState(null)} className={btnSecondary}>
+              {t('取消', 'Cancel', 'Abbrechen')}
+            </button>
+            <button type="submit" disabled={editState.saving} className={btnPrimary}>
+              {editState.saving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存修改', 'Save', 'Speichern')}
+            </button>
+          </div>
+        </form>
+      </ToolCard>
+    )
+  }
+
   return (
     <ToolCard
       title={t('资源仓库（软件 / 脚本 / 小工具）', 'Resource Hub (Software / Scripts / Tools)', 'Ressourcen-Hub (Software / Skripte / Tools)')}
@@ -585,81 +654,6 @@ export function DownloadsTool() {
         </div>
       )}
 
-      {editState && (
-        <div
-          onClick={() => setEditState(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-        >
-          <form
-            onSubmit={saveAdminEdit}
-            onClick={(e) => e.stopPropagation()}
-            className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
-          >
-            <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3.5 dark:border-neutral-800">
-              <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-                {t('编辑资源', 'Edit Resource', 'Ressource bearbeiten')}: {editState.item.name}
-              </div>
-              <button type="button" onClick={() => setEditState(null)} className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800">
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
-              <label className="flex flex-col gap-1.5">
-                <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('文件名 / 标题', 'Filename', 'Dateiname')}</span>
-                <input
-                  type="text"
-                  value={editState.newName}
-                  onChange={(e) => setEditState((p) => (p ? { ...p, newName: e.target.value } : null))}
-                  className={inputCls}
-                />
-              </label>
-              <label className="flex flex-col gap-1.5">
-                <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('资源说明', 'Description', 'Beschreibung')}</span>
-                <input
-                  type="text"
-                  value={editState.description}
-                  onChange={(e) => setEditState((p) => (p ? { ...p, description: e.target.value } : null))}
-                  className={inputCls}
-                />
-              </label>
-              {editState.isText && (
-                <label className="flex flex-col gap-1.5">
-                  <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('脚本 / 文本内容', 'File Content', 'Dateiinhalt')}</span>
-                  {editState.loadingContent ? (
-                    <div className="rounded-lg border border-neutral-200 p-4 text-center text-neutral-400 dark:border-neutral-800">
-                      {t('正在加载文件内容...', 'Loading content...', 'Lädt...')}
-                    </div>
-                  ) : (
-                    <textarea
-                      rows={10}
-                      value={editState.content}
-                      onChange={(e) => setEditState((p) => (p ? { ...p, content: e.target.value } : null))}
-                      className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 font-mono text-xs text-neutral-800 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200"
-                    />
-                  )}
-                </label>
-              )}
-              <label className="flex flex-col gap-1.5">
-                <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('重新上传替换文件（可选）', 'Replace File (Optional)', 'Datei ersetzen (Optional)')}</span>
-                <input
-                  type="file"
-                  onChange={(e) => setEditState((p) => (p ? { ...p, replaceFile: e.target.files?.[0] || null } : null))}
-                  className="text-xs text-neutral-600 dark:text-neutral-400"
-                />
-              </label>
-              {editState.error && <div className="text-rose-500">{editState.error}</div>}
-            </div>
-            <div className="flex justify-end gap-2 border-t border-neutral-200 px-5 py-3 dark:border-neutral-800">
-              <button type="button" onClick={() => setEditState(null)} className={btnSecondary}>
-                {t('取消', 'Cancel', 'Abbrechen')}
-              </button>
-              <button type="submit" disabled={editState.saving} className={btnPrimary}>
-                {editState.saving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存修改', 'Save', 'Speichern')}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
     </ToolCard>
   )
 }
