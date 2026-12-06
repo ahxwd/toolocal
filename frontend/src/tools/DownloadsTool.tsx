@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { marked } from 'marked'
 import { Download, RefreshCw, FolderDown, FolderOpen, Link2, Eye, X, Pencil, Trash2, ShieldCheck } from 'lucide-react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
 import { useI18n } from '../i18n'
@@ -38,8 +39,9 @@ function getFileExt(name: string): string {
   return idx >= 0 ? name.slice(idx + 1).toLowerCase() : ''
 }
 
-function getPreviewKind(name: string): 'text' | 'image' | 'pdf' | null {
+function getPreviewKind(name: string): 'markdown' | 'text' | 'image' | 'pdf' | null {
   const ext = getFileExt(name)
+  if (ext === 'md' || ext === 'markdown') return 'markdown'
   if (TEXT_EXTS.has(ext)) return 'text'
   if (IMAGE_EXTS.has(ext)) return 'image'
   if (ext === 'pdf') return 'pdf'
@@ -61,7 +63,7 @@ export function DownloadsTool() {
   const [isAdmin, setIsAdmin] = useState(false)
   const [previewState, setPreviewState] = useState<{
     item: DownloadItem
-    kind: 'text' | 'image' | 'pdf'
+    kind: 'markdown' | 'text' | 'image' | 'pdf'
     url: string
     textContent?: string
     loadedBytes?: number
@@ -701,7 +703,7 @@ export function DownloadsTool() {
                 {previewState.item.name}
               </div>
               <div className="flex items-center gap-2">
-                {previewState.kind === 'text' && previewState.textContent !== undefined && (
+                {(previewState.kind === 'text' || previewState.kind === 'markdown') && previewState.textContent !== undefined && (
                   <CopyButton text={previewState.textContent} label={t('复制内容', 'Copy', 'Kopieren')} />
                 )}
                 <button
@@ -718,6 +720,11 @@ export function DownloadsTool() {
                 <div className="py-12 text-center text-sm text-neutral-400">{t('加载中...', 'Loading...', 'Wird geladen...')}</div>
               ) : previewState.error ? (
                 <div className="py-12 text-center text-sm text-rose-500">{previewState.error}</div>
+              ) : previewState.kind === 'markdown' ? (
+                <div
+                  className="prose prose-sm max-w-none rounded-xl bg-neutral-50/70 p-5 dark:prose-invert dark:bg-neutral-950"
+                  dangerouslySetInnerHTML={{ __html: marked.parse(previewState.textContent || '') as string }}
+                />
               ) : previewState.kind === 'text' ? (
                 <div className="flex flex-col gap-3">
                   <pre className="overflow-x-auto rounded-xl bg-neutral-50 p-4 font-mono text-xs leading-relaxed text-neutral-800 dark:bg-neutral-950 dark:text-neutral-200">
