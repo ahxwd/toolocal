@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"crypto/subtle"
 	"encoding/json"
 	"io/fs"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 type DownloadsMeta struct {
 	Categories map[string]string `json:"categories"`
 	Files      map[string]string `json:"files"`
+	Passwords  map[string]string `json:"passwords,omitempty"`
 }
 
 type DownloadCategory struct {
@@ -31,6 +33,7 @@ type DownloadItem struct {
 	Size        int64  `json:"size"`
 	ModTime     string `json:"modTime"`
 	URL         string `json:"url"`
+	HasPassword bool   `json:"has_password"`
 }
 
 type DownloadsHandler struct {
@@ -72,6 +75,9 @@ func (h *DownloadsHandler) loadMeta() DownloadsMeta {
 	}
 	if meta.Files == nil {
 		meta.Files = map[string]string{}
+	}
+	if meta.Passwords == nil {
+		meta.Passwords = map[string]string{}
 	}
 	return meta
 }
@@ -138,6 +144,7 @@ func (h *DownloadsHandler) List(w http.ResponseWriter, r *http.Request) {
 			Size:        info.Size(),
 			ModTime:     info.ModTime().Format(time.DateTime),
 			URL:         "downloads/" + strings.Join(parts, "/"),
+			HasPassword: meta.Passwords[relSlash] != "",
 		})
 		catCount[category]++
 		return nil
@@ -210,6 +217,20 @@ func (h *DownloadsHandler) Download(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
+
+	meta := h.loadMeta()
+	relSlash := filepath.ToSlash(cleanRel)
+	if expectedPwd := meta.Passwords[relSlash]; expectedPwd != "" {
+		provided := r.URL.Query().Get("pwd")
+		if provided == "" {
+			provided = r.Header.Get("X-Download-Password")
+		}
+		if subtle.ConstantTimeCompare([]byte(provided), []byte(expectedPwd)) != 1 {
+			writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "需要阅读/下载密码"})
+			return
+		}
+	}
+
 	w.Header().Set("Content-Disposition", `attachment; filename="`+filepath.Base(fullPath)+`"`)
 	http.ServeFile(w, r, fullPath)
 }

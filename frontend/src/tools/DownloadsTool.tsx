@@ -11,6 +11,7 @@ interface DownloadItem {
   size: number
   modTime: string
   url: string
+  has_password?: boolean
 }
 
 interface DownloadCategory {
@@ -233,8 +234,13 @@ export function DownloadsTool() {
                           <button
                             type="button"
                             onClick={() => {
-                              const absUrl = new URL(item.url, window.location.href).href
-                              navigator.clipboard.writeText(absUrl)
+                              let targetUrl = new URL(item.url, window.location.href).href
+                              if (item.has_password) {
+                                const pwd = window.prompt(t('该资源已设置阅读/下载密码，请输入密码：', 'Enter password for this resource:', 'Passwort eingeben:'))
+                                if (pwd === null) return
+                                targetUrl += `?pwd=${encodeURIComponent(pwd)}`
+                              }
+                              navigator.clipboard.writeText(targetUrl)
                               setCopiedUrl(item.relPath)
                               setTimeout(() => setCopiedUrl(null), 1500)
                             }}
@@ -247,7 +253,12 @@ export function DownloadsTool() {
                           <button
                             type="button"
                             onClick={() => {
-                              const absUrl = new URL(item.url, window.location.href).href
+                              let absUrl = new URL(item.url, window.location.href).href
+                              if (item.has_password) {
+                                const pwd = window.prompt(t('该资源已设置阅读/下载密码，请输入密码：', 'Enter password for this resource:', 'Passwort eingeben:'))
+                                if (pwd === null) return
+                                absUrl += `?pwd=${encodeURIComponent(pwd)}`
+                              }
                               navigator.clipboard.writeText(`curl -L -o "${item.name}" "${absUrl}"`)
                               setCopiedCurl(item.relPath)
                               setTimeout(() => setCopiedCurl(null), 1500)
@@ -257,10 +268,28 @@ export function DownloadsTool() {
                           >
                             {copiedCurl === item.relPath ? t('已复制 curl', 'Copied curl', 'curl kopiert') : t('复制 curl', 'Copy curl', 'curl kopieren')}
                           </button>
-                          <a href={item.url} download={item.name} className={btnPrimary}>
-                            <Download className="h-3.5 w-3.5" />
-                            {t('下载', 'Download', 'Herunterladen')}
-                          </a>
+                          {item.has_password ? (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const pwd = window.prompt(t('该资源已设置阅读/下载密码，请输入密码：', 'Enter password for this resource:', 'Passwort eingeben:'))
+                                if (pwd === null) return
+                                const a = document.createElement('a')
+                                a.href = `${item.url}?pwd=${encodeURIComponent(pwd)}`
+                                a.download = item.name
+                                a.click()
+                              }}
+                              className={btnPrimary}
+                            >
+                              <Download className="h-3.5 w-3.5" />
+                              {t('下载', 'Download', 'Herunterladen')}
+                            </button>
+                          ) : (
+                            <a href={item.url} download={item.name} className={btnPrimary}>
+                              <Download className="h-3.5 w-3.5" />
+                              {t('下载', 'Download', 'Herunterladen')}
+                            </a>
+                          )}
                         </div>
                       </div>
                     ))}
