@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ToolCard, CopyButton, btnPrimary, btnSecondary, inputCls } from '../components/ToolLayout'
+import { DateTimePicker } from '../components/DateTimePicker'
 import { useI18n } from '../i18n'
 
 const TIMEZONES = [
@@ -146,12 +147,10 @@ export function TimestampTool() {
           <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
             <h3 className="mb-3 text-sm font-semibold">{t('日期时间 → 时间戳', 'Date Time → Timestamp', 'Datum/Uhrzeit → Zeitstempel')}</h3>
             <div className="flex gap-2">
-              <input
-                type="datetime-local"
-                step="1"
+              <DateTimePicker
                 value={pickerVal}
-                onChange={(e) => setPickerVal(e.target.value)}
-                className={`${inputCls} font-mono`}
+                onChange={setPickerVal}
+                className="font-mono"
               />
               <button onClick={convertDateToTs} className={btnSecondary}>{t('转换', 'Convert', 'Konvertieren')}</button>
             </div>

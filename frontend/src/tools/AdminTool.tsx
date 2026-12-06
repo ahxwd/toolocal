@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Trash2, RefreshCw, Eye, Plus, Upload, ShieldAlert } from 'lucide-react'
 import { ToolCard, CopyButton, StatusBanner, btnPrimary, btnSecondary, inputCls, selectCls, textareaCls } from '../components/ToolLayout'
+import { DateTimePicker } from '../components/DateTimePicker'
 import { WatermarkConfig } from '../components/WatermarkOverlay'
 import { useI18n } from '../i18n'
 
@@ -802,11 +803,10 @@ export function AdminTool() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs text-neutral-500">{t('有效期至（留空表示永久）', 'Expires At (empty = permanent)', 'Gültig bis (leer = dauerhaft)')}</label>
-                  <input
-                    type="datetime-local"
+                  <DateTimePicker
                     value={annExpiresAt}
-                    onChange={(e) => setAnnExpiresAt(e.target.value)}
-                    className={inputCls}
+                    onChange={setAnnExpiresAt}
+                    allowClear
                   />
                 </div>
               </div>
@@ -1289,11 +1289,10 @@ export function AdminTool() {
                   <label className="mb-1 block text-xs font-medium text-slate-700 dark:text-slate-300">
                     {t('到期时间', 'Expires At', 'Ablaufzeit')}
                   </label>
-                  <input
-                    type="datetime-local"
+                  <DateTimePicker
                     value={editExpiresAt}
-                    onChange={(e) => setEditExpiresAt(e.target.value)}
-                    className={inputCls}
+                    onChange={setEditExpiresAt}
+                    allowClear
                   />
                 </div>
               )}

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ToolCard, CopyButton, inputCls } from '../components/ToolLayout'
+import { DateTimePicker } from '../components/DateTimePicker'
 import { useI18n } from '../i18n'
 
 const WEEKDAYS_I18N: [string, string, string][] = [
@@ -21,7 +22,7 @@ function formatLocalDate(d: Date): string {
 
 function formatLocalDateTime(d: Date): string {
   const pad = (n: number, len = 2) => String(n).padStart(len, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
 }
 
 function parseLocalDate(str: string): Date | null {
@@ -119,14 +120,14 @@ export function DateCalcTool() {
         <div className="rounded-xl border border-neutral-200 p-4 dark:border-neutral-800">
           <h3 className="mb-4 text-sm font-semibold">{t('1. 日期差计算', '1. Date Difference', '1. Datumsdifferenz')}</h3>
           <div className="flex flex-col gap-3">
-            <label className="flex flex-col gap-1 text-xs text-neutral-500">
+            <div className="flex flex-col gap-1 text-xs text-neutral-500">
               <span>{t('开始时间', 'Start Time', 'Startzeit')}</span>
-              <input type="datetime-local" step="0.001" value={startDate} onChange={(e) => setStartDate(e.target.value)} className={inputCls} />
-            </label>
-            <label className="flex flex-col gap-1 text-xs text-neutral-500">
+              <DateTimePicker value={startDate} onChange={setStartDate} />
+            </div>
+            <div className="flex flex-col gap-1 text-xs text-neutral-500">
               <span>{t('结束时间', 'End Time', 'Enddatum')}</span>
-              <input type="datetime-local" step="0.001" value={endDate} onChange={(e) => setEndDate(e.target.value)} className={inputCls} />
-            </label>
+              <DateTimePicker value={endDate} onChange={setEndDate} />
+            </div>
             {diffResult && (
               <div className="mt-2 rounded-lg bg-neutral-50 p-3 text-sm dark:bg-neutral-950">
                 <div>{t('相差天数：', 'Difference: ', 'Differenz: ')}<span className="font-mono font-bold text-lg">{diffResult.days}</span> {t('天', 'days', 'Tage')}</div>
