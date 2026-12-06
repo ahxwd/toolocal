@@ -64,7 +64,20 @@ export function DownloadsTool() {
     kind: 'text' | 'image' | 'pdf'
     url: string
     textContent?: string
+    loadedBytes?: number
     loading?: boolean
+    loadingMore?: boolean
+    error?: string
+  } | null>(null)
+  const [editState, setEditState] = useState<{
+    item: DownloadItem
+    newName: string
+    description: string
+    content: string
+    isText: boolean
+    loadingContent: boolean
+    saving: boolean
+    replaceFile: File | null
     error?: string
   } | null>(null)
 
@@ -109,27 +122,115 @@ export function DownloadsTool() {
     }
     setPreviewState({ item, kind, url, loading: true })
     try {
-      const res = await fetch(url)
+      const chunkSize = 65536
+      const res = await fetch(url, {
+        headers: item.size > chunkSize ? { Range: `bytes=0-${chunkSize - 1}` } : undefined,
+      })
       if (!res.ok) {
         setPreviewState({ item, kind, url, error: res.status === 401 ? t('密码错误，无法预览', 'Wrong password', 'Falsches Passwort') : t('预览加载失败', 'Failed to load preview', 'Laden fehlgeschlagen') })
         return
       }
       const text = await res.text()
-      setPreviewState({ item, kind, url, textContent: text })
+      const loaded = res.status === 206 ? Math.min(chunkSize, item.size) : item.size
+      setPreviewState({ item, kind, url, textContent: text, loadedBytes: loaded })
     } catch {
       setPreviewState({ item, kind, url, error: t('网络请求失败', 'Network error', 'Netzwerkfehler') })
     }
   }
 
-  const handleAdminEditDesc = async (item: DownloadItem) => {
-    const nextDesc = window.prompt(t(`编辑 ${item.name} 的说明：`, `Edit description for ${item.name}:`, `Beschreibung für ${item.name}:`), item.description || '')
-    if (nextDesc === null) return
-    const res = await fetch('api/admin/downloads/meta', {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ relPath: item.relPath, description: nextDesc }),
+  const loadMorePreview = async () => {
+    if (!previewState || previewState.loadingMore) return
+    const start = previewState.loadedBytes || 0
+    if (start >= previewState.item.size) return
+    const chunkSize = 65536
+    const end = Math.min(start + chunkSize - 1, previewState.item.size - 1)
+    setPreviewState((prev) => (prev ? { ...prev, loadingMore: true } : null))
+    try {
+      const res = await fetch(previewState.url, {
+        headers: { Range: `bytes=${start}-${end}` },
+      })
+      if (res.ok) {
+        const chunk = await res.text()
+        setPreviewState((prev) =>
+          prev
+            ? {
+                ...prev,
+                textContent: (prev.textContent || '') + chunk,
+                loadedBytes: end + 1,
+                loadingMore: false,
+              }
+            : null
+        )
+      }
+    } catch {
+      setPreviewState((prev) => (prev ? { ...prev, loadingMore: false } : null))
+    }
+  }
+
+  const openAdminEdit = async (item: DownloadItem) => {
+    const isText = getPreviewKind(item.name) === 'text'
+    setEditState({
+      item,
+      newName: item.name,
+      description: item.description || '',
+      content: '',
+      isText,
+      loadingContent: isText && item.size <= 512 * 1024,
+      saving: false,
+      replaceFile: null,
     })
-    if (res.ok) load()
+    if (isText && item.size <= 512 * 1024) {
+      try {
+        const res = await fetch(`${item.url}?inline=1`)
+        if (res.ok) {
+          const text = await res.text()
+          setEditState((prev) => (prev ? { ...prev, content: text, loadingContent: false } : null))
+          return
+        }
+      } catch {}
+      setEditState((prev) => (prev ? { ...prev, loadingContent: false } : null))
+    }
+  }
+
+  const saveAdminEdit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!editState) return
+    setEditState((prev) => (prev ? { ...prev, saving: true, error: undefined } : null))
+    try {
+      if (editState.replaceFile) {
+        const fd = new FormData()
+        fd.append('file', editState.replaceFile)
+        fd.append('category', editState.item.category)
+        const upRes = await fetch('api/admin/downloads/upload', { method: 'POST', body: fd })
+        if (!upRes.ok) {
+          const d = await upRes.json().catch(() => ({}))
+          setEditState((prev) => (prev ? { ...prev, saving: false, error: d.error || '上传失败' } : null))
+          return
+        }
+      }
+      const payload: Record<string, unknown> = {
+        relPath: editState.item.relPath,
+        newName: editState.newName,
+        description: editState.description,
+      }
+      if (editState.isText && !editState.loadingContent && !editState.replaceFile) {
+        payload.content = editState.content
+      }
+      const res = await fetch('api/admin/downloads/file', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      })
+      if (!res.ok) {
+        const d = await res.json().catch(() => ({}))
+        setEditState((prev) => (prev ? { ...prev, saving: false, error: d.error || '保存失败' } : null))
+        return
+      }
+      setEditState(null)
+      load()
+    } catch {
+      setEditState((prev) => (prev ? { ...prev, saving: false, error: '网络请求失败' } : null))
+    }
   }
 
   const handleAdminDelete = async (item: DownloadItem) => {
@@ -331,9 +432,9 @@ export function DownloadsTool() {
                             <>
                               <button
                                 type="button"
-                                onClick={() => handleAdminEditDesc(item)}
+                                onClick={() => openAdminEdit(item)}
                                 className={btnSecondary}
-                                title={t('管理员：编辑说明', 'Admin: Edit description', 'Beschreibung bearbeiten')}
+                                title={t('管理员：编辑文件/标题/脚本', 'Admin: Edit file', 'Datei bearbeiten')}
                               >
                                 <Pencil className="h-3.5 w-3.5" />
                               </button>
@@ -453,9 +554,25 @@ export function DownloadsTool() {
               ) : previewState.error ? (
                 <div className="py-12 text-center text-sm text-rose-500">{previewState.error}</div>
               ) : previewState.kind === 'text' ? (
-                <pre className="overflow-x-auto rounded-xl bg-neutral-50 p-4 font-mono text-xs leading-relaxed text-neutral-800 dark:bg-neutral-950 dark:text-neutral-200">
-                  {previewState.textContent}
-                </pre>
+                <div className="flex flex-col gap-3">
+                  <pre className="overflow-x-auto rounded-xl bg-neutral-50 p-4 font-mono text-xs leading-relaxed text-neutral-800 dark:bg-neutral-950 dark:text-neutral-200">
+                    {previewState.textContent}
+                  </pre>
+                  {previewState.loadedBytes !== undefined && previewState.loadedBytes < previewState.item.size && (
+                    <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-2.5 text-xs dark:border-neutral-800 dark:bg-neutral-950">
+                      <span className="text-neutral-500">
+                        {t(
+                          `已加载 ${formatSize(previewState.loadedBytes)} / 共 ${formatSize(previewState.item.size)}`,
+                          `Loaded ${formatSize(previewState.loadedBytes)} / ${formatSize(previewState.item.size)}`,
+                          `${formatSize(previewState.loadedBytes)} / ${formatSize(previewState.item.size)}`
+                        )}
+                      </span>
+                      <button type="button" onClick={loadMorePreview} disabled={previewState.loadingMore} className={btnSecondary}>
+                        {previewState.loadingMore ? t('加载中...', 'Loading...', 'Lädt...') : t('加载更多 (+64 KB)', 'Load More (+64 KB)', 'Mehr laden (+64 KB)')}
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : previewState.kind === 'image' ? (
                 <div className="flex justify-center">
                   <img src={previewState.url} alt={previewState.item.name} className="max-h-[70vh] rounded-lg object-contain" />
@@ -465,6 +582,82 @@ export function DownloadsTool() {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {editState && (
+        <div
+          onClick={() => setEditState(null)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <form
+            onSubmit={saveAdminEdit}
+            onClick={(e) => e.stopPropagation()}
+            className="flex max-h-[88vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-2xl dark:border-neutral-800 dark:bg-neutral-900"
+          >
+            <div className="flex items-center justify-between border-b border-neutral-200 px-5 py-3.5 dark:border-neutral-800">
+              <div className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('编辑资源', 'Edit Resource', 'Ressource bearbeiten')}: {editState.item.name}
+              </div>
+              <button type="button" onClick={() => setEditState(null)} className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 dark:hover:bg-neutral-800">
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
+              <label className="flex flex-col gap-1.5">
+                <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('文件名 / 标题', 'Filename', 'Dateiname')}</span>
+                <input
+                  type="text"
+                  value={editState.newName}
+                  onChange={(e) => setEditState((p) => (p ? { ...p, newName: e.target.value } : null))}
+                  className={inputCls}
+                />
+              </label>
+              <label className="flex flex-col gap-1.5">
+                <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('资源说明', 'Description', 'Beschreibung')}</span>
+                <input
+                  type="text"
+                  value={editState.description}
+                  onChange={(e) => setEditState((p) => (p ? { ...p, description: e.target.value } : null))}
+                  className={inputCls}
+                />
+              </label>
+              {editState.isText && (
+                <label className="flex flex-col gap-1.5">
+                  <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('脚本 / 文本内容', 'File Content', 'Dateiinhalt')}</span>
+                  {editState.loadingContent ? (
+                    <div className="rounded-lg border border-neutral-200 p-4 text-center text-neutral-400 dark:border-neutral-800">
+                      {t('正在加载文件内容...', 'Loading content...', 'Lädt...')}
+                    </div>
+                  ) : (
+                    <textarea
+                      rows={10}
+                      value={editState.content}
+                      onChange={(e) => setEditState((p) => (p ? { ...p, content: e.target.value } : null))}
+                      className="w-full rounded-lg border border-neutral-200 bg-neutral-50 p-3 font-mono text-xs text-neutral-800 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200"
+                    />
+                  )}
+                </label>
+              )}
+              <label className="flex flex-col gap-1.5">
+                <span className="font-medium text-neutral-600 dark:text-neutral-300">{t('重新上传替换文件（可选）', 'Replace File (Optional)', 'Datei ersetzen (Optional)')}</span>
+                <input
+                  type="file"
+                  onChange={(e) => setEditState((p) => (p ? { ...p, replaceFile: e.target.files?.[0] || null } : null))}
+                  className="text-xs text-neutral-600 dark:text-neutral-400"
+                />
+              </label>
+              {editState.error && <div className="text-rose-500">{editState.error}</div>}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-neutral-200 px-5 py-3 dark:border-neutral-800">
+              <button type="button" onClick={() => setEditState(null)} className={btnSecondary}>
+                {t('取消', 'Cancel', 'Abbrechen')}
+              </button>
+              <button type="submit" disabled={editState.saving} className={btnPrimary}>
+                {editState.saving ? t('保存中...', 'Saving...', 'Speichert...') : t('保存修改', 'Save', 'Speichern')}
+              </button>
+            </div>
+          </form>
         </div>
       )}
     </ToolCard>

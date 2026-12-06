@@ -288,3 +288,77 @@ func (h *AdminHandler) UpdateWatermark(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"config": h.store.GetWatermarkConfig()})
 }
+
+func (h *AdminHandler) UpdateDownloadFile(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		RelPath     string  `json:"relPath"`
+		NewName     string  `json:"newName"`
+		Description *string `json:"description"`
+		Content     *string `json:"content"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	cleanRel := filepath.Clean(filepath.FromSlash(strings.TrimSpace(body.RelPath)))
+	if cleanRel == "." || strings.HasPrefix(cleanRel, "..") || filepath.IsAbs(cleanRel) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "非法文件路径"})
+		return
+	}
+	absDir, _ := filepath.Abs(h.downloadsDir)
+	oldPath := filepath.Join(h.downloadsDir, cleanRel)
+	absOld, err := filepath.Abs(oldPath)
+	if err != nil || !strings.HasPrefix(absOld, absDir+string(filepath.Separator)) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "非法文件路径"})
+		return
+	}
+	if _, err := os.Stat(oldPath); err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "文件不存在"})
+		return
+	}
+
+	targetRel := filepath.ToSlash(cleanRel)
+	targetPath := oldPath
+	if newName := strings.TrimSpace(body.NewName); newName != "" && newName != filepath.Base(oldPath) {
+		baseNew := filepath.Base(newName)
+		lowerNew := strings.ToLower(baseNew)
+		if lowerNew == "meta.json" || strings.HasSuffix(lowerNew, ".desc.txt") {
+			writeJSON(w, http.StatusBadRequest, map[string]string{"error": "禁止使用元数据文件名"})
+			return
+		}
+		targetPath = filepath.Join(filepath.Dir(oldPath), baseNew)
+		if err := os.Rename(oldPath, targetPath); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "重命名失败"})
+			return
+		}
+		relDir := filepath.ToSlash(filepath.Dir(cleanRel))
+		if relDir == "." {
+			targetRel = baseNew
+		} else {
+			targetRel = relDir + "/" + baseNew
+		}
+	}
+
+	if body.Content != nil {
+		if err := os.WriteFile(targetPath, []byte(*body.Content), 0644); err != nil {
+			writeJSON(w, http.StatusInternalServerError, map[string]string{"error": "写入文件内容失败"})
+			return
+		}
+	}
+
+	if body.Description != nil || targetRel != filepath.ToSlash(cleanRel) {
+		meta := h.loadDownloadsMeta()
+		if targetRel != filepath.ToSlash(cleanRel) {
+			if oldDesc, ok := meta.Files[filepath.ToSlash(cleanRel)]; ok {
+				delete(meta.Files, filepath.ToSlash(cleanRel))
+				meta.Files[targetRel] = oldDesc
+			}
+		}
+		if body.Description != nil {
+			meta.Files[targetRel] = *body.Description
+		}
+		_ = h.saveDownloadsMeta(meta)
+	}
+
+	writeJSON(w, http.StatusOK, map[string]string{"status": "ok", "relPath": targetRel})
+}
