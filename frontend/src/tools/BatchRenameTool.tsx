@@ -28,6 +28,10 @@ function formatSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
 }
 
+const MAX_FILES = 1000
+const MAX_TOTAL_BYTES = 1024 * 1024 * 1024 // 1 GB
+const PAGE_SIZE = 50
+
 export function BatchRenameTool() {
   const { t } = useI18n()
   const [files, setFiles] = useState<FileEntry[]>([])
@@ -47,16 +51,48 @@ export function BatchRenameTool() {
   const [customExt, setCustomExt] = useState('')
   const [isDragging, setIsDragging] = useState(false)
   const [packing, setPacking] = useState(false)
+  const [page, setPage] = useState(1)
+  const [limitError, setLimitError] = useState('')
 
   const inputRef = useRef<HTMLInputElement>(null)
 
+  const totalBytes = useMemo(() => files.reduce((sum, f) => sum + f.file.size, 0), [files])
+
   const addFiles = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return
-    const next: FileEntry[] = Array.from(fileList).map((file, i) => ({
-      id: `${Date.now()}-${i}-${file.name}`,
-      file,
-    }))
-    setFiles((prev) => [...prev, ...next])
+    setLimitError('')
+    const incoming = Array.from(fileList)
+    const accepted: FileEntry[] = []
+    let currentCount = files.length
+    let currentBytes = totalBytes
+    let skipped = 0
+
+    for (let i = 0; i < incoming.length; i++) {
+      const file = incoming[i]
+      if (currentCount + 1 > MAX_FILES || currentBytes + file.size > MAX_TOTAL_BYTES) {
+        skipped++
+        continue
+      }
+      currentCount++
+      currentBytes += file.size
+      accepted.push({
+        id: `${Date.now()}-${i}-${file.name}`,
+        file,
+      })
+    }
+
+    if (accepted.length > 0) {
+      setFiles((prev) => [...prev, ...accepted])
+    }
+    if (skipped > 0) {
+      setLimitError(
+        t(
+          `已超出上限（最多 ${MAX_FILES} 个文件且总大小不超过 1 GB），已跳过 ${skipped} 个文件。`,
+          `Limit exceeded (max ${MAX_FILES} files and 1 GB total). Skipped ${skipped} file(s).`,
+          `Limit überschritten (max. ${MAX_FILES} Dateien und 1 GB gesamt). ${skipped} Datei(en) übersprungen.`
+        )
+      )
+    }
   }
 
   const removeFile = (id: string) => {
@@ -137,6 +173,12 @@ export function BatchRenameTool() {
   ])
 
   const conflictCount = renamedList.filter((i) => i.hasConflict).length
+  const totalPages = Math.max(1, Math.ceil(renamedList.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedList = useMemo(
+    () => renamedList.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE),
+    [renamedList, currentPage]
+  )
 
   const handleDownloadZip = async () => {
     if (renamedList.length === 0) return
@@ -399,6 +441,18 @@ export function BatchRenameTool() {
         </div>
       </div>
 
+      {limitError && (
+        <div className="flex items-center justify-between gap-2 px-3.5 py-2 rounded-lg bg-rose-50 border border-rose-200 text-xs text-rose-700">
+          <div className="flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 text-rose-600" />
+            <span>{limitError}</span>
+          </div>
+          <button type="button" onClick={() => setLimitError('')} className="text-rose-500 hover:text-rose-700">
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
+
       {conflictCount > 0 && (
         <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-800">
           <AlertTriangle className="w-4 h-4 shrink-0 text-amber-600" />
@@ -429,7 +483,7 @@ export function BatchRenameTool() {
           >
             <FolderPlus className="w-10 h-10 mx-auto text-slate-400" />
             <p className="text-sm font-medium text-slate-700">{t('拖拽多个文件到此处，或点击选择文件', 'Drag & drop files here, or click to select', 'Dateien hierher ziehen oder klicken zum Auswählen')}</p>
-            <p className="text-xs text-slate-400">{t('支持任意类型文件，重命名后可一键打包为 ZIP 下载', 'Supports any file type, download all renamed files as ZIP', 'Unterstützt jeden Dateityp, als ZIP herunterladen')}</p>
+            <p className="text-xs text-slate-400">{t(`支持任意类型文件，单次最多 ${MAX_FILES} 个文件且总大小不超过 1 GB`, `Supports any file type, max ${MAX_FILES} files and 1 GB total`, `Unterstützt jeden Dateityp, max. ${MAX_FILES} Dateien und 1 GB gesamt`)}</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -444,9 +498,9 @@ export function BatchRenameTool() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {renamedList.map((item, idx) => (
+                {pagedList.map((item, idx) => (
                   <tr key={item.id} className={item.hasConflict ? 'bg-amber-50/60' : 'hover:bg-slate-50/60'}>
-                    <td className="px-3.5 py-2 text-slate-400">{idx + 1}</td>
+                    <td className="px-3.5 py-2 text-slate-400">{(currentPage - 1) * PAGE_SIZE + idx + 1}</td>
                     <td className="px-3.5 py-2 font-mono text-slate-600 break-all">{item.oldName}</td>
                     <td className="px-3.5 py-2 font-mono font-medium break-all">
                       <span className={item.hasConflict ? 'text-amber-700' : item.oldName !== item.newName ? 'text-blue-600' : 'text-slate-700'}>
@@ -476,6 +530,38 @@ export function BatchRenameTool() {
                 ))}
               </tbody>
             </table>
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 bg-slate-50/80 px-3.5 py-2 text-xs text-slate-600">
+              <span>
+                {t(
+                  `共 ${renamedList.length} / ${MAX_FILES} 个文件，总大小 ${formatSize(totalBytes)} / 1 GB`,
+                  `${renamedList.length} / ${MAX_FILES} files, ${formatSize(totalBytes)} / 1 GB total`,
+                  `${renamedList.length} / ${MAX_FILES} Dateien, ${formatSize(totalBytes)} / 1 GB gesamt`
+                )}
+              </span>
+              {totalPages > 1 && (
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={currentPage <= 1}
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    className="rounded border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    {t('上一页', 'Prev', 'Zurück')}
+                  </button>
+                  <span className="font-mono">
+                    {currentPage} / {totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={currentPage >= totalPages}
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    className="rounded border border-slate-200 bg-white px-2 py-1 hover:bg-slate-100 disabled:opacity-40"
+                  >
+                    {t('下一页', 'Next', 'Weiter')}
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
