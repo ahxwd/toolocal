@@ -9,7 +9,9 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
+	"unicode"
 
 	"toolocal/internal/db"
 	"toolocal/internal/middleware"
@@ -17,16 +19,43 @@ import (
 
 const sessionCookieName = "toolocal_session"
 
+type loginAttempt struct {
+	failures    int
+	lockedUntil time.Time
+}
+
 type AuthHandler struct {
 	store       *db.Store
 	authEnabled bool
+	mu          sync.Mutex
+	attempts    map[string]*loginAttempt
 }
 
 func NewAuthHandler(store *db.Store, authEnabled bool) *AuthHandler {
 	return &AuthHandler{
 		store:       store,
 		authEnabled: authEnabled,
+		attempts:    make(map[string]*loginAttempt),
 	}
+}
+
+// ValidatePasswordComplexity checks that password is at least 8 chars and contains upper, lower, and digit.
+func ValidatePasswordComplexity(pw string) bool {
+	if len(pw) < 8 {
+		return false
+	}
+	var hasUpper, hasLower, hasDigit bool
+	for _, r := range pw {
+		switch {
+		case unicode.IsUpper(r):
+			hasUpper = true
+		case unicode.IsLower(r):
+			hasLower = true
+		case unicode.IsDigit(r):
+			hasDigit = true
+		}
+	}
+	return hasUpper && hasLower && hasDigit
 }
 
 func (h *AuthHandler) isIPWhitelisted(r *http.Request) bool {
@@ -93,11 +122,25 @@ func (h *AuthHandler) Status(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
+	ip := middleware.ClientIP(r)
+	h.mu.Lock()
+	att := h.attempts[ip]
+	if att != nil && time.Now().Before(att.lockedUntil) {
+		h.mu.Unlock()
+		writeJSON(w, http.StatusTooManyRequests, map[string]string{"error": "口令错误次数过多，请 5 分钟后再试"})
+		return
+	}
+	h.mu.Unlock()
+
 	var body struct {
 		Password string `json:"password"`
 	}
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
 		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "请求格式错误"})
+		return
+	}
+	if !ValidatePasswordComplexity(body.Password) {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "口令需至少 8 位且包含大小写字母和数字"})
 		return
 	}
 	expectedPW, err := h.store.GetAccessPassword()
@@ -106,9 +149,24 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if subtle.ConstantTimeCompare([]byte(body.Password), []byte(expectedPW)) != 1 {
+		h.mu.Lock()
+		att = h.attempts[ip]
+		if att == nil {
+			att = &loginAttempt{}
+			h.attempts[ip] = att
+		}
+		att.failures++
+		if att.failures >= 5 {
+			att.lockedUntil = time.Now().Add(5 * time.Minute)
+			att.failures = 0
+		}
+		h.mu.Unlock()
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "访问口令错误"})
 		return
 	}
+	h.mu.Lock()
+	delete(h.attempts, ip)
+	h.mu.Unlock()
 	http.SetCookie(w, &http.Cookie{
 		Name:     sessionCookieName,
 		Value:    h.signToken(expectedPW),

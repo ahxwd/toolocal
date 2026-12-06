@@ -46,7 +46,7 @@ admin_allow_ips:
 # 全局登入口令验证开关（默认开启；与全局 IP 白名单为“或”关系：命中白名单或验证口令通过即可访问）
 auth_enabled: true
 # 初始访问口令（首次启动时写入 SQLite 数据库，后续可直接连接 SQLite 维护）
-access_password: "toolocal"
+access_password: "Toolocal@2026"
 
 # 受信任的反向代理 IP/CIDR（仅当直连来源命中此列表时才解析 X-Real-IP / X-Forwarded-For）
 trusted_proxies:
