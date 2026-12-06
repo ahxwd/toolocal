@@ -219,7 +219,7 @@ export function ImageRectCropTool() {
                   type="number"
                   min={0}
                   max={1}
-                  step="any"
+                  step="0.01"
                   value={rect[field]}
                   onChange={(e) => updateRectFromFields({ [field]: Number(e.target.value) || 0 })}
                   className={inputCls}
