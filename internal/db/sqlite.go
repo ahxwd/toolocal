@@ -422,3 +422,45 @@ func (s *Store) SaveWatermarkConfig(cfg WatermarkConfig) error {
 	)
 	return err
 }
+
+// SeedListConfig seeds list_mode and page_size into site_settings if not yet present.
+func (s *Store) SeedListConfig(mode string, pageSize int) {
+	if mode != "lazy" {
+		mode = "pagination"
+	}
+	if pageSize < 5 {
+		pageSize = 20
+	}
+	_, _ = s.db.Exec(`INSERT OR IGNORE INTO site_settings (key, value) VALUES ('list_mode', ?)`, mode)
+	_, _ = s.db.Exec(`INSERT OR IGNORE INTO site_settings (key, value) VALUES ('page_size', ?)`, fmt.Sprintf("%d", pageSize))
+}
+
+func (s *Store) GetListConfig() (string, int) {
+	mode := "pagination"
+	pageSize := 20
+	var m, ps string
+	if err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'list_mode'`).Scan(&m); err == nil && (m == "lazy" || m == "pagination") {
+		mode = m
+	}
+	if err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'page_size'`).Scan(&ps); err == nil {
+		var n int
+		if _, err := fmt.Sscanf(ps, "%d", &n); err == nil && n >= 5 && n <= 200 {
+			pageSize = n
+		}
+	}
+	return mode, pageSize
+}
+
+func (s *Store) SetListConfig(mode string, pageSize int) error {
+	if mode != "lazy" {
+		mode = "pagination"
+	}
+	if pageSize < 5 {
+		pageSize = 20
+	}
+	if _, err := s.db.Exec(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('list_mode', ?)`, mode); err != nil {
+		return err
+	}
+	_, err := s.db.Exec(`INSERT OR REPLACE INTO site_settings (key, value) VALUES ('page_size', ?)`, fmt.Sprintf("%d", pageSize))
+	return err
+}

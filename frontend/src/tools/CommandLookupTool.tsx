@@ -354,6 +354,10 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
   const [customCmds, setCustomCmds] = useState<(CmdItem & { id?: number })[]>([])
   const [isAdmin, setIsAdmin] = useState(false)
+  const [listMode, setListMode] = useState<'pagination' | 'lazy'>('pagination')
+  const [pageSize, setPageSize] = useState(20)
+  const [page, setPage] = useState(1)
+  const [visibleCount, setVisibleCount] = useState(20)
   const [cmdForm, setCmdForm] = useState<{
     id?: number
     cat: string
@@ -380,12 +384,33 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
 
   useEffect(() => {
     loadCustomCmds()
+    fetch('api/ui/list-config')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d?.list_mode === 'lazy' || d?.list_mode === 'pagination') setListMode(d.list_mode)
+        if (typeof d?.page_size === 'number' && d.page_size >= 5) {
+          setPageSize(d.page_size)
+          setVisibleCount(d.page_size)
+        }
+      })
+      .catch(() => {})
     fetch('api/admin/ping')
       .then((r) => {
         if (r.ok) setIsAdmin(true)
       })
       .catch(() => {})
   }, [])
+
+  const switchListMode = async (mode: 'pagination' | 'lazy') => {
+    setListMode(mode)
+    setPage(1)
+    setVisibleCount(pageSize)
+    await fetch('api/admin/ui/list-config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ list_mode: mode, page_size: pageSize }),
+    }).catch(() => {})
+  }
 
   const saveCmdForm = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -532,14 +557,32 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
     <ToolCard
       actions={
         isAdmin ? (
-          <button
-            type="button"
-            onClick={() => setCmdForm({ cat: cat === 'all' ? 'linux' : cat, title: '', cmd: '', desc: '', params: '', metrics: '' })}
-            className={btnPrimary}
-          >
-            <Plus className="h-3.5 w-3.5" />
-            {t('新增命令', 'New Command', 'Neuer Befehl')}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-neutral-200 p-0.5 text-xs dark:border-neutral-800">
+              <button
+                type="button"
+                onClick={() => switchListMode('pagination')}
+                className={`rounded-md px-2 py-1 transition ${listMode === 'pagination' ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'text-neutral-500'}`}
+              >
+                {t('分页', 'Paged', 'Seiten')}
+              </button>
+              <button
+                type="button"
+                onClick={() => switchListMode('lazy')}
+                className={`rounded-md px-2 py-1 transition ${listMode === 'lazy' ? 'bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900' : 'text-neutral-500'}`}
+              >
+                {t('懒加载', 'Lazy', 'Lazy')}
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCmdForm({ cat: cat === 'all' ? 'linux' : cat, title: '', cmd: '', desc: '', params: '', metrics: '' })}
+              className={btnPrimary}
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {t('新增命令', 'New Command', 'Neuer Befehl')}
+            </button>
+          </div>
         ) : undefined
       }
       title={t('常用命令', 'Common Commands', 'Häufige Befehle')}
@@ -589,7 +632,10 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
         </div>
 
         <div className="grid grid-cols-1 gap-3">
-          {filtered.map((item) => {
+          {(listMode === 'lazy'
+            ? filtered.slice(0, visibleCount)
+            : filtered.slice((Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize))) - 1) * pageSize, Math.min(page, Math.max(1, Math.ceil(filtered.length / pageSize))) * pageSize)
+          ).map((item) => {
             const key = `${item.cat}-${item.title}`
             const isOpen = !!expanded[key]
             return (
@@ -671,6 +717,37 @@ export function CommandLookupTool({ initialCat = 'linux' }: { initialCat?: Categ
           })}
           {filtered.length === 0 && (
             <div className="py-10 text-center text-sm text-neutral-400">{t('未找到匹配的命令', 'No matching commands found', 'Keine passenden Befehle gefunden')}</div>
+          )}
+          {listMode === 'pagination' && Math.ceil(filtered.length / pageSize) > 1 && (
+            <div className="flex items-center justify-between pt-2 text-xs text-neutral-500">
+              <span>
+                {t(
+                  `第 ${Math.min(page, Math.ceil(filtered.length / pageSize))} / ${Math.ceil(filtered.length / pageSize)} 页（共 ${filtered.length} 条）`,
+                  `Page ${Math.min(page, Math.ceil(filtered.length / pageSize))} / ${Math.ceil(filtered.length / pageSize)} (${filtered.length} total)`,
+                  `Seite ${Math.min(page, Math.ceil(filtered.length / pageSize))} / ${Math.ceil(filtered.length / pageSize)}`
+                )}
+              </span>
+              <div className="flex gap-2">
+                <button type="button" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className={btnSecondary}>
+                  {t('上一页', 'Prev', 'Zurück')}
+                </button>
+                <button
+                  type="button"
+                  disabled={page >= Math.ceil(filtered.length / pageSize)}
+                  onClick={() => setPage((p) => Math.min(Math.ceil(filtered.length / pageSize), p + 1))}
+                  className={btnSecondary}
+                >
+                  {t('下一页', 'Next', 'Weiter')}
+                </button>
+              </div>
+            </div>
+          )}
+          {listMode === 'lazy' && visibleCount < filtered.length && (
+            <div className="flex justify-center pt-2">
+              <button type="button" onClick={() => setVisibleCount((c) => c + pageSize)} className={btnSecondary}>
+                {t(`加载更多（剩余 ${filtered.length - visibleCount} 条）`, `Load More (${filtered.length - visibleCount} left)`, `Mehr laden (${filtered.length - visibleCount})`)}
+              </button>
+            </div>
           )}
         </div>
       </div>

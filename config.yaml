@@ -89,3 +89,7 @@ watermark:
   font_size: 14
   # 是否在水印中附带当前时间 (true / false)
   show_time: false
+
+# 列表展示模式：pagination（分页）或 lazy（懒加载），管理员可在页面实时切换
+list_mode: "pagination"
+page_size: 20

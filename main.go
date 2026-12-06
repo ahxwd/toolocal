@@ -66,6 +66,7 @@ func main() {
 	if err := store.SeedAccessControl(cfg.AllowIPs, cfg.AccessPassword); err != nil {
 		log.Fatalf("初始化访问控制数据失败: %v", err)
 	}
+	store.SeedListConfig(cfg.ListMode, cfg.PageSize)
 	authHandler := handler.NewAuthHandler(store, cfg.AuthEnabled)
 
 	store.InitWatermarkConfigIfEmpty(db.WatermarkConfig{
@@ -91,6 +92,14 @@ func main() {
 	mux.HandleFunc("GET /api/auth/status", authHandler.Status)
 	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
 	mux.HandleFunc("POST /api/auth/logout", authHandler.Logout)
+	mux.HandleFunc("GET /api/ui/list-config", func(w http.ResponseWriter, r *http.Request) {
+		mode, pageSize := store.GetListConfig()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{
+			"list_mode": mode,
+			"page_size": pageSize,
+		})
+	})
 	mux.HandleFunc("GET /api/my-ip", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{
@@ -125,6 +134,23 @@ func main() {
 	adminMux.HandleFunc("PUT /api/admin/downloads/file", adminHandler.UpdateDownloadFile)
 	adminMux.HandleFunc("GET /api/admin/downloads/archives", adminHandler.ListDownloadArchives)
 	adminMux.HandleFunc("POST /api/admin/downloads/archives/restore", adminHandler.RestoreDownloadArchive)
+	adminMux.HandleFunc("PUT /api/admin/ui/list-config", func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			ListMode string `json:"list_mode"`
+			PageSize int    `json:"page_size"`
+		}
+		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+			http.Error(w, `{"error":"请求格式错误"}`, http.StatusBadRequest)
+			return
+		}
+		if err := store.SetListConfig(body.ListMode, body.PageSize); err != nil {
+			http.Error(w, `{"error":"保存失败"}`, http.StatusInternalServerError)
+			return
+		}
+		mode, ps := store.GetListConfig()
+		w.Header().Set("Content-Type", "application/json; charset=utf-8")
+		_ = json.NewEncoder(w).Encode(map[string]any{"list_mode": mode, "page_size": ps})
+	})
 	adminMux.HandleFunc("DELETE /api/admin/downloads", adminHandler.DeleteDownloadFile)
 	mux.Handle("/api/admin/", middleware.AdminIPAllowlist(cfg.AdminAllowIPs, adminMux))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {

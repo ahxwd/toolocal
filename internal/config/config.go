@@ -34,6 +34,8 @@ type Config struct {
 	TrustedProxies     []string        `json:"trusted_proxies"`
 	AuthEnabled        bool            `json:"auth_enabled"`
 	AccessPassword     string          `json:"access_password"`
+	ListMode           string          `json:"list_mode"`
+	PageSize           int             `json:"page_size"`
 	AccessLog          LogConfig       `json:"access_log"`
 	ShareLog           LogConfig       `json:"share_log"`
 	Watermark          WatermarkConfig `json:"watermark"`
@@ -51,6 +53,8 @@ func Default() *Config {
 		TrustedProxies:     []string{"127.0.0.1", "::1"},
 		AuthEnabled:        true,
 		AccessPassword:     "toolocal",
+		ListMode:           "pagination",
+		PageSize:           20,
 		AccessLog: LogConfig{
 			Enabled:       true,
 			File:          "./logs/access.log",
@@ -130,6 +134,14 @@ func Load(path string) *Config {
 		case "access_password":
 			if val != "" {
 				cfg.AccessPassword = val
+			}
+		case "list_mode":
+			if val == "lazy" || val == "pagination" {
+				cfg.ListMode = val
+			}
+		case "page_size":
+			if n, err := strconv.Atoi(val); err == nil && n >= 5 && n <= 200 {
+				cfg.PageSize = n
 			}
 		}
 		if !isIndented {
