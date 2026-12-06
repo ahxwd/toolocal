@@ -509,7 +509,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
       <WatermarkOverlay config={watermark.config} ip={watermark.ip} />
       {/* Top Navbar */}
       <header className="theme-header sticky top-0 z-40 border-b border-neutral-200/50 bg-white/80 pt-[env(safe-area-inset-top)] backdrop-blur-md dark:border-neutral-800/40 dark:bg-neutral-950/80">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-6">
+        <div className="mx-auto flex h-14 w-full lg:w-[75vw] items-center justify-between gap-2.5 sm:gap-4 px-3 sm:px-6">
           {/* Brand + Nav */}
           <div className="flex items-center gap-6">
             <button
@@ -819,7 +819,7 @@ const TOOL_KEYWORDS: Record<string, string> = {
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto max-w-6xl px-3 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
+      <main className="mx-auto w-full lg:w-[75vw] px-3 py-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-5">
         {activeId !== 'home' && (
           <div className="mb-3 flex items-center justify-between gap-2">
             <button
