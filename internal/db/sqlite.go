@@ -94,6 +94,12 @@ func NewStore(dataDir string) (*Store, error) {
 		key TEXT PRIMARY KEY,
 		value TEXT NOT NULL
 	);
+	CREATE TABLE IF NOT EXISTS ip_whitelist (
+		id INTEGER PRIMARY KEY AUTOINCREMENT,
+		ip TEXT UNIQUE NOT NULL,
+		remark TEXT DEFAULT '',
+		created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+	);
 	`
 	if _, err := sqlDB.Exec(schema); err != nil {
 		return nil, fmt.Errorf("init schema: %w", err)
@@ -106,6 +112,49 @@ func NewStore(dataDir string) (*Store, error) {
 
 func (s *Store) Close() error {
 	return s.db.Close()
+}
+
+// SeedAccessControl seeds initial whitelist IPs and access password into SQLite if not yet present.
+func (s *Store) SeedAccessControl(allowIPs []string, defaultPassword string) error {
+	var count int
+	if err := s.db.QueryRow(`SELECT COUNT(1) FROM ip_whitelist`).Scan(&count); err == nil && count == 0 {
+		for _, ip := range allowIPs {
+			_, _ = s.db.Exec(`INSERT OR IGNORE INTO ip_whitelist (ip, remark) VALUES (?, ?)`, ip, "seeded from config.yaml")
+		}
+	}
+	var existing string
+	err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'access_password'`).Scan(&existing)
+	if err != nil && defaultPassword != "" {
+		_, _ = s.db.Exec(`INSERT OR IGNORE INTO site_settings (key, value) VALUES ('access_password', ?)`, defaultPassword)
+	}
+	return nil
+}
+
+// GetWhitelistIPs returns all IPs/CIDRs from ip_whitelist.
+func (s *Store) GetWhitelistIPs() ([]string, error) {
+	rows, err := s.db.Query(`SELECT ip FROM ip_whitelist ORDER BY id ASC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var ips []string
+	for rows.Next() {
+		var ip string
+		if err := rows.Scan(&ip); err == nil && ip != "" {
+			ips = append(ips, ip)
+		}
+	}
+	return ips, rows.Err()
+}
+
+// GetAccessPassword returns the access_password stored in site_settings.
+func (s *Store) GetAccessPassword() (string, error) {
+	var val string
+	err := s.db.QueryRow(`SELECT value FROM site_settings WHERE key = 'access_password'`).Scan(&val)
+	if err != nil {
+		return "", err
+	}
+	return val, nil
 }
 
 func (s *Store) CreateFileShare(fs *FileShare) error {

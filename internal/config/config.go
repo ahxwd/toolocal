@@ -32,6 +32,8 @@ type Config struct {
 	AllowIPs           []string        `json:"allow_ips"`
 	AdminAllowIPs      []string        `json:"admin_allow_ips"`
 	TrustedProxies     []string        `json:"trusted_proxies"`
+	AuthEnabled        bool            `json:"auth_enabled"`
+	AccessPassword     string          `json:"access_password"`
 	AccessLog          LogConfig       `json:"access_log"`
 	ShareLog           LogConfig       `json:"share_log"`
 	Watermark          WatermarkConfig `json:"watermark"`
@@ -47,6 +49,8 @@ func Default() *Config {
 		AllowIPs:           []string{},
 		AdminAllowIPs:      []string{},
 		TrustedProxies:     []string{"127.0.0.1", "::1"},
+		AuthEnabled:        true,
+		AccessPassword:     "toolocal",
 		AccessLog: LogConfig{
 			Enabled:       true,
 			File:          "./logs/access.log",
@@ -119,6 +123,14 @@ func Load(path string) *Config {
 		if !isIndented && val == "" {
 			section = key
 			continue
+		}
+		switch key {
+		case "auth_enabled":
+			cfg.AuthEnabled = val == "true" || val == "1"
+		case "access_password":
+			if val != "" {
+				cfg.AccessPassword = val
+			}
 		}
 		if !isIndented {
 			section = ""

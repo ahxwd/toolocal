@@ -207,6 +207,11 @@ export default function App() {
   })
   const [favoritesExpanded, setFavoritesExpanded] = useState(false)
   const [recentExpanded, setRecentExpanded] = useState(false)
+  const [authChecked, setAuthChecked] = useState(false)
+  const [authenticated, setAuthenticated] = useState(false)
+  const [loginPassword, setLoginPassword] = useState('')
+  const [loginError, setLoginError] = useState('')
+  const [loginLoading, setLoginLoading] = useState(false)
   const searchInputRef = useRef<HTMLInputElement>(null)
   const searchBoxRef = useRef<HTMLDivElement>(null)
 
@@ -254,6 +259,45 @@ export default function App() {
       document.removeEventListener('mousedown', onClickOutside)
     }
   }, [])
+
+  useEffect(() => {
+    fetch('api/auth/status')
+      .then((res) => res.json())
+      .then((data) => {
+        setAuthenticated(Boolean(data?.authenticated))
+      })
+      .catch(() => {
+        setAuthenticated(true)
+      })
+      .finally(() => {
+        setAuthChecked(true)
+      })
+  }, [])
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!loginPassword.trim()) return
+    setLoginLoading(true)
+    setLoginError('')
+    try {
+      const res = await fetch('api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password: loginPassword }),
+      })
+      if (res.ok) {
+        setAuthenticated(true)
+        setLoginPassword('')
+      } else {
+        const data = await res.json().catch(() => ({}))
+        setLoginError(data.error || t('口令错误，请重试', 'Invalid password', 'Falsches Passwort'))
+      }
+    } catch {
+      setLoginError(t('网络请求失败', 'Network error', 'Netzwerkfehler'))
+    } finally {
+      setLoginLoading(false)
+    }
+  }
 
   useEffect(() => {
     const info = THEMES.find((t) => t.id === theme) || THEMES[0]
@@ -370,6 +414,57 @@ const TOOL_KEYWORDS: Record<string, string> = {
     window.addEventListener('watermark-updated', loadWatermark)
     return () => window.removeEventListener('watermark-updated', loadWatermark)
   }, [])
+
+  if (!authChecked) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 text-sm text-neutral-500 dark:bg-neutral-950 dark:text-neutral-400">
+        {t('正在验证访问权限...', 'Checking access...', 'Zugriff wird geprüft...')}
+      </div>
+    )
+  }
+
+  if (!authenticated) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 px-4 dark:bg-neutral-950">
+        <form
+          onSubmit={handleLogin}
+          className="w-full max-w-sm rounded-2xl border border-neutral-200/80 bg-white p-6 shadow-sm dark:border-neutral-800 dark:bg-neutral-900"
+        >
+          <div className="mb-4 flex items-center gap-2.5">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-neutral-900 text-white dark:bg-neutral-100 dark:text-neutral-900">
+              <KeyRound className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('TooLocal 访问验证', 'TooLocal Access', 'TooLocal Zugang')}
+              </h1>
+              <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                {t('请输入访问口令以进入工具箱', 'Enter access password to continue', 'Zugangspasswort eingeben')}
+              </p>
+            </div>
+          </div>
+          <input
+            type="password"
+            value={loginPassword}
+            onChange={(e) => setLoginPassword(e.target.value)}
+            placeholder={t('请输入访问口令', 'Enter password', 'Passwort eingeben')}
+            autoFocus
+            className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 outline-none focus:border-neutral-400 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100"
+          />
+          {loginError && (
+            <p className="mt-2 text-xs text-rose-600 dark:text-rose-400">{loginError}</p>
+          )}
+          <button
+            type="submit"
+            disabled={loginLoading || !loginPassword.trim()}
+            className="mt-4 w-full rounded-xl bg-neutral-900 py-2.5 text-sm font-medium text-white transition hover:bg-neutral-800 disabled:opacity-50 dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200"
+          >
+            {loginLoading ? t('验证中...', 'Verifying...', 'Prüfe...') : t('验证并进入', 'Unlock', 'Entsperren')}
+          </button>
+        </form>
+      </div>
+    )
+  }
 
   return (
     <div className="theme-page min-h-screen bg-neutral-50 text-neutral-900 dark:bg-neutral-950 dark:text-neutral-100">

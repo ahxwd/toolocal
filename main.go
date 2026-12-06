@@ -62,6 +62,11 @@ func main() {
 	}
 	defer store.Close()
 
+	if err := store.SeedAccessControl(cfg.AllowIPs, cfg.AccessPassword); err != nil {
+		log.Fatalf("初始化访问控制数据失败: %v", err)
+	}
+	authHandler := handler.NewAuthHandler(store, cfg.AuthEnabled)
+
 	store.InitWatermarkConfigIfEmpty(db.WatermarkConfig{
 		Enabled:    cfg.Watermark.Enabled,
 		TextPrefix: cfg.Watermark.TextPrefix,
@@ -82,6 +87,9 @@ func main() {
 	cleaner.Start(store, uploadDir, 10*time.Minute)
 
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /api/auth/status", authHandler.Status)
+	mux.HandleFunc("POST /api/auth/login", authHandler.Login)
+	mux.HandleFunc("POST /api/auth/logout", authHandler.Logout)
 	mux.HandleFunc("POST /api/files", fileHandler.Upload)
 	mux.HandleFunc("GET /api/share/config", fileHandler.ShareConfig)
 	mux.HandleFunc("GET /d/{code}", fileHandler.Download)
@@ -167,6 +175,17 @@ func main() {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+
+		p := r.URL.Path
+		isProtectedAPI := strings.HasPrefix(p, "/api/") &&
+			!strings.HasPrefix(p, "/api/auth/") &&
+			!strings.HasPrefix(p, "/api/admin/")
+		if isProtectedAPI && !authHandler.IsAuthorized(r) {
+			w.Header().Set("Content-Type", "application/json; charset=utf-8")
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"error":"需要口令验证"}`))
+			return
+		}
 		rootHandler.ServeHTTP(w, r)
 	})
 
