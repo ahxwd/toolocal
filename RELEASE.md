@@ -1,20 +1,6 @@
 # Release Notes
 
-> **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased
-
-### ✨ Features
-- **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
-
-## Unreleased
-
-### ✨ Features
-- **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。
-
-### ⚡ Optimizations
-- **管理后台无权限自动跳转**：当访问 IP 无 admin 权限时，[AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 自动通过 `window.location.replace('/')` 跳转至根路径，不再停留在 `/admin` 路径。
-
-### 🐞 Bug Fixes
-- **菜单栏「软件」多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 顶部导航栏「软件」菜单项硬编码中文、未随全局语言切换的问题。
+> **发布节奏说明**：日常开发与修复先统一记录在 `## Unreleased` 中，不再每次提交都递增版本号；按天或数天合并为一个版本，仅在明确指示「发布新版本」时再确定版本号并执行推送/发布。
 
 ## v0.1.6 (2026-12-06)
 
@@ -32,6 +18,9 @@
 - **JSON 键值提取**：支持按关键字（如 `rowkey`、`url`、`time`、`uuid`）或路径提取 JSON 值，支持模糊匹配、去重与按行输出。
 - **时间差计算增强**：支持毫秒级 `datetime-local` 输入，并同步展示毫秒、秒、小时、天、约月、约年。
 - **二维码生成增强**：增加字节上限提示与超限保护、固定文本框大小，支持点击放大至最大 `760px` 方便手机扫码。
+- **Markdown 转 HTML 同步滚动与大纲跳转**：[MarkdownHtmlTool.tsx](file:///data/code/toolocal/frontend/src/tools/MarkdownHtmlTool.tsx) 新增左右编辑/预览区双向同步滚动，以及可折叠文档大纲侧栏（支持点击标题快速定位跳转，含中/英/德三语翻译）。
+- **资源仓库与常用命令服务端分页**：为 `/api/commands` 与软件下载列表新增服务端分页与懒加载模式，并与全局列表配置同步。
+- **站点名称与描述可配置化**：支持通过 `config.yaml` 配置 `site_name` 与 `site_description`，并在启动时将 `allow_ips` 同步至 SQLite。
 - **全量工具组件德语（Deutsch）翻译与语言选择器**：
   - 在 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中将语言切换按钮升级为下拉选择器，支持直接选择中文 / English / Deutsch。
   - 为 `frontend/src/tools/` 下全部工具组件（含 [CommandLookupTool.tsx](file:///data/code/toolocal/frontend/src/tools/CommandLookupTool.tsx) 文档速查页与 [AdminTool.tsx](file:///data/code/toolocal/frontend/src/tools/AdminTool.tsx) 后台管理页）补全中/英/德三语翻译。
@@ -41,11 +30,14 @@
 - **受信任代理 IP 提取**：`config.yaml` 新增 `trusted_proxies`，统一 `middleware.ClientIP` 与 `handler.extractIP`，防止未受信任来源伪造 `X-Forwarded-For` / `X-Real-IP`。
 - **直链提取码限流**：同一 `code + IP` 连续输错 5 次提取码锁定 5 分钟（返回 `429`）。
 - **管理端上传加固**：禁止上传 `meta.json` 与 `*.desc.txt` 防止覆盖元数据；全局注入 `X-Content-Type-Options`、`X-Frame-Options`、`Referrer-Policy` 安全响应头。
+- **前端路由与组件懒加载**：将工具组件转为 `React.lazy` 实现代码分割，并跨文档与软件视图缓存 `/api/admin/ping` 结果。
+- **IP 白名单校验缓存**：通过签名 Cookie 缓存 IP 白名单校验结果，并在强制刷新时重新验证；管理后台无权限时自动跳转至根路径。
 
 ### 🐞 Bug Fixes
 - **直链分享永久/临时转换**：修复后端 `UpdateFileShare` 将空字符串直接写入 `expires_at` 导致临时链接转为永久链接后被误判过期的问题，空值统一存为 SQL `NULL` 并支持常见时间格式解析。
 - **图片分辨率工具**：修复图片上传预览 URL 提前释放问题，并优化上传栏与大号分辨率卡片布局。
-- **菜单栏与搜索下拉多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中顶部「工具」下拉菜单分组标题、工具名称、「文档」下拉项及搜索结果列表未随语言切换（始终显示中文）的问题。
+- **菜单栏与搜索下拉多语言修复**：修复 [App.tsx](file:///data/code/toolocal/frontend/src/App.tsx) 中顶部「工具」下拉菜单分组标题、工具名称、「文档」下拉项及搜索结果列表未随语言切换（始终显示中文）的问题，并修复「软件」菜单项硬编码中文及 `DownloadsTool` 分类名称未翻译的问题。
+- **图片区域抠图步长修复**：归一化坐标输入框步长调整为 `step=0.01`。
 
 ## v0.1.5 (2026-12-05)
 
